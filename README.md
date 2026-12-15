@@ -1,8 +1,8 @@
-# Software- Factory
+# Software-Factory
 
 Pedir uma mudança a um assistente parece ganho de tempo até a hora de confiar nela. Ele escreve, diz que testou e abre o PR. O que você poupou na digitação volta na conferência: ninguém registra o que rodou, o que ficou de fora, nem se a edição saiu do lugar combinado.
 
-**A Find Factory tira você do meio da esteira.** O pedido vira card, as fatias andam em paralelo, o PR nasce em rascunho e o CI executa o produto e o ciclo da fábrica. Você entra no fim: autoriza o gate merge e mescla o PR com os checks verdes. Acelerar aqui é encurtar a espera. A qualidade é o que impede esse ganho de voltar como retrabalho.
+**A Software Factory tira você do meio da esteira.** O pedido vira card, as fatias andam em paralelo, o PR nasce em rascunho e o CI executa o produto e o ciclo da fábrica. Você entra no fim: autoriza o gate merge e mescla o PR com os checks verdes. Acelerar aqui é encurtar a espera. A qualidade é o que impede esse ganho de voltar como retrabalho.
 
 ```
 Pedido → Triagem → Plano → Construção ∥ → PR em rascunho → CI → QA · Security → Docs → Gate merge → Você mescla
@@ -198,7 +198,7 @@ O job `branch-protection` lê as regras ativas da `main` e falha se faltar algum
 
 Sem isso o job fica vermelho. Os hooks continuam sendo cinto, não parede ([por quê](docs/specs/factory-spec.md#onde-esta-a-parede-de-verdade-e-onde-esta-o-cinto-de-seguranca)).
 
-### 6. Abra o Claude Code como orquestrador
+### 6. Abra o Claude Code CLI ou Cursor como orquestrador
 
 ```bash
 claude --agent chief-of-staff
