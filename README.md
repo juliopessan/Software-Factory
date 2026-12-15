@@ -1,4 +1,4 @@
-# Find Factory
+# Software- Factory
 
 Pedir uma mudança a um assistente parece ganho de tempo até a hora de confiar nela. Ele escreve, diz que testou e abre o PR. O que você poupou na digitação volta na conferência: ninguém registra o que rodou, o que ficou de fora, nem se a edição saiu do lugar combinado.
 
