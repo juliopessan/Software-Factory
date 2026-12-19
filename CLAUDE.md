@@ -3,13 +3,13 @@
 API de pedidos (Python stdlib) + UI estatica. Produto de exemplo operado pela **Find Factory**.
 
 - `src/api/` dono **backend** (`orders.py` logica, `server.py` HTTP). `src/ui/` dono **frontend**.
-- Testes do produto: `python3 -m unittest tests.test_orders`. A Factory NAO os executa (NOT_RUN); quem opera o repo roda.
+- Testes do produto: `python3 -m unittest tests.test_orders tests.test_product_live tests.test_product_screen`. O job `product-tests` do CI os executa com Playwright (`FACTORY_SCREEN=required`); sem CI observado, ficam `NOT_RUN`.
 - Testes da Factory (regras, hooks, MCP): `python3 -m unittest tests.test_factory tests.test_hardening`.
 - Pedido de demonstracao: `docs/pedido-joana.md`.
 - SPEC padrao do marketplace: `docs/specs/prd-marketplace-b2b.md`; todo pedido de feature segue `docs/specs/templates/feature.md`.
 
 ## Find Factory
-Leia o `README.md` (instalacao passo a passo) e `docs/specs/`. Docs (OpenWiki) atuam **depois do QA**: o card so vai a `review` com `openwiki-update` do papel `docs` mais novo que o QA (`factory/config.json`: `docs_after_qa`).
+Leia o `README.md` (instalacao passo a passo) e `docs/specs/`. `client-agent` (caixa-preta de frontend, **somente screenshots, sem videos**) entra **sob demanda** do `chief-of-staff`. Docs (OpenWiki) atuam **depois do QA**: o card so vai a `review` com `openwiki-update` do papel `docs` mais novo que o ultimo QA/Security/Client-Agent (`factory/config.json`: `docs_after_qa`).
 
 Rodar: `claude --agent chief-of-staff` (subagentes nao criam subagentes: o orquestrador precisa ser o agente principal) ou `/factory <pedido>`; `/factory-wave` roda uma onda paralela; `/factory-status` mostra quadro, gates e trilha.
 

@@ -167,6 +167,66 @@ class Core(unittest.TestCase):
         cid = self.card()
         self.assertEqual(self.cli("rework", cid, "--reason", "x"), 1)
 
+    def test_secret_regex_parity_and_triage_coverage(self):
+        samples = [
+            "sk_" + "live_" + "a" * 20,
+            "gl" + "pat-" + "b" * 20,
+            "AI" + "za" + "c" * 35,
+            "npm" + "_" + "d" * 30,
+        ]
+        for s in samples:
+            self.assertRegex(s, F.STRONG_SECRET_RE)
+            self.assertRegex(s, F.SECRET_RE)
+        self.cli("open", "--title", "t", "--request", "use " + samples[0], "--criterion", "c")
+        self.cli("triage", "FF-001")
+        self.assertEqual(F.load("FF-001")["column"], "blocked")
+
+    def test_trail_rejects_non_dict_last_line(self):
+        F.TRAIL.write_text("[]\n", encoding="utf-8")
+        with self.assertRaises(F.FactoryError):
+            F.trail("FF-001", "chief-of-staff", "opened", "x")
+
+    def test_dispatch_stats_ignores_missing_agent_id_for_duration(self):
+        rows = [
+            {"ts": "2026-12-19T10:00:00+00:00", "event": "start", "agent_id": None, "agent_type": "qa"},
+            {"ts": "2026-12-19T10:00:05+00:00", "event": "start", "agent_id": None, "agent_type": "security"},
+            {"ts": "2026-12-19T10:00:10+00:00", "event": "stop", "agent_id": None, "agent_type": "qa"},
+        ]
+        F.DISPATCH.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        stats = F.dispatch_stats()
+        self.assertEqual((stats["dispatches"], stats["peak_parallel"], stats["avg_seconds"]), (2, 2, None))
+
+    def test_next_step_for_done_accepted_card(self):
+        self.assertIn("Ciclo concluido", F.next_step({"column": "done", "outcome": "aceito"}))
+        self.assertIn("NOT_RUN", F.next_step({"column": "done", "outcome": "aceito-com-ressalvas"}))
+
+    def test_client_agent_role_rules(self):
+        cid = self.card()
+        # client-agent nao aprova gate merge
+        self.assertFalse(F.is_human("client-agent"))
+        # client-agent nao pode declarar PASS por leitura/operador nem files_changed
+        with self.assertRaises(F.FactoryError):
+            F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
+                {"check": "client-agent", "status": "PASS", "kind": "read", "ref": "commit abc"}]})
+        with self.assertRaises(F.FactoryError):
+            F.ingest(cid, {"card": cid, "role": "client-agent", "files_changed": ["src/ui/index.html"]})
+        # PASS exige URL real (ci/observed)
+        with self.assertRaises(F.FactoryError):
+            F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
+                {"check": "client-agent", "status": "PASS", "kind": "observed", "ref": "local.png"}]})
+        r = F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
+            {"check": "client-agent", "status": "PASS", "kind": "ci",
+             "ref": "https://github.com/o/r/actions/runs/42"}]})
+        self.assertEqual(r["recorded"][0]["status"], "PASS")
+        # FAIL aciona rework ate bloquear na 3a tentativa
+        self.cli("move", cid, "qa")
+        F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
+            {"check": "client-agent", "status": "FAIL", "note": "botao cortado em filtro.png"}],
+            "findings": [{"severity": "high", "where": "filtro.png", "text": "botao fora da tela"}]})
+        self.assertEqual(F.outcome(F.load(cid)), "reprovado")
+        self.assertEqual(self.cli("rework", cid, "--reason", "client-agent falhou"), 0)
+        self.assertEqual(F.load(cid)["column"], "build")
+
 
 # ------------------------------------------------------------- subprocessos
 class Proc(unittest.TestCase):
@@ -282,7 +342,17 @@ class TestOtherHooks(Proc):
         self.assertEqual(rc, 0)
         ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("FF-001", ctx)
-        self.assertIn("AGUARDA", ctx)
+        self.assertIn("orquestrador registra", ctx)
+        self.assertNotIn("AGUARDA", ctx)
+        self.cli("gate", "FF-001", "implementation", "approve")
+        self.cli("plan", "FF-001", "--slice", "backend:src/api/")
+        self.cli("move", "FF-001", "build")
+        self.cli("move", "FF-001", "qa")
+        self.cli("gate", "FF-001", "merge", "suspend")
+        rc, out, _ = self.hook("session_start.py", {})
+        self.assertEqual(rc, 0)
+        ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("AGUARDA decisao humana no gate: merge", ctx)
 
     def test_dispatch_log_and_stats(self):
         for ev, aid in (("start", "a"), ("start", "b"), ("stop", "a"), ("stop", "b")):

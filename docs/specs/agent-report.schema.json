@@ -7,7 +7,7 @@
   "required": ["role", "card"],
   "additionalProperties": false,
   "properties": {
-    "role": {"enum": ["architect", "frontend", "backend", "integrations", "qa", "security", "docs", "builder", "pr-review"]},
+    "role": {"enum": ["architect", "frontend", "backend", "integrations", "qa", "security", "docs", "builder", "pr-review", "client-agent"]},
     "card": {"type": "string", "pattern": "^FF-\\d{3}$"},
     "summary": {"type": "string", "maxLength": 600, "description": "Ate 3 frases, sem adjetivo de marketing."},
     "checks": {

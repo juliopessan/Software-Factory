@@ -54,7 +54,9 @@ jobs:
         id: product
         if: steps.id.outputs.run_product_tests == 'true'
         continue-on-error: true
-        run: python3 -m unittest tests.test_orders -v
+        run: |
+          python3 -m unittest tests.test_orders -v
+          python3 -m unittest tests.test_product_live -v
 
       - name: Seguranca dos workflows
         id: lint

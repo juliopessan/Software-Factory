@@ -32,7 +32,7 @@ def gaps(rules):
         found.append("main nao exige pull request")
     else:
         count = by["pull_request"].get("required_approving_review_count")
-        if not isinstance(count, int) or count < 0:
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
             found.append("main nao declara quantas aprovacoes o pull request exige")
     if "non_fast_forward" not in by:
         found.append("main permite force-push")

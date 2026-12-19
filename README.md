@@ -30,7 +30,7 @@ flowchart LR
     class B,C,P,D,E hl;
 ```
 
-O ciclo, por papel (10 agentes em `.claude/agents/`):
+O ciclo, por papel (11 agentes em `.claude/agents/`):
 
 | Etapa | Quem | O que a máquina garante |
 |---|---|---|
@@ -39,7 +39,7 @@ O ciclo, por papel (10 agentes em `.claude/agents/`):
 | Gate implementation | **Chief of Staff** | Registra a aprovação e segue |
 | Construção | **Builder** + donos **Frontend** / **Backend** | Só escreve na própria fatia, com o card em `build`; sem Bash |
 | Entrega (abertura) | **Integrations** | Logo após o build: issue / work item e PR **em rascunho**, para o CI rodar antes do QA; nunca merge, nunca approve |
-| Verificação | **QA** · **Security** · **PR Review** | Só leem; leem os check-runs do PR (`kind=ci` com a URL do job); `PASS` exige referência; teste do produto sem CI é `NOT_RUN` |
+| Verificação | **QA** · **Security** · **PR Review** · **Client Agent** *(sob demanda)* | Só leem; leem os check-runs do PR (`kind=ci` com a URL do job); `client-agent` é acionado pelo Chief of Staff apenas quando necessário e analisa **somente screenshots** (sem vídeos); `PASS` exige referência; teste do produto sem CI é `NOT_RUN` |
 | Docs | **Docs** + [OpenWiki](https://github.com/juliopessan/openwiki) | Entra **depois do QA**; só escreve em `openwiki/`; sem ele, o card não vai a `review` |
 | Entrega (registro) | **Chief of Staff** | Com o card em `review` e o gate merge aprovado, registra a entrega (URLs reais); a Factory não tem merge |
 | Gate merge | **Você** | A pausa da esteira: autoriza o registro da entrega e a promoção do PR a pronto para revisão |
@@ -48,7 +48,7 @@ O ciclo, por papel (10 agentes em `.claude/agents/`):
 
 As mesmas travas rodam no Claude Code e no Cursor (`.cursor/hooks/adapt.py`). O host em que o agente escreve obedece à mesma regra.
 
-Vários pedidos andam juntos, até 5 por onda, cada um no seu `git worktree`. Se o QA reprova, o card volta ao builder no máximo duas vezes. Na terceira, vai para `blocked`.
+Vários pedidos andam juntos, até 5 por onda, cada um no seu `git worktree`. Se o QA ou o Client Agent reprovam, o card volta ao builder no máximo duas vezes (`rework`). Na terceira, vai para `blocked`. Com as permissões seguras em `.claude/settings.json` (`wt.sh`, `git`/`git -C` nas branches `factory/*`, `gh api` e testes locais), a esteira segue autônoma até o PR em rascunho sem pedir aprovação por etapa.
 
 ## O que você ganha na entrega
 
@@ -80,7 +80,7 @@ Cada linha abaixo é um gargalo que hoje devolve o trabalho para uma pessoa. A f
 | Pedido chega vago; ninguém sabe quando está "pronto" | Todo pedido nasce de uma **SPEC padrão** e de um template com critério observável; pedido vago vai para `blocked` | [PRD padrão](docs/specs/prd-marketplace-b2b.md) · [template de feature](docs/specs/templates/feature.md) · Chief of Staff |
 | Uma mudança por vez, conflitos de merge | Fatias disjuntas, até 5 cards por onda, cada um no seu `git worktree` | Architect · `wt.sh` · `scope_guard` |
 | "Testei aqui" sem prova | Evidência tipada: só CI observado vira `PASS`; o resto é `NOT_RUN`. Suíte da fábrica verde não conta como tela aberta | GitHub Actions (`ci`, `post-merge`) · `factory.py` |
-| Teste de interface que o agente descreve | O mapa [`docs/specs/feature-map.json`](docs/specs/feature-map.json) manda o CI bater no servidor e abrir a tela. Sem Playwright o job falha, não pula. O pin é 1.65.2, que instala no ubuntu 26.04 | `tests.test_product_live` · `tests.test_product_screen` · `FACTORY_SCREEN=required` |
+| Teste de interface que o agente descreve | O mapa [`docs/specs/feature-map.json`](docs/specs/feature-map.json) manda o CI bater no servidor e abrir a tela; o `client-agent` (sob demanda) analisa **somente screenshots** (sem vídeos) em caixa-preta e devolve bugs ao `rework`. Sem Playwright o job falha, não pula. O pin é 1.65.2, que instala no ubuntu 26.04 | `tests.test_product_live` · `tests.test_product_screen` · `client-agent` · `FACTORY_SCREEN=required` |
 | Documentação sempre atrasada | Wiki atualizada por card, **depois** do QA; sem ela o card não vai a `review` | Docs + OpenWiki |
 | Integrações com chave real na mão de quem codifica | MCP por papel, chave só por credencial do ambiente, sempre sandbox | MCP Mercur · Stripe (teste) · Focus NFe (sandbox) · Postgres só leitura |
 | Custo de uso da assinatura cresce com o contexto | Context engineering determinístico: pacote por papel, teto de tokens, checkpoint reproduzível ao cruzar o limiar (400k na janela de 1M) | `brief(card, papel)` · `checkpoint(card)` · modelo e MCP por papel |
@@ -111,8 +111,8 @@ Cada linha abaixo é um gargalo que hoje devolve o trabalho para uma pessoa. A f
 ### 1. Baixe o repositório
 
 ```bash
-git clone https://github.com/juliopessan/Find-Factory.git
-cd Find-Factory
+git clone https://github.com/juliopessan/Software-Factory.git
+cd Software-Factory
 ```
 
 ### 2. Confira que a fábrica está íntegra
@@ -245,9 +245,15 @@ python3 factory/factory.py verify-trail    # confere a cadeia; use --anchor <has
 | `python3 factory/factory.py replan <id> --reason "..."` | fatia faltando depois do gate implementation: volta a `ready`; o orquestrador aprova de novo, sem pergunta |
 | `gh pr list --state merged --json number,title,headRefName,headRefOid,baseRefName,mergeCommit,mergedAt \| python3 factory/audit_merged.py --target origin/<branch>` | acha PR mesclado que nunca chegou à branch de integração |
 
-### Usar no seu próprio produto
+### Usar no seu próprio produto (ex.: `FIND-Tax/marketplace-platform` em `develop`)
 
-Copie para a raiz do seu repositório: `.claude/`, `.mcp.json`, `factory/`, `docs/specs/` e `CLAUDE.md`. Ajuste os donos/caminhos no plano (frontend, backend, integrations, docs) e rode os passos 2 a 6.
+Copie para a raiz do seu repositório: `.claude/`, `.cursor/`, `.mcp.json`, `factory/`, `docs/specs/` e `CLAUDE.md`. Ajuste:
+1. Em `factory/config.json`, defina `"base_branch": "origin/develop"` (se a branch de integração for `develop`, como em [`FIND-Tax/marketplace-platform`](https://github.com/FIND-Tax/marketplace-platform/tree/develop)).
+2. No plano (`architect` / `plan`), use os caminhos reais do produto (ex.: `backend/`, `storefront/`, `admin-panel/`, `vendor-panel/`, `fiscal-api/` e `docs:openwiki/`).
+3. Se o produto usar Node/TypeScript, adicione em `.claude/settings.json` (`permissions.allow`) os runners de verificação permitidos ao `builder` (`npx --no-install tsc --noEmit *`, `npx vitest run *`, `npx jest *`, `pnpm exec *`).
+4. Para auditoria de PRs mesclados fora da `main`, use `python3 factory/audit_merged.py --target origin/develop`.
+
+Rode os passos 2 a 6 da instalação e abra `claude --agent chief-of-staff`.
 
 ### Se algo não funcionar
 
@@ -267,7 +273,7 @@ Três workflows em `.github/workflows/` — nenhum deles mescla, aprova ou tira 
 
 | Momento | O que acontece |
 |---|---|
-| PR aberto ou atualizado | `ci`: identifica o que mudou e roda `factory-tests`, `product-tests` (mapa, pedidos e tela), `workflow-lint`, `wiki-check` e `branch-protection` (regras ativas da `main`) |
+| PR aberto ou atualizado | `ci`: identifica o que mudou e roda `factory-tests`, `product-tests` (mapa, pedidos, tela e artefato `client-agent-screenshots` com `*.png`, sem vídeo), `workflow-lint`, `wiki-check` e `branch-protection` (regras ativas da `main`) |
 | **PR aprovado** | `ci` roda de novo **no commit aprovado** e resume o estado: aprovado + CI verde → *o merge continua sendo seu* |
 | **PR mesclado (por você)** | `post-merge`: identifica o card e o tipo de mudança, reexecuta as verificações no commit de merge e **comenta no PR com a URL da execução** e o comando pronto para registrar a evidência `ci` no card |
 | Merge em `main` que mudou código | `openwiki-update`: se a wiki ficou desatualizada **e** há chave de provedor, abre um PR **em rascunho** só com `openwiki/` |
@@ -279,7 +285,7 @@ Três workflows em `.github/workflows/` — nenhum deles mescla, aprova ou tira 
 ## Mapa do repositório
 
 ```
-.claude/agents/      10 papéis (chief-of-staff, architect, frontend, backend, builder, qa, security, pr-review, integrations, docs)
+.claude/agents/      11 papéis (chief-of-staff, architect, frontend, backend, builder, qa, security, pr-review, client-agent, integrations, docs)
 .claude/hooks/       bash_guard (+ strict_allowlist.json, modo estrito dos subagentes) · scope_guard · prompt_guard · session_start · dispatch_log
 .claude/commands/    /factory · /factory-wave · /factory-status
 .github/workflows/   ci · post-merge · openwiki-update

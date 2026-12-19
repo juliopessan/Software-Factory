@@ -4,14 +4,14 @@ Tres workflows em `.github/workflows/`. Nenhum deles mescla, aprova ou tira PR d
 
 | Workflow | Quando roda | O que faz | Permissoes |
 |---|---|---|---|
-| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | identifica o que mudou e roda `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check`, `branch-protection` | `contents: read`; **sem segredos** |
+| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | identifica o que mudou e roda `factory-tests`, `product-tests` (publica `client-agent-screenshots` com `*.png`, sem video), `workflow-lint`, `wiki-check`, `branch-protection` | `contents: read`; **sem segredos** |
 | `post-merge.yml` | PR **mesclado** (`closed` + `merged == true`) | identifica card e tipo de mudanca pela API do PR, reexecuta as verificacoes no commit de merge e **comenta no PR com a URL da execucao** (PR de fork: so no resumo da execucao, pois o token e somente leitura) | `contents: read`, `pull-requests: write` |
 | `openwiki-update.yml` | push em `main` que muda algo **fora** de `openwiki/` | se a wiki ficou desatualizada **e** ha chave de provedor, roda `openwiki code --update --print` e abre um PR **em rascunho** so com `openwiki/` | `contents: write`, `pull-requests: write` (so este job) |
 
 ## Como o workflow "identifica" (`factory/ci_identify.py`)
 
 - **Card**: a branch exata `factory/FF-NNN` tem prioridade; senao o primeiro `FF-NNN` do titulo (fallback so indicativo).
-- **Tipo de mudanca** (por caminho): `wiki` (`openwiki/`), `workflows` (`.github/`), `agents` (`.claude/`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`), `factory` (`factory/`, testes da fabrica), `product` (`src/`, `tests/test_orders*`), `docs` (`docs/`, `README.md`), `other`.
+- **Tipo de mudanca** (por caminho): `wiki` (`openwiki/`), `workflows` (`.github/`), `agents` (`.claude/`, `.cursor/`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`), `factory` (`factory/`, `tools/review_rules*`, testes da fabrica), `product` (`src/`, `tests/test_orders*`, `tests/test_product_*`), `docs` (`docs/`, `README.md`), `other`.
 - **O que roda**: `factory-tests` sempre (barato e protege as travas); `product-tests` so se algo alem de docs/wiki mudou (**pulado conta como aprovado** em check obrigatorio); `wiki-check` valida JSON, frontmatter e manifesto da wiki.
 - **Deriva da wiki**: se codigo/agentes/fabrica mudaram desde o `gitHead` de `openwiki/.last-update.json`, o `openwiki-update` entra em acao.
 - **Seguranca das saidas**: titulo e branch do PR sao entrada nao confiavel. Chegam por `env:` (nunca interpolados em `run:`) e so saem como valores de dominio fechado (card validado por regex, categorias fixas, booleanos). O `workflow-lint` impede regressao dessa regra.
@@ -50,4 +50,4 @@ W1 toda `uses:` fixada em SHA de 40 hex; W2 `permissions:` no topo; W3 nunca `pu
 - Os workflows **nao foram executados antes do primeiro PR que os contem**: a validacao local e lint, parse YAML e testes da logica (`ci_identify`, `ci_lint_workflows`). O primeiro run real e o proprio PR.
 - O `openwiki-update` depende de segredo e de rede e **nao** foi exercitado de ponta a ponta (so a logica de deriva e o driver, contra o OpenWiki real em repositorio descartavel).
 - O OpenWiki tambem reescreve `CLAUDE.md`/`AGENTS.md` e instala um workflow proprio: o PR da wiki leva **so** `openwiki/` (`add-paths`), e o workflow gerado pelo OpenWiki **nao deve ser adotado** (sem rascunho, com `add-paths` amplo).
-- Editar `.github/` exige confirmacao (`ask`) no `scope_guard` fora de branch de card, e e area proibida para o builder.
+- Editar `.github/` e area proibida para o builder (e para o `scope_guard` em branch de card). A protecao da `main` no GitHub e a parede final.

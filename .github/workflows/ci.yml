@@ -107,6 +107,15 @@ jobs:
           python3 -m unittest tests.test_product_screen -v
         env:
           FACTORY_SCREEN: required
+          FACTORY_SCREEN_DIR: ${{ runner.temp }}/client-agent-screenshots
+      - name: Publicar screenshots para analise do client-agent (sem video)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: client-agent-screenshots
+          path: ${{ runner.temp }}/client-agent-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
   branch-protection:
     name: branch-protection
@@ -194,7 +203,7 @@ jobs:
     name: ready-report
     # so na aprovacao: resume o estado e lembra que o merge e humano
     if: ${{ always() && github.event_name == 'pull_request_review' && github.event.review.state == 'approved' }}
-    needs: [identify, factory-tests, product-tests, workflow-lint, wiki-check]
+    needs: [identify, factory-tests, product-tests, workflow-lint, wiki-check, branch-protection]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -212,9 +221,10 @@ jobs:
           R_PRODUCT: ${{ needs.product-tests.result }}
           R_LINT: ${{ needs.workflow-lint.result }}
           R_WIKI: ${{ needs.wiki-check.result }}
+          R_WALL: ${{ needs.branch-protection.result }}
           TOUCHES_WORKFLOWS: ${{ needs.identify.outputs.touches_workflows }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 factory/ci_identify.py report --event approved --card "$CARD" --kinds "$KINDS" \
             --factory "$R_FACTORY" --product "$R_PRODUCT" --lint "$R_LINT" --wiki "$R_WIKI" \
-            --touches-workflows "$TOUCHES_WORKFLOWS" --run-url "$RUN_URL" >> "$GITHUB_STEP_SUMMARY"
+            --branch-protection "$R_WALL" --touches-workflows "$TOUCHES_WORKFLOWS" --run-url "$RUN_URL" >> "$GITHUB_STEP_SUMMARY"

@@ -74,6 +74,26 @@ class TestDocsAfterQa(Base):
         c = F.load(cid); c["evidence"][-1]["ts"] = "2999-01-02T00:00:00+00:00"; F.save(c)
         self.assertEqual(self.cli("move", cid, "review"), 0)
 
+    def test_qa_after_docs_in_same_second_invalidates_docs(self):
+        cid = self.card()
+        self.docs(cid)
+        self.qa(cid)
+        c = F.load(cid)
+        same_ts = "2026-12-19T12:00:00+00:00"
+        for e in c["evidence"]:
+            e["ts"] = same_ts
+        F.save(c)
+        self.assertEqual(self.cli("move", cid, "review"), 1)
+
+    def test_client_agent_after_docs_invalidates_docs(self):
+        cid = self.card()
+        self.docs(cid)
+        F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
+            {"check": "client-agent", "status": "NOT_RUN", "note": "sem screenshot"}]})
+        self.assertEqual(self.cli("move", cid, "review"), 1)
+        self.docs(cid)
+        self.assertEqual(self.cli("move", cid, "review"), 0)
+
     def test_only_role_docs_satisfies_the_gate(self):
         cid = self.card()
         self.qa(cid)
