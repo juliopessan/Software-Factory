@@ -96,6 +96,10 @@ class TestRealWorkflows(unittest.TestCase):
         self.assertIn("needs.identify.result != 'success'", pt)          # identify falhou -> roda (falha fechada)
         self.assertIn("python3 -m unittest tests.test_orders", ci)
         self.assertIn("python3 -m unittest discover -s tests", ci)
+        self.assertIn("FACTORY_SCREEN_DIR:", ci)
+        self.assertIn("name: client-agent-screenshots", ci)
+        self.assertIn("client-agent-screenshots/*.png", ci)
+        self.assertNotIn("record_video", ci)
         self.assertNotIn("secrets.", ci)                                   # CI de PR nunca usa segredos
         self.assertIn("permissions:\n  contents: read", ci)
 
@@ -124,7 +128,8 @@ class TestRealWorkflows(unittest.TestCase):
 
     def test_every_action_is_pinned_to_a_known_sha(self):
         known = {"34e114876b0b11c390a56381ad16ebd13914f8d5", "a26af69be951a213d495a4c3e4e4022e16d87065",
-                 "49933ea5288caeca8642d1e84afbd3f7d6820020", "22a9089034f40e5a961c8808d113e2c98fb63676"}
+                 "49933ea5288caeca8642d1e84afbd3f7d6820020", "22a9089034f40e5a961c8808d113e2c98fb63676",
+                 "ea165f8d65b6e75b540449e92b4886f43607fa02"}
         for name, text in self.text.items():
             for ref in re.findall(r"uses:\s*[^@\s]+@([0-9a-f]{40})", text):
                 self.assertIn(ref, known, f"{name}: SHA nao reconhecido {ref}")

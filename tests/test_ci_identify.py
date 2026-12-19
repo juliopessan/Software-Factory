@@ -16,9 +16,12 @@ class TestClassify(unittest.TestCase):
     def test_categories(self):
         cases = {
             "openwiki/index.md": "wiki", "openwiki/.claims/a.json": "wiki", ".github/workflows/ci.yml": "workflows",
-            ".claude/hooks/bash_guard.py": "agents", ".mcp.json": "agents", "CLAUDE.md": "agents", "AGENTS.md": "agents",
-            "factory/factory.py": "factory", "tests/test_factory.py": "factory", "tests/test_openwiki_driver.py": "factory",
+            ".claude/hooks/bash_guard.py": "agents", ".cursor/hooks/adapt.py": "agents", ".mcp.json": "agents", "CLAUDE.md": "agents", "AGENTS.md": "agents",
+            "factory/factory.py": "factory", "tools/review_rules.py": "factory", "tests/test_factory.py": "factory",
+            "tests/test_openwiki_driver.py": "factory", "tests/test_branch_wall.py": "factory",
+            "tests/test_cursor_adapt.py": "factory", "tests/test_strict_allowlist_v6.py": "factory",
             "src/api/orders.py": "product", "src/ui/filters.js": "product", "tests/test_orders.py": "product",
+            "tests/test_product_live.py": "product", "tests/test_product_screen.py": "product",
             "README.md": "docs", "docs/specs/x.md": "docs", "LICENSE": "other", "./src/api/x.py": "product", "SRC\\api\\x.py": "product",
         }
         for path, kind in cases.items():
@@ -144,8 +147,9 @@ class TestReport(unittest.TestCase):
         self.assertIn("`.claude/`", md)
 
     def test_approved_report_says_merge_is_human(self):
-        md = C.render_report("approved", "FF-001", [], {}, "", {})
+        md = C.render_report("approved", "FF-001", [], {"branch_protection": "success"}, "", {})
         self.assertIn("merge continua sendo humano", md)
+        self.assertIn("branch-protection (parede da main)", md)
 
     def test_free_text_never_reaches_the_comment(self):
         md = C.render_report("<script>", "FF-1; rm -rf", ["wiki", "<img src=x>", "injetado"], {"factory": "ok; curl evil", "product": "success"},

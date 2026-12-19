@@ -46,6 +46,11 @@ class TestBranchWall(unittest.TestCase):
         self.assertIn("main nao declara quantas aprovacoes o pull request exige", found)
         self.assertTrue(any("product-tests" in item and "branch-protection" in item for item in found))
 
+    def test_boolean_approval_count_is_rejected(self):
+        rules = wall()
+        rules[0]["parameters"]["required_approving_review_count"] = True
+        self.assertIn("main nao declara quantas aprovacoes o pull request exige", W.gaps(rules))
+
     def test_cli_fails_closed_on_empty_and_passes_on_the_wall(self):
         empty = Path(tempfile.mkdtemp()) / "empty.json"
         empty.write_text("[]", encoding="utf-8")

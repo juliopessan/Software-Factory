@@ -313,7 +313,7 @@ def run_lifecycle(root, spec, mode="init", language=None, keep_setup=False, dry_
         if b.get("_isError") and "wiki language" in b.get("_text", "") and restart_on_language:
             # o idioma de um run interrompido e fixo: se nada foi concluido, descarta o estado transiente e recomeca
             run_json = Path(root, WIKI_DIR, ".run.json")
-            state = json.loads(run_json.read_text()) if run_json.exists() else {}
+            state = json.loads(run_json.read_text(encoding="utf-8")) if run_json.exists() else {}
             if state.get("phase") != "planning":
                 raise DriverError("run interrompido em outro idioma ja tem paginas concluidas: retome sem --language ou descarte o run")
             run_json.unlink()

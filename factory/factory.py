@@ -51,10 +51,11 @@ KINDS = {"read", "ci", "observed", "operator"}
 EXECUTED_KINDS = {"ci", "observed"}  # unicas que contam como execucao observada
 DELIVERY_KINDS = {"issue", "workitem", "draft-pr", "comment", "branch"}  # allowlist: nao existe 'merge'
 ROLES = {"chief-of-staff", "architect", "frontend", "backend", "integrations",
-         "qa", "security", "docs", "builder", "pr-review"}
+         "qa", "security", "docs", "builder", "pr-review", "client-agent"}
 # tipos de evidencia que cada papel pode declarar como PASS (FAIL e NOT_RUN sempre valem)
 ROLE_PASS_KINDS = {"qa": {"read", "ci"}, "security": {"read"}, "pr-review": {"read", "ci"},
-                   "integrations": {"observed"}, "docs": {"read"}}
+                   "integrations": {"observed"}, "docs": {"read"},
+                   "client-agent": {"observed", "ci"}}
 # areas que builder nunca escreve (gate furado via workflow/hook/regras de agente)
 FORBIDDEN_WRITE = (".git", ".github", ".claude", "factory", ".mcp.json", "claude.md")
 MAX_WAVE = 5
@@ -64,13 +65,16 @@ DEFAULT_CONFIG = {"docs_after_qa": False, "wiki_dir": "openwiki",
 REPO = Path(__file__).resolve().parent.parent  # raiz do repositorio (git)
 DOCS_CHECK = "openwiki-update"
 
-SECRET_RE = re.compile(
-    r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|xox[bap]-[A-Za-z0-9-]{10,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i:password|senha|secret|token|api[_-]?key)\s*[:=]\s*\S+)"
-)
 STRONG_SECRET_RE = re.compile(
-    r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
-    r"|sk-[A-Za-z0-9]{20,}|xox[bap]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+    r"(AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}"
+    r"|sk-[A-Za-z0-9_-]{20,}|sk_(live|test)_[A-Za-z0-9]{16,}|npm_[A-Za-z0-9]{30,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----"
+    r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"
+)
+SECRET_RE = re.compile(
+    STRONG_SECRET_RE.pattern + r"|(?i:password|senha|secret|token|api[_-]?key)\s*[:=]\s*\S+"
 )
 FORCE_PUSH_RE = re.compile(r"(force[- ]?push|push\s+(-f|--force)|--force-with-lease|reescrever hist)", re.I)
 CARD_ID_RE = re.compile(r"FF-\d{3,}")
@@ -215,8 +219,11 @@ def trail(card_id, actor, event, detail=""):
     TRAIL.parent.mkdir(parents=True, exist_ok=True)
     lines = _trail_lines()
     try:
-        prev = json.loads(lines[-1]).get("hash", "") if lines else ""
-    except json.JSONDecodeError:
+        last = json.loads(lines[-1]) if lines else {}
+        if not isinstance(last, dict):
+            raise ValueError("ultima linha nao e objeto JSON")
+        prev = last.get("hash", "")
+    except (json.JSONDecodeError, ValueError):
         raise FactoryError("trilha corrompida: recuse novas escrituras e investigue (verify-trail)")
     core = {"ts": now(), "card": card_id, "actor": actor, "event": event, "detail": detail}
     entry = dict(core, prev=prev, hash=_digest(prev, core))
@@ -881,12 +888,16 @@ def docs_gate(c):
     """docs_after_qa: o agente de docs (OpenWiki) atua DEPOIS do QA e antes da revisao."""
     if not config()["docs_after_qa"]:
         return
-    mine = [e for e in c["evidence"] if e["by"] == "docs" and check_key(e["check"]) == check_key(DOCS_CHECK)]
+    indexed = list(enumerate(c["evidence"]))
+    mine = [(i, e) for i, e in indexed if e["by"] == "docs" and check_key(e["check"]) == check_key(DOCS_CHECK)]
     if not mine:
         raise FactoryError(f"review exige a atualizacao de docs apos o QA: o agente docs deve registrar o check '{DOCS_CHECK}'")
-    qa_ts = max([e["ts"] for e in c["evidence"] if e["by"] in ("qa", "security")] or [""])
-    if mine[-1]["ts"] < qa_ts:
-        raise FactoryError("o QA/Security rodou depois do agente de docs: rode o docs de novo antes de ir para review")
+    docs_idx, docs_ev = mine[-1]
+    qa_entries = [(i, e["ts"]) for i, e in indexed if e["by"] in ("qa", "security", "client-agent")]
+    if qa_entries:
+        qa_idx, qa_ts = max(qa_entries, key=lambda pair: (pair[1], pair[0]))
+        if (docs_ev["ts"], docs_idx) < (qa_ts, qa_idx):
+            raise FactoryError("o QA/Security/Client-Agent rodou depois do agente de docs: rode o docs de novo antes de ir para review")
 
 
 def compute_wave():
@@ -951,11 +962,14 @@ def dispatch_stats():
         if e.get("event") == "start":
             live += 1
             peak = max(peak, live)
-            starts[e.get("agent_id")] = e["ts"]
+            aid = e.get("agent_id")
+            if aid:
+                starts[aid] = e["ts"]
             by[e.get("agent_type", "?")] = by.get(e.get("agent_type", "?"), 0) + 1
         elif e.get("event") == "stop":
             live = max(0, live - 1)
-            s = starts.pop(e.get("agent_id"), None)
+            aid = e.get("agent_id")
+            s = starts.pop(aid, None) if aid else None
             if s:
                 durs.append((datetime.fromisoformat(e["ts"]) - datetime.fromisoformat(s)).total_seconds())
     return {"dispatches": sum(by.values()), "by_agent": by, "peak_parallel": peak,
@@ -1007,6 +1021,8 @@ def next_step(c):
     if c["column"] == "blocked":
         return "Resolver o bloqueio e reabrir o pedido."
     if c["column"] == "done":
+        if c.get("outcome") == "aceito":
+            return "Ciclo concluido com evidencia de execucao observada."
         return "Operador do repositorio roda build e suite do produto (NOT_RUN) e faz o merge manual."
     return "Avancar o ciclo ate o proximo gate."
 

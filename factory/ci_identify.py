@@ -27,10 +27,14 @@ WIKI_DIR = "openwiki"
 CATEGORIES = [
     ("workflows", (".github/",)),
     ("wiki", (f"{WIKI_DIR}/",)),
-    ("agents", (".claude/", ".mcp.json", "claude.md", "agents.md")),
-    ("factory", ("factory/", "tests/test_factory", "tests/test_hardening", "tests/test_redteam", "tests/test_docs_after_qa",
-                 "tests/test_openwiki_driver", "tests/test_ci_", "tests/test_workflows", "tests/fake_openwiki")),
-    ("product", ("src/", "tests/test_orders")),
+    ("agents", (".claude/", ".cursor/", ".mcp.json", "claude.md", "agents.md")),
+    ("factory", ("factory/", "tools/review_rules", "tests/test_factory", "tests/test_hardening",
+                 "tests/test_redteam", "tests/test_docs_after_qa", "tests/test_openwiki_driver",
+                 "tests/test_ci_", "tests/test_workflows", "tests/fake_openwiki",
+                 "tests/test_branch_wall", "tests/test_cursor_adapt", "tests/test_ingest_review",
+                 "tests/test_ocr_delegate", "tests/test_prd_padrao", "tests/test_retro",
+                 "tests/test_review_rules", "tests/test_strict_allowlist", "tests/test_team_setup")),
+    ("product", ("src/", "tests/test_orders", "tests/test_product_")),
     ("docs", ("docs/", "readme.md")),
 ]
 # o que, se mudar, deixa a wiki gerada potencialmente desatualizada
@@ -150,7 +154,8 @@ def render_report(event, card, kinds, results, run_url, flags):
              f"**Card:** {card or 'nao identificado'} | **Tipos de mudanca:** {', '.join(kinds) or 'nenhum'}", "",
              "| Verificacao | Resultado |", "|---|---|"]
     names = {"factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",
-             "lint": "workflow-lint (seguranca dos workflows)", "wiki": "wiki-check (integridade da wiki)"}
+             "lint": "workflow-lint (seguranca dos workflows)", "wiki": "wiki-check (integridade da wiki)",
+             "branch_protection": "branch-protection (parede da main)"}
     for key, label in names.items():
         if key in res:
             lines.append(f"| {label} | [{icon(res[key])}] {RESULTS[res[key]]} |")
@@ -165,7 +170,7 @@ def render_report(event, card, kinds, results, run_url, flags):
     if flags.get("touches_workflows"):
         lines += ["", "**Atencao:** este PR altera `.github/` (workflows). Revise manualmente: workflows sao superficie de escrita e de segredos."]
     if flags.get("touches_agents"):
-        lines += ["", "Este PR altera instrucoes/hooks de agentes (`.claude/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`)."]
+        lines += ["", "Este PR altera instrucoes/hooks de agentes (`.claude/`, `.cursor/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`)."]
     if event == "merged" and flags.get("wiki_refresh"):
         lines += ["", "O codigo mudou: o workflow `openwiki-update` verifica a deriva da wiki e, se houver chave de provedor configurada, abre um PR **em rascunho** com a wiki atualizada."]
     failed = [names[k] for k, v in res.items() if v == "failure"]
@@ -203,7 +208,7 @@ def main(argv=None):
     r.add_argument("--card", default="")
     r.add_argument("--kinds", default="")
     r.add_argument("--run-url", default="")
-    for k in ("factory", "product", "lint", "wiki"):
+    for k in ("factory", "product", "lint", "wiki", "branch-protection"):
         r.add_argument(f"--{k}")
     for k in ("touches-workflows", "touches-agents", "wiki-refresh"):
         r.add_argument(f"--{k}", default="false")
@@ -221,7 +226,9 @@ def main(argv=None):
             emit_github_output(github_output_lines(info))
         return 0
     if args.cmd == "report":
-        results = {k: getattr(args, k) for k in ("factory", "product", "lint", "wiki") if getattr(args, k) is not None}
+        results = {k.replace("-", "_"): getattr(args, k.replace("-", "_"))
+                   for k in ("factory", "product", "lint", "wiki", "branch-protection")
+                   if getattr(args, k.replace("-", "_")) is not None}
         flags = {k.replace("-", "_"): getattr(args, k.replace("-", "_")) == "true" for k in ("touches-workflows", "touches-agents", "wiki-refresh")}
         sys.stdout.write(render_report(args.event, args.card, [k for k in args.kinds.split(",") if k], results, args.run_url, flags))
         return 0

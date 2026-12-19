@@ -35,7 +35,7 @@ Nenhuma coluna, gate ou comando de card muda; muda so o momento em que issue e P
 1. `build`: o builder entrega dentro das fatias.
 2. `integrations` abre a issue e o PR **em rascunho** (head = branch do card, base = branch padrao; PR empilhado: base = branch do pai).
 3. O CI roda sobre o PR.
-4. `qa` e `security` leem os check-runs do PR (somente leitura) e registram `kind=ci` com a URL do job. `PASS` so com `conclusion=success` da execucao valida; execucao `cancelled` nao conta; o log diz se o teste rodou ou foi pulado (pulado = `NOT_RUN`).
+4. `qa` e `security` leem os check-runs do PR (somente leitura) e registram `kind=ci` com a URL do job. `PASS` so com `conclusion=success` da execucao valida; execucao `cancelled` nao conta; o log diz se o teste rodou ou foi pulado (pulado = `NOT_RUN`). Quando necessario, o `chief-of-staff` tambem aciona o `client-agent` (sob demanda, caixa-preta) para analisar **somente screenshots** (sem videos) publicados como artefato `client-agent-screenshots`; `FAIL` segue o mesmo loop de `rework` (max 2).
 5. `docs` (OpenWiki) roda **depois do QA**; as paginas entram no mesmo PR (push na branch do card).
 6. `review` e **gate 2** (`merge`): autoriza o registro da entrega (`delivery`, que continua exigindo o card em `review` e o gate aprovado) e a promocao do PR a pronto para revisao. Aprovar o gate 2 **nao e merge**; o PR segue sempre em rascunho ate a acao humana e a Factory nao tem merge.
 7. `delivery` registrado e **gate 3** (`release`), que continua exigindo confirmar o merge real no GitHub antes de aprovar.
@@ -77,7 +77,8 @@ Riscos desta ordem:
 | Falha nao gira em loop | `rework` max 2, depois `blocked` | | | |
 | Workflows nao furam os gates | | `scope_guard`: em branch de card, `.github/` continua fora da fatia. Fora de card a escrita segue; a pessoa ve no merge | | `workflow-lint` (CI, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
 | Execucao real de testes | `evidence --kind ci --ref <URL da execucao>` | | | CI: `product-tests`/`factory-tests` (ver `ci-cd.md`) |
-| Docs (OpenWiki) atuam DEPOIS do QA | `docs_after_qa`: `plan` exige a fatia `docs:openwiki/`; `move review` exige `openwiki-update` do papel `docs`, mais novo que o ultimo QA/Security; `ingest` do docs so com o card em `qa` | `scope_guard`: com o card em `qa` so se escreve na fatia de dono `docs`; em `build` so nas fatias de codigo | | `openwiki_*` (MCP) so no agente `docs` |
+| Docs (OpenWiki) atuam DEPOIS do QA | `docs_after_qa`: `plan` exige a fatia `docs:openwiki/`; `move review` exige `openwiki-update` do papel `docs`, mais novo que o ultimo QA/Security/Client-Agent; `ingest` do docs so com o card em `qa` | `scope_guard`: com o card em `qa` so se escreve na fatia de dono `docs`; em `build` so nas fatias de codigo | | `openwiki_*` (MCP) so no agente `docs` |
+| `client-agent` (sob demanda, so screenshots) | `ROLES` inclui `client-agent`; `ROLE_PASS_KINDS` exige `ci`/`observed` com URL real; `docs_gate` exige docs mais novo | sem Write/Edit; `bash_guard` estrito somente leitura | | `product-tests` publica artefato `client-agent-screenshots` (`*.png`, sem video) |
 
 ### Cobertura e posicao da revisao (FF-002)
 

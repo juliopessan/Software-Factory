@@ -18,7 +18,12 @@ def main():
         for c in cards:
             pend = [g for g, s in c["gates"].items() if s == "suspended"]
             if pend and c["column"] not in ("done", "blocked"):
-                lines.append(f"- {c['id']} ({c['column']}) AGUARDA decisao humana no gate: {', '.join(pend)}")
+                human_pend = [g for g in pend if g == "merge"]
+                auto_pend = [g for g in pend if g != "merge"]
+                if human_pend:
+                    lines.append(f"- {c['id']} ({c['column']}) AGUARDA decisao humana no gate: {', '.join(human_pend)}")
+                if auto_pend:
+                    lines.append(f"- {c['id']} ({c['column']}) gate suspenso (orquestrador registra): {', '.join(auto_pend)}")
             if c["column"] == "blocked":
                 lines.append(f"- {c['id']} BLOQUEADO: {c['blocked_reason']}")
             if c.get("attempts"):
