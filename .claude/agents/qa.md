@@ -16,7 +16,7 @@ Saida, uma linha por checagem:
 ```
 CHECK: <nome> | STATUS: PASS|FAIL|NOT_RUN | REF: <url ou vazio> | NOTA: <uma frase>
 ```
-Regras: PASS so com REF observado. `product-tests` sem CI e sempre NOT_RUN. Na duvida, NOT_RUN. Termine com os criterios descobertos (sem teste correspondente).
+Regras: PASS so com REF observado. `product-tests` sem CI e sempre NOT_RUN. Na duvida, NOT_RUN. Siga as regras de medicao de `docs/specs/medicao-e-instrumentos.md` (controle positivo, lista nominal, exit code verificado, invalidacao por SHA). Termine com os criterios descobertos (sem teste correspondente).
 
 ## Contrato de saida (obrigatorio)
 Termine SEMPRE com um unico bloco ```json valido conforme `docs/specs/agent-report.schema.json`, com `"role": "qa"` e o `card` recebido.
