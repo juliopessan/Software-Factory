@@ -291,7 +291,7 @@ Três workflows em `.github/workflows/` — nenhum deles mescla, aprova ou tira 
 .github/workflows/   ci · post-merge · openwiki-update
 factory/             factory.py (CLI), branch_wall.py (parede da main), mcp_server.py (MCP), openwiki_driver.py (OpenWiki headless), ci_identify.py e ci_lint_workflows.py (CI), config.json, wt.sh
 docs/specs/          factory-spec · harness-playbook · openwiki-integration · ci-cd · agent-report.schema.json
-                     strict-allowlist · ocr-delegate · review-rules.json · licoes-endurecimento-guard · patches/ (alterações protegidas, aplicadas por humano)
+                     strict-allowlist · ocr-delegate · review-rules.json · licoes-endurecimento-guard · medicao-e-instrumentos · patches/ (alterações protegidas, aplicadas por humano)
 tools/               review_rules.py (regras de revisão por caminho)
                      prd-marketplace-b2b (SPEC padrão) · templates/feature.md
 src/ · tests/        produto de exemplo (pedidos-demo). feature-map.json e o que o CI executa no produto; factory-map.json e o ciclo do open ao done no CLI
