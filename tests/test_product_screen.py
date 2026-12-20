@@ -47,21 +47,38 @@ class TestProductScreen(unittest.TestCase):
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(headless=True)
-                page = browser.new_page()
                 try:
-                    for feature in features:
-                        page.goto(f"http://127.0.0.1:{port}{feature['page']}")
-                        for name, value in feature["fill"].items():
-                            page.locator(f'input[name="{name}"]').fill(value)
-                        page.locator("#filtro button").click()
+                    for viewport_name, viewport in (("desktop", {"width": 1440, "height": 900}),
+                                                    ("mobile", {"width": 390, "height": 844})):
+                        ctx = browser.new_context(viewport=viewport)
+                        page = ctx.new_page()
+                        console_errors, page_errors = [], []
+                        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+                        page.on("pageerror", lambda err: page_errors.append(str(err)))
                         try:
-                            expect(page.locator(feature["expect_in"])).to_contain_text(feature["expect_text"], timeout=5000)
-                        except Exception:
-                            if screen_dir:
-                                page.screenshot(path=str(screenshot_path(screen_dir, feature.get("id"), "-fail")), full_page=True)
-                            raise
-                        if screen_dir:
-                            page.screenshot(path=str(screenshot_path(screen_dir, feature.get("id"))), full_page=True)
+                            for feature in features:
+                                page.goto(f"http://127.0.0.1:{port}{feature['page']}")
+                                for name, value in feature["fill"].items():
+                                    page.locator(f'input[name="{name}"]').fill(value)
+                                page.locator("#filtro button").click()
+                                try:
+                                    expect(page.locator(feature["expect_in"])).to_contain_text(feature["expect_text"], timeout=5000)
+                                    overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
+                                    self.assertFalse(overflow, f"{feature['id']} ({viewport_name}): overflow horizontal")
+                                    unnamed = page.evaluate("""() => [...document.querySelectorAll('a, button')]
+                                        .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !(el.getAttribute('aria-label') || el.textContent || '').trim(); })
+                                        .map(el => el.outerHTML.slice(0, 80))""")
+                                    self.assertEqual(unnamed, [], f"{feature['id']} ({viewport_name}): elemento sem nome acessivel")
+                                    self.assertEqual(page_errors, [], f"{feature['id']} ({viewport_name}): pageerror")
+                                    self.assertEqual(console_errors, [], f"{feature['id']} ({viewport_name}): console error")
+                                except Exception:
+                                    if screen_dir:
+                                        page.screenshot(path=str(screenshot_path(screen_dir, feature.get("id"), f"-{viewport_name}-fail")), full_page=True)
+                                    raise
+                                if screen_dir and viewport_name == "desktop":
+                                    page.screenshot(path=str(screenshot_path(screen_dir, feature.get("id"))), full_page=True)
+                        finally:
+                            ctx.close()
                 finally:
                     browser.close()
         finally:
