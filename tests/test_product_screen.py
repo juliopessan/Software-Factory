@@ -30,6 +30,13 @@ def screenshot_path(screen_dir, feature_id, suffix=""):
     return Path(screen_dir) / f"{safe}{suffix}.png"
 
 
+def unexpected_console_errors(errors, expect_in):
+    """Ignora o log padrao do Chromium para HTTP 400 quando o cenario espera #erro."""
+    if expect_in != "#erro":
+        return list(errors)
+    return [e for e in errors if "status of 400" not in e]
+
+
 @unittest.skipUnless(sync_playwright or screen_required(), "playwright ausente")
 class TestProductScreen(unittest.TestCase):
     def test_filtro_na_tela(self):
@@ -57,6 +64,8 @@ class TestProductScreen(unittest.TestCase):
                         page.on("pageerror", lambda err: page_errors.append(str(err)))
                         try:
                             for feature in features:
+                                console_errors.clear()
+                                page_errors.clear()
                                 page.goto(f"http://127.0.0.1:{port}{feature['page']}")
                                 for name, value in feature["fill"].items():
                                     page.locator(f'input[name="{name}"]').fill(value)
@@ -70,7 +79,8 @@ class TestProductScreen(unittest.TestCase):
                                         .map(el => el.outerHTML.slice(0, 80))""")
                                     self.assertEqual(unnamed, [], f"{feature['id']} ({viewport_name}): elemento sem nome acessivel")
                                     self.assertEqual(page_errors, [], f"{feature['id']} ({viewport_name}): pageerror")
-                                    self.assertEqual(console_errors, [], f"{feature['id']} ({viewport_name}): console error")
+                                    self.assertEqual(unexpected_console_errors(console_errors, feature["expect_in"]), [],
+                                                     f"{feature['id']} ({viewport_name}): console error")
                                 except Exception:
                                     if screen_dir:
                                         page.screenshot(path=str(screenshot_path(screen_dir, feature.get("id"), f"-{viewport_name}-fail")), full_page=True)
@@ -92,6 +102,12 @@ class TestScreenshotPath(unittest.TestCase):
         self.assertEqual(p, Path("/tmp/shots/..-..-evil-name-fail.png"))
         self.assertEqual(p.parent, Path("/tmp/shots"))
         self.assertEqual(screenshot_path("/tmp/shots", "filtro-na-tela-lista"), Path("/tmp/shots/filtro-na-tela-lista.png"))
+
+    def test_unexpected_console_errors_filters_expected_400_only(self):
+        err400 = "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+        self.assertEqual(unexpected_console_errors([err400], "#erro"), [])
+        self.assertEqual(unexpected_console_errors([err400], "#lista"), [err400])
+        self.assertEqual(unexpected_console_errors([err400, "TypeError: x"], "#erro"), ["TypeError: x"])
 
 
 if __name__ == "__main__":
