@@ -4,7 +4,7 @@ Tres workflows em `.github/workflows/`. Nenhum deles mescla, aprova ou tira PR d
 
 | Workflow | Quando roda | O que faz | Permissoes |
 |---|---|---|---|
-| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | identifica o que mudou e roda `factory-tests`, `product-tests` (publica `client-agent-screenshots` com `*.png`, sem video), `workflow-lint`, `wiki-check`, `branch-protection` | `contents: read`; **sem segredos** |
+| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | identifica o que mudou e roda `factory-tests`, `product-tests` (replay deterministico 0-token desktop/mobile, console/JS/overflow/a11y e artefato `client-agent-screenshots` com `*.png`, sem video), `workflow-lint`, `wiki-check`, `branch-protection` | `contents: read`; **sem segredos** |
 | `post-merge.yml` | PR **mesclado** (`closed` + `merged == true`) | identifica card e tipo de mudanca pela API do PR, reexecuta as verificacoes no commit de merge e **comenta no PR com a URL da execucao** (PR de fork: so no resumo da execucao, pois o token e somente leitura) | `contents: read`, `pull-requests: write` |
 | `openwiki-update.yml` | push em `main` que muda algo **fora** de `openwiki/` | se a wiki ficou desatualizada **e** ha chave de provedor, roda `openwiki code --update --print` e abre um PR **em rascunho** so com `openwiki/` | `contents: write`, `pull-requests: write` (so este job) |
 
