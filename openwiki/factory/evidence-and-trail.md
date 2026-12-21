@@ -7,8 +7,8 @@ sources:
   - resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:41:27.862Z
-generated: { by: "claude-code", at: "2026-12-21T23:41:27.862Z" }
+    at: 2026-12-21T23:47:15.222Z
+generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
 ---
 
 # Evidência, desfecho e trilha
@@ -34,14 +34,18 @@ Dois limites:
 ## Segredos
 
 - Algo com formato forte de segredo (chaves e tokens conhecidos, chave privada, JWT) é **recusado**: num relatório de agente, em `check`, `note` e `ref` de uma evidência, num `followup` e nos argumentos da CLI. No `open`, o campo inteiro é trocado por um aviso e a triagem bloqueia o card.
-- Uma atribuição com cara de senha (`password`, `senha`, `secret`, `token` ou `api_key` seguido de `:` ou `=` e um valor de 6 ou mais caracteres com letras e dígitos) é **mascarada** como `[removido]` antes de gravar. Vale para o relatório ingerido e para `--text`, `--reason`, `--note` e `--add` da CLI.
+- Uma atribuição com cara de senha (`password`, `passwd`, `senha`, `secret`, `token` ou `api_key` seguido de `:` ou `=` e um valor de 6 ou mais caracteres com letras e dígitos) é **mascarada** como `[removido]` antes de gravar. Vale para o relatório ingerido e para `--text`, `--reason`, `--note` e `--add` da CLI.
 
 O mascaramento não cobre tudo. Ficam como foram escritos:
 
 - a chave entre aspas, como no formato JSON (`"token": "..."`);
 - valores só com letras ou só com dígitos;
+- valores que começam com `$`, `<`, `{`, `*`, `%` ou `[`, mesmo depois de aspas;
+- o que vem depois de um espaço, de aspas, de vírgula ou de ponto e vírgula no valor. Se o trecho anterior não tiver 6 caracteres com letras e dígitos, nada é mascarado;
 - `files_changed`, inclusive quando um nome aparece na mensagem de violação de escopo;
 - `--ref` e `--check` de `evidence` e `--url` de `delivery`.
+
+O `open` não mascara e usa uma regra mais fraca para decidir o que é segredo: `password`, `senha`, `secret`, `token` ou `api_key` seguido de `:` ou `=` e de qualquer valor. Um texto como `token: ausente` já troca o campo inteiro pelo aviso, e a triagem bloqueia o card. `passwd` fica fora dessa regra, então `passwd: ...` sem formato forte é gravado como veio.
 
 ## Desfecho calculado
 
@@ -65,6 +69,7 @@ Essa conferência tem limites:
 
 - a base é passada ao git pelo nome abreviado do config (`base_branch`), então uma ref homônima pode ser usada no lugar;
 - com worktree, um arquivo já commitado e restaurado localmente ao conteúdo de partida some do diff, embora continue nos commits;
+- arquivos novos ignorados pelo git ficam fora da conferência, assim como qualquer arquivo não commitado quando não há worktree da branch;
 - ela aceita qualquer fatia do card, não só as do papel que falhou;
 - um agente pode declarar o check `escopo-do-*` por conta própria. O docs pode declarar `PASS` por leitura, e um `NOT_RUN` do mesmo papel também substitui o `FAIL`.
 
@@ -75,3 +80,8 @@ Essa conferência tem limites:
 ## Trilha
 
 `trail` acrescenta uma linha por evento, encadeada por hash (HMAC se `FACTORY_TRAIL_KEY` existir), e recusa escrever se a última linha estiver corrompida. `verify_trail` detecta linha alterada, removida ou reordenada, trilha ausente com cards existentes e, com uma âncora externa, truncamento do histórico.
+
+Essa detecção tem limites:
+
+- sem `FACTORY_TRAIL_KEY`, o hash é um SHA-256 sem segredo. Quem reescreve a trilha e recalcula os hashes não é detectado, a menos que se informe uma âncora (`--anchor`) e o hash dela deixe de existir. A âncora não cobre uma reescrita só das linhas posteriores a ela;
+- linhas sem hash, no começo do arquivo, são aceitas como antigas e só são recusadas com `--strict`.

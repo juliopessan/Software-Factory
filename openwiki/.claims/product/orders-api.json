@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:441be9fcca2979bcd6d61a38d20ba9d1d3748118d9aeebeca0e0773146a4114a",
+  "pageVersion": "sha256:a7dadf2da37cabbc0b3ba7a493fc543d76ed0def86bc274f1a6578c2acd26704",
   "claims": [
     {
       "id": "claim_b6a2141dcb16447e8c90134261561396",
-      "statement": "_parse aceita só o dia (início 00:00:00, fim 23:59:59), data-hora sem segundos e data-hora com segundos; outro formato levanta ValueError, convertido em 400 com erro.",
+      "statement": "_parse trata só o dia (início 00:00:00, fim 23:59:59), data-hora sem segundos e data-hora com segundos; um texto que não case com esses formatos no strptime levanta ValueError, convertido em 400 com erro.",
       "evidence": [
         {
           "resource": "repo://src/api/orders.py#L12-L36",
@@ -103,10 +103,20 @@
           "version": "repo-file-v1:sha256:7d94c37aa6a9b7401f8e14f77ae3f66e5f5da5edfc61ea2dfbd01cde288d73a1"
         }
       ]
+    },
+    {
+      "id": "claim_da2c37d2cc214043a6e159055dd5d85b",
+      "statement": "Como _parse usa datetime.strptime, mês, dia, hora e minuto também são aceitos sem zero à esquerda.",
+      "evidence": [
+        {
+          "resource": "repo://src/api/orders.py#L21-L30",
+          "version": "repo-lines-v1:sha256:c7e4add7c8b32c2207d0903a4d0de986addc805ee35a9f65dbd2429acb0fd2de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMmQ5ZTQ3MWY4Y2Q2ZWJhOTI0ZjZmYjg4YWMwYTk0N2EyZTI0MjkzNWU3OTM3ZDkzZDE2ZjI5YjNkZDcwYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMDhjMWNiOGE3MjIxY2YyMzJkMDI3M2I1MWMxODVmNjhkMDM1MzFmMTU4OGUxOGFiNTIwNzI1YmQ5MjVjZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YjNkNjE1ZWQ4YjhkMTJkZDcyZjhlN2U2OTRjMzQ4OTAxZmZmZGFmZWU3MThjMDEyMmEyY2U5YzY5OTRhYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwZDIzNzM0Mjg0NDE3NzlkMWFmYjg2MGYxMWJkYTY3ZGI1YWMyZDI2ZTk4NWQwMjcxNWQzZGZjYTcwMjdmOTkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T22:51:58.628Z"
+    "at": "2026-12-21T23:47:15.222Z"
   }
 }

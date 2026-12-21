@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b9bab0f7b1ad147ebc20301bdcb8067308577625da32a8d594af9b64cb626e21",
+  "pageVersion": "sha256:4385bb1eaedfa7c62b1ff495346a6d44ad30fa92ee3efb9834da72b81d369489",
   "claims": [
     {
       "id": "claim_bedaaa62e75f40488cde78569bbf69d7",
@@ -140,7 +140,7 @@
     },
     {
       "id": "claim_4d32b9868d244404a44cc3a6eadb565d",
-      "statement": "Atribuições com cara de senha são mascaradas no relatório ingerido (exceto files_changed) e em --text, --reason, --note e --add; chave entre aspas, valores só de letras ou só de dígitos e --ref, --check e --url não são cobertos.",
+      "statement": "Atribuições com cara de senha (password, passwd, senha, secret, token, api_key) são mascaradas no relatório ingerido (exceto files_changed) e em --text, --reason, --note e --add; não são cobertos chave entre aspas, valores só de letras ou só de dígitos, valores que começam com $ < { * % [, o trecho após espaço, aspas, vírgula ou ponto e vírgula, e --ref, --check e --url.",
       "evidence": [
         {
           "resource": "repo://factory/factory.py#L1230-L1232",
@@ -191,10 +191,52 @@
           "version": "repo-lines-v1:sha256:d8473d20e6b761af896e44f23d9d4174cccdc836a3615343ec4fc2b1ecd03ca5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGIyYTVkNGNmZGY4Zjc4MTMzYWQ1ZjQwMDMzODk4OTUxZjAzZTE4Y2QzZTgwNzQ0OWJhMDlkNjhmYjBlNDU0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY3NDVhYzg0MjEyOGEyNzI4ODc5MjY0NTQwMTI3MTk5ODA3ZmE5NWE1NWJiMWQ4OGU2MmMwMjdlZDRkMzkyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGM1OGJlYTEwYWMxZmYyNGI4MjRkODg0NmRkMmYyNjllYjY0NWQzZjI1ZDFmM2EyMmFmMDU2MzVlYmM0ZWE4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQxODA0NGFlMDNmYTFjNDM1MDg3NWEwNGI3ZTc4OTQwM2Q2ZjFiOGZhMmU4YmM5ZTEwMDIyZTJhYTc0NDA2ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_0a51035f23e24778a2e326529ab3d8fd",
+      "statement": "O open não mascara e usa SECRET_RE, que casa qualquer valor não vazio após password, senha, secret, token ou api_key seguido de : ou =, troca o campo inteiro e leva a triagem a bloquear; passwd não está nessa regra.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L1226-L1232",
+          "version": "repo-lines-v1:sha256:a0aedd59b23d84506a5b7cd7b187385f3f9159e6affebea10dee1f487496ea48:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NzE0MjIyZjNiZWUyNmM3YzI2ODcyNWM3MTJlOTFkYjVlMWJlMzE3ZjgzZGQyYzJiNTdmNTU5NjUwMTY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM3NmQ4NjM5NGRjOWFhZDg2OTQ5NTBiMGIzMDYxZGVhMmIyNTFlODJlZGQwZTE3YTc5ZThiOTUxNmQwMTE2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE5YzI0YzEyZWYyZTgwYTBmZDdkMTE5ZTRhZTgzNGVmMzMyOTMyMjA5ZWRmMzgxYjVlYTY5NTc4MWQ0NWM1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRiZDg4M2FmZGM4NGYwNjIyOTkxN2JhMTQ3ZDZmNTJlYTA2OTYwODlhMTU5YWE2ZTVlM2E1M2U3NzBlNmRiYiJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L737-L762",
+          "version": "repo-lines-v1:sha256:19ab0e3ec6d4ba6d5f4a6ec5c146505bb6b8295c37aea8539870a063d5f2a510:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMzAwNGM0OWJkZGM0MWIyMDExMmRmYTM4MWI3ZWZhZjA4NDQ4Y2ZlODI4ZGQ5YzA2ZTk3OTIwOGJjMmM2NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMmQyZjIwMDg4NjBiMzUzMTFmNWJlZjM3MTg2NmViMzAxZjA4YmU4YzQxMmI3ZDNkMmVhN2Q2NDQzNGNiZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3YzdkMjgxNDJiNTQ0YTRlYmIzZGExMGVlMjY0YmM0N2Q4YzUwZTA3ZWQxMTA1ZDY1ODdmZjkxM2NjZDQzY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYTAzNDY2NDNhNWIyYTQ0OTcxMWU1ZjJlNzBiODA3NjU0ZTg2MTNhY2EzNWU1NzczZGU4MGI5ODY3NTQ4NTMifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L78-L80",
+          "version": "repo-lines-v1:sha256:a491d1dce4bb37906c44812ef0bdcf1458e0971fd7cfd754daba318f777e5253:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ3N2VkYzVmMTJhNzI1YzdmYmNmZjkzZjQ1MWMxOGQ2YjhhZWI3ZjgyNmEzMmRlNGIwNmY0ZDJkMzM3ZTFkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JjN2FlYzczNzIwZDM4NmM0OTAyMzUyODhiN2E4NDBiYTU3ZjhhN2Q1MzAzYTgxYjMxOWI1YmQxN2QyYjVlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdiZDA1ZTE0OGRhMDk1YzI3MTQ1NzAwY2U5MTkwMDlmMWM4YThmMTFjMTNmZDA1MTM3YWY2NTM4ZDM5MTY4MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a8e6d9ba649d487084a6db8ce26b60bd",
+      "statement": "card_changes lista arquivos novos com ls-files --exclude-standard, deixando os ignorados de fora, e sem worktree compara apenas o que está na branch.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L662-L674",
+          "version": "repo-lines-v1:sha256:7c1f54fad30a7cf0706e610df753f73a3b418e82c0dde18974b24d1f05934d9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2OWNjZDQ2MWZmZDYwMmM4MGVkYWViYmVlZmI3NDBmZmNlNTNjMjJmZDJmNjA1MmZiZTBkN2I1MTI4MzI5MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMmY5ZWI4N2ZiZjM5ZDkzYWM4ZTk3ODhjMDc1NjNiZGZjNzBjYTU4MmMzODkwZDY5ZGNiZmRiMTgyZmUyMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NGZhMjQ4ZDBiMGRiODkzMWIwNWMwYmE5MmZlMGMzMjA4YmM3NjExMmE1ZjYyNDAyZTZhOTY2YTcwNWMwOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4YTE2NWZlMzBjNmY3OGE4NWQ4MWJjMzg3MjZmMGJmNDg5MzUzMWY1Y2UwOTBiNTllOWFhYTVmMGY2Nzk5YTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_05c78c53af05441185fdbbec212edc73",
+      "statement": "Sem FACTORY_TRAIL_KEY o hash da trilha é SHA-256 sem segredo, então uma reescrita com hashes recalculados só é detectada se a âncora informada deixar de existir; linhas sem hash no começo são aceitas salvo com strict.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L234-L237",
+          "version": "repo-lines-v1:sha256:8ec2951406e0fca514448f4e5ae87105c03d0844a91e8707fcf930e52d5cc948:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg1M2U0NTZkMTYyZGEwNzA1ZjdiNzc2YmNjYWU1OWEyN2QwYmMxYTc3NTc4MTgzMGEwNzZkMTAwYjYyYTQxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk1YTY3N2NiNmU3MTlmZTYzMThkZmJhZTZlYTI5ZmZmNjA2YjQyNWY0YjBjNmQ3ODQ1NDE5ZmVjNWE4MmU5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhiNzc2OGE3NjAxN2YxM2YxN2IwMzk1MzlhNzkwZGE1ZjVhYjA0ODkyZDMzMmM0YTE1OTY4YTZmMzkzM2ZiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJmNTRhNGU5YjgwNjE5YTcyMjZkYTE0YjZhZDlkNGI4ZTI2ZmE1YTUxOWIwNmE5YmIxNTI1OGU5YzRjNjhmMCJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L263-L293",
+          "version": "repo-lines-v1:sha256:f88c0f335bbbc4a14480ee63a881743497ee859e6ad38907418420d76c3a8af6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYzc3NDE5ODk5MGNmODcyYjNiMzUxM2IyY2IyZTI1NmQzMjZjNGRmZDlmOTg2NGRhOTZmN2EyZDUzMzg5NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YTkzMmJiZTQ2NmY2MzU3ZjQ1YmVhMmM0ODZhYjkzNTUxMzIyN2Q3NDIzMTk5ZWFmOGE0OWY3NmFmNDU0Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0Nzc2MGZjZjkzZjkxNmJlN2I5YjY0Mzc4Y2UyZDFjODJlNTkxNjdlMTZlNDYxMTljOWI1MDA5NWEwNTJlNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTNiOTJiYzczNWIyYTY4MDIyMGE5OThmZDlmYjcwZDllNjQzYzYyNmM4NjkwYmI1NzUxNzU4MzMxNGY4NjQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T23:41:27.862Z"
+    "at": "2026-12-21T23:47:15.222Z"
   }
 }

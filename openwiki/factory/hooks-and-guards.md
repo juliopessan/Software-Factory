@@ -15,6 +15,8 @@ sources:
     resource: repo://.claude/hooks/prompt_guard.py
   - id: openwiki-source-bccb5d7e568efe7512be4584
     resource: repo://.claude/hooks/session_start.py
+  - id: openwiki-source-71c4cf11353e86b1d9b0606d
+    resource: repo://.claude/hooks/strict_allowlist.json
   - id: openwiki-source-95bf6cac12ad60bfbb05a971
     resource: repo://.cursor/hooks.json
   - id: openwiki-source-44bf4523262a46fe886d83c6
@@ -25,8 +27,8 @@ sources:
     resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:41:27.862Z
-generated: { by: "claude-code", at: "2026-12-21T23:41:27.862Z" }
+    at: 2026-12-21T23:47:15.222Z
+generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
 ---
 
 # Hooks e travas de segurança
@@ -52,13 +54,28 @@ Analisa o comando por **tokens** (`shlex`), não por regex sobre texto: aspas, e
 
 ### Permissões por papel no estrito
 
-Todos os papéis podem ler: comandos de leitura com um conjunto fechado de opções (`strict_allowlist.json`), limitados ao projeto, a `../wt` e a `/tmp`, sem arquivos sensíveis; `git` e `gh` de consulta; e `python3 factory/factory.py` com `show`, `board`, `stats`, `verify-trail` ou `scope-check`. Além disso:
+Todos os papéis podem usar comandos de leitura de uma lista (nos leitores de arquivo, com um conjunto fechado de opções em `strict_allowlist.json`), `git` e `gh` de consulta e `python3 factory/factory.py` com `show`, `board`, `stats`, `verify-trail` ou `scope-check`. Além disso:
 
 - `pr-review` comenta no PR e roda `ocr delegate preview|rule`;
 - `integrations` abre e edita issues, mexe em labels e assignees, comenta em issues e PRs, cria e consulta work item e abre PR em rascunho;
 - `builder` roda verificação local, sem watch: `tsc --noEmit`, `vitest run` e `jest` via `npx` ou `pnpm exec`, e `pytest` e `unittest` via `python3 -m`. Opções de instalação como `-y` e `--package` são recusadas, mas `npx` sem `--no-install` é aceito, então o guard não impede que o `npx` busque um pacote ausente.
 
 Os demais papéis ficam só com a leitura.
+
+### O que a leitura no estrito confere
+
+O guard olha o **texto literal** dos argumentos, antes de o shell expandi-los:
+
+- um argumento de comando de leitura que pareça nome de arquivo sensível (`.env*`, `*.pem`, `*.key`, chaves SSH, arquivos de credenciais) é recusado;
+- nos leitores de arquivo, o argumento que aponta um caminho (tem `/`, começa com `.` ou existe no diretório corrente) precisa resolver, já seguidos os links simbólicos, para dentro do projeto, de `../wt`, de `/tmp` ou de `/var/tmp`. Padrões com glob são expandidos e conferidos;
+- caminho que começa com `~` é recusado.
+
+Isso não limita a leitura a essas raízes nem a afasta de arquivos sensíveis:
+
+- uma variável de ambiente no argumento (`$NOME`) não é expandida nem recusada. O guard confere o texto, e o shell lê o que a variável apontar; `echo $NOME` mostra o valor dela. A forma `${...}` é recusada;
+- o `cd` aceita um caminho literal fora das raízes, e um leitor sem argumento que aponte caminho (um `ls`, um `grep -r` só com o padrão) roda lá;
+- a leitura recursiva (`grep -r`, `rg`, inclusive com `--hidden` e `--no-ignore`) não confere os arquivos que percorre, e alcança um arquivo sensível dentro do diretório varrido;
+- os comandos `git` de consulta não passam pela conferência de nomes sensíveis.
 
 ### Segredo no comando
 
