@@ -115,6 +115,12 @@ class TestScopeFail(Cycle):
         self.builder(cid, "src/api/orders.py", changed=None)
         self.assertEqual(self.scope(cid), "FAIL")
 
+    def test_fail_stays_when_the_branch_shows_no_change(self):
+        cid = self.build()
+        self.builder(cid, "README.md", changed=["README.md"])
+        self.builder(cid, "src/api/orders.py", changed=[])
+        self.assertEqual(self.scope(cid), "FAIL")
+
     def test_clean_branch_clears_and_is_renewed_after_rework(self):
         cid = self.build()
         self.builder(cid, "README.md", changed=["README.md"])

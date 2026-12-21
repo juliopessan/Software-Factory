@@ -710,7 +710,7 @@ def ingest(card_id, report, actor=None, diff=None):
     elif files and prior not in (None, "PASS"):
         # a checagem e da Factory, nao do agente: so a branch inteira (nao a lista declarada) limpa a falha
         changed = card_changes(card_id)
-        if changed is not None:
+        if changed:  # diff vazio com arquivos declarados: o git nao esta olhando onde o builder escreveu
             left = scope_violations(c, changed)
             if left:
                 rows.append(make_evidence(scope, "FAIL", "; ".join(left), "", "read", role))
