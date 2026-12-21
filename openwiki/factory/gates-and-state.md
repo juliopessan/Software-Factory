@@ -7,17 +7,19 @@ sources:
   - resource: repo://factory/factory.py
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
+  - id: openwiki-source-44bf4523262a46fe886d83c6
+    resource: repo://.cursor/hooks/adapt.py
   - id: openwiki-source-1b82c0f101fa113faf1a9049
     resource: repo://factory/config.json
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T22:51:58.628Z
-generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
+    at: 2026-12-21T23:00:23.840Z
+generated: { by: "claude-code", at: "2026-12-21T23:00:23.840Z" }
 ---
 
 # Estados, gates e retentativas
 
-Todo o estado vive em `factory/factory.py` e só muda por ele. Um card percorre as colunas `backlog, ready, build, qa, review, blocked, done`. Um card em `done` é imutável.
+Todo o estado vive em `factory/factory.py` e só muda por ele. Um card percorre as colunas `backlog, ready, build, qa, review, blocked, done`. Um card em `done` não muda mais de coluna, não recebe evidência nem issue ligada e não admite decisão de gate. A exceção é o `followup` (`cmd_followup`): ele continua aceitando abrir e fechar pendências, de propósito, para acompanhar o que só pode ser verificado depois.
 
 ## Transições
 
@@ -31,7 +33,7 @@ A triagem leva o card de `backlog` para `ready`, ou o bloqueia (segredo, pedido 
 
 Há três gates: `implementation`, `merge` (libera o acompanhamento e a entrega, não um merge) e `release`. Cada um só se aplica a uma coluna (`GATE_COLUMNS`): `implementation` em `ready`; `merge` e `release` em `review`. Só se suspende um gate pendente, e só se aprova ou recusa um gate suspenso. Um gate recusado bloqueia o card.
 
-**Só o gate `merge` é humano.** Para aprová-lo ou recusá-lo, `--by` precisa ser um humano identificado: `is_human` normaliza o nome (unicode, caixa, invisíveis) e recusa o que se parece com um papel de agente; se `FACTORY_HUMANS` estiver definida, ela vira allowlist. Além disso, o `.claude/settings.json` pede confirmação (`ask`) para os comandos `gate merge approve` e `gate merge refuse`. Nos gates `implementation` e `release` o orquestrador registra a decisão: sem `--by`, vale o ator do comando.
+**Só o gate `merge` é humano.** Para aprová-lo ou recusá-lo, `--by` precisa ser um humano identificado: `is_human` normaliza o nome (unicode, caixa, invisíveis) e recusa o que se parece com um papel de agente; se `FACTORY_HUMANS` estiver definida, só os nomes dessa lista passam. É uma heurística sobre o nome, não autenticação: `factory.py` não verifica quem digitou o comando. No Claude Code, o `.claude/settings.json` também pede confirmação (`ask`) para os comandos `gate merge approve` e `gate merge refuse`; o adaptador do Cursor não reproduz esse `ask`. Nos gates `implementation` e `release` o orquestrador registra a decisão: sem `--by`, vale o ator do comando.
 
 ## Retentativas e rodada nova
 
@@ -39,7 +41,7 @@ Há três gates: `implementation`, `merge` (libera o acompanhamento e a entrega,
 
 `cmd_replan` serve para quando falta uma fatia no plano: leva o card de `build` ou `qa` de volta a `ready`, exige `--reason`, devolve o gate `implementation` a pendente, guarda o plano antigo em `replans` e limpa as fatias. É preciso aprovar o gate de novo e rodar `plan` com as fatias completas.
 
-Os dois abrem uma **rodada nova**, porque o código vai mudar: os gates `merge` e `release` voltam a pendente e o `PASS` já registrado passa a valer `NOT_RUN` até ser refeito (exceto o do `integrations`, que não depende do código). O `FAIL` continua vigente. Por isso o QA e o Security precisam reportar de novo antes de o card voltar a `review`.
+Os dois abrem uma **rodada nova**, porque o código vai mudar: os gates `merge` e `release` voltam a pendente e o `PASS` já registrado passa a valer `NOT_RUN` até ser refeito (exceto o do `integrations`, que não depende do código). O `FAIL` continua vigente. O QA e o Security também precisam reportar de novo antes de o card voltar a `review`, porque o `review_gate` só procura os relatórios deles na evidência registrada depois do início da rodada (`evidence_since`).
 
 ## Docs depois do QA
 
