@@ -1,6 +1,6 @@
 # PRD Template
 
-> **SPEC-base de todo desenvolvimento.** Padrão inicial: cada feature daqui vira card da Find Factory pelo template
+> **SPEC-base de todo desenvolvimento.** Padrão inicial: cada feature daqui vira card da Software Factory pelo template
 > [`templates/feature.md`](templates/feature.md). Origem: workshop "Mercur Marketplace B2B" (FIND, 02/12/2026).
 > O material de origem (PDF) **não** fica no repositório; este documento é a referência para o time.
 
@@ -14,7 +14,7 @@
 - **Visão:** marketplace B2B do universo tributário, fiscal e financeiro. Empresas compram software e serviços de vários fornecedores numa única compra, com a FIND como operadora e vendedora oficial.
 - **Problema:** seleção e contratação hoje por e-mail e planilha: sem funil, sem critério comparável, sem trilha da decisão, sem repasse automático.
 - **Por que Mercur:** código nosso (MIT), roda na nossa infraestrutura, sem percentual do GMV, mais de 60 módulos prontos.
-- **Contrapartida:** exige time de desenvolvimento ou parceiro de implementação. A Find Factory é o multiplicador.
+- **Contrapartida:** exige time de desenvolvimento ou parceiro de implementação. A Software Factory é o multiplicador.
 
 ## 2. Personas e superfícies
 | Persona | Superfície | Escopo de API |

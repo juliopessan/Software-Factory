@@ -1,4 +1,4 @@
-# Find Factory - especificacao
+# Software Factory - especificacao
 
 Fabrica de software agentica do pedido ao PR em rascunho (aberto logo apos o build, para o CI rodar antes do QA). **Autonomia ate o merge; o unico gate humano e o merge.**
 Este documento e a fonte da verdade das regras; cada regra aponta onde e aplicada por MAQUINA, nao por prompt.

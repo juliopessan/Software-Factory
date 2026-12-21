@@ -1,6 +1,6 @@
 # Integracao com o OpenWiki (agente de docs apos o QA)
 
-[OpenWiki](https://github.com/juliopessan/openwiki) transforma um repositorio numa **wiki Markdown viva** (`openwiki/`), com fatos rastreados ate a evidencia de origem (Claims). Na Find Factory ele e o instrumento do agente `docs`, que **atua depois do QA** e antes da revisao.
+[OpenWiki](https://github.com/juliopessan/openwiki) transforma um repositorio numa **wiki Markdown viva** (`openwiki/`), com fatos rastreados ate a evidencia de origem (Claims). Na Software Factory ele e o instrumento do agente `docs`, que **atua depois do QA** e antes da revisao.
 
 ## Fluxo
 

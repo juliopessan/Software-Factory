@@ -1,6 +1,6 @@
 # Time com Mac e Windows: preparo e roteiro de aceitacao
 
-Como o time usa a Find Factory no VS Code (extensao do Claude Code, login por assinatura) em macOS e Windows.
+Como o time usa a Software Factory no VS Code (extensao do Claude Code, login por assinatura) em macOS e Windows.
 
 ## O que o repositorio ja garante
 - **Agente principal**: `.claude/settings.json` define `"agent": "chief-of-staff"`. Toda sessao do projeto nasce como orquestrador (subagentes nao criam subagentes, entao ele precisa ser o principal). A flag `claude --agent <nome>` sobrescreve a configuracao (doc oficial do Claude Code).
@@ -21,7 +21,7 @@ Como o time usa a Find Factory no VS Code (extensao do Claude Code, login por as
 Os hooks e o `.mcp.json` chamam `python3`: se `python3` nao estiver no PATH, hooks e MCP nao iniciam.
 
 ## Passo a passo (cada pessoa)
-1. `git clone https://github.com/juliopessan/Find-Factory && cd Find-Factory`
+1. `git clone https://github.com/juliopessan/Software-Factory && cd Software-Factory`
 2. `python3 factory/doctor.py --text` e resolva todo item `[ERRO]`.
 3. `python3 -m unittest discover -s tests` (deve passar; 1 teste e pulado sem OpenWiki).
 4. Abra a pasta no VS Code, aceite **Trust this folder** (sem isso as regras `allow` do projeto nao valem) e aprove os servidores `factory` (e `openwiki`, se instalado) no `/mcp`.
