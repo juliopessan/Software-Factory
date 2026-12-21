@@ -28,9 +28,9 @@ WRITE_INPUT_KEYS = ("new_string", "contents", "old_string", "edits", "streamCont
 def read_input():
     try:
         data = json.load(sys.stdin)
-        return data if isinstance(data, dict) else {}
+        return data if isinstance(data, dict) else None
     except Exception:
-        return {}
+        return None
 
 
 def emit(payload):
@@ -151,10 +151,19 @@ def on_tool(inp):
     emit({"permission": "deny", "user_message": why, "agent_message": why})
 
 
+def refuse(why):
+    emit({"permission": "deny", "continue": False, "user_message": why, "agent_message": why})
+
+
 def main():
     inp = read_input()
-    event = sys.argv[1] if len(sys.argv) > 1 else (inp.get("hook_event_name") or "")
-    if event == "sessionStart":
+    event = sys.argv[1] if len(sys.argv) > 1 else ((inp or {}).get("hook_event_name") or "")
+    if inp is None:
+        if event == "sessionStart":
+            on_session({})
+        else:
+            refuse("[Software Factory] BLOQUEADO: evento ilegivel (esperado um objeto JSON); falha fechada")
+    elif event == "sessionStart":
         on_session(inp)
     elif event == "beforeSubmitPrompt":
         on_prompt(inp)
@@ -172,6 +181,5 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:
-        emit({"permission": "deny", "user_message": f"[Software Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})",
-              "agent_message": f"[Software Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})"})
+        refuse(f"[Software Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})")
     sys.exit(0)

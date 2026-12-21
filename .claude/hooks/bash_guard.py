@@ -1008,6 +1008,9 @@ def strict_gh(argv, role):
 
 
 # --------------------------------------------------------------------- main
+CONCAT_SECRET_RE = re.compile(STRONG_SECRET_RE.pattern.replace("(?<![A-Za-z0-9])", ""))
+
+
 def analyze(cmd, ctx):
     if ctx.depth > 4:
         deny("aninhamento excessivo de shell")
@@ -1021,6 +1024,12 @@ def analyze(cmd, ctx):
         deny("comando nao analisavel (aspas desbalanceadas); reescreva de forma simples")
     if STRONG_SECRET_RE.search("".join(tokens)) or any(STRONG_SECRET_RE.search(t) for t in tokens):
         deny("segredo detectado no comando")
+    # chave partida entre argumentos: a partir do inicio de cada token, sem exigir fronteira antes
+    joined, start = "".join(tokens), 0
+    for t in tokens:
+        if CONCAT_SECRET_RE.match(joined, start):
+            deny("segredo detectado no comando")
+        start += len(t)
     # substituicao de processo <(...) / >(...): o shell executa o conteudo e nenhum dos modos o analisa.
     # Vale para o texto INTEIRO, inclusive entre aspas: tentar distinguir 'literal' de 'executavel' com regex
     # e contornavel (ex.: \' fora de aspas). Texto literal com '<(' deve ser reescrito (ex.: arquivo em /tmp).
@@ -1034,7 +1043,7 @@ def analyze(cmd, ctx):
 
 
 def main():
-    inp = read_input()
+    inp = read_input(required=True)
     cmd = (inp.get("tool_input") or {}).get("command", "")
     if not isinstance(cmd, str) or not cmd.strip():
         return
