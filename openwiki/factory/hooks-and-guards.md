@@ -1,32 +1,83 @@
 ---
 type: concept
 title: Hooks e travas de segurança
-description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito), o que o scope_guard permite por coluna e dono, e onde está a parede real.
+description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito), o que o scope_guard permite por coluna e dono, como os guards falham fechados, o adaptador do Cursor e onde está a parede real.
 tags: [factory, hooks, seguranca, bash_guard, scope_guard]
 sources:
   - resource: repo://.claude/hooks/bash_guard.py
   - resource: repo://.claude/hooks/scope_guard.py
   - resource: repo://.claude/settings.json
+  - id: openwiki-source-98e9f8f752a06b62ef2a5030
+    resource: repo://.claude/hooks/_common.py
+  - id: openwiki-source-9fc84e93ec4c97311f8b8ebf
+    resource: repo://.claude/hooks/dispatch_log.py
+  - id: openwiki-source-796bafdffe9e476fd42e9a58
+    resource: repo://.claude/hooks/prompt_guard.py
+  - id: openwiki-source-bccb5d7e568efe7512be4584
+    resource: repo://.claude/hooks/session_start.py
+  - id: openwiki-source-95bf6cac12ad60bfbb05a971
+    resource: repo://.cursor/hooks.json
+  - id: openwiki-source-44bf4523262a46fe886d83c6
+    resource: repo://.cursor/hooks/adapt.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:44:37.419Z
-generated: { by: "claude-code", at: "2026-12-02T17:44:37.419Z" }
+    at: 2026-12-21T22:51:58.628Z
+generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
 ---
 
 # Hooks e travas de segurança
 
 Os hooks aplicam por máquina o que antes era só promessa de prompt. São **defesa em profundidade**, não uma sandbox: a proteção de branch do GitHub é a garantia final contra merge indevido.
 
+## Falha fechada
+
+`bash_guard`, `scope_guard` e `prompt_guard` bloqueiam quando não conseguem decidir. Os três dependem de `factory/factory.py` para reconhecer segredos: se ele não carregar, o guard sai com código 2 e bloqueia a chamada, e o conserto é feito num terminal fora do agente. No `.claude/settings.json`, o comando de cada um termina em `|| exit 2`, para que qualquer saída de erro vire bloqueio. No Cursor, os mesmos eventos usam `failClosed`.
+
 ## bash_guard (PreToolUse em Bash)
 
-Analisa o comando por **tokens** (`shlex`), não por regex sobre texto: aspas, escapes e concatenação são resolvidos antes das regras, e texto de mensagem nunca é confundido com comando. Tem dois modos: o **principal** (sessão do orquestrador ou humano) é uma lista negra; o **estrito** (subagentes) é uma lista de permissão em que revisores só leem. O modo estrito é ativado quando o payload traz `agent_id` de um agente que **não** é o `chief-of-staff` (o orquestrador fica no modo principal) ou quando `FACTORY_BASH_MODE=strict`. Qualquer erro interno bloqueia (falha fechada).
+Analisa o comando por **tokens** (`shlex`), não por regex sobre texto: aspas, escapes e concatenação são resolvidos antes das regras, e texto de mensagem não é confundido com comando. Tem dois modos:
 
-`check_push` recusa `--force`, `--delete`, `--mirror`, flags curtas combinadas com `f`/`d`, refspecs com `+`, glob ou deleção, e push para `main`/`master`.
+- **principal** (sessão do orquestrador ou humano): lista negra. Comandos como `python3 -c` e scripts gerados na hora continuam possíveis;
+- **estrito** (subagentes): lista de permissão. É ativado quando o payload traz `agent_id` de um agente que **não** é o `chief-of-staff`, ou quando `FACTORY_BASH_MODE=strict`.
+
+### Permissões por papel no estrito
+
+Todos os papéis podem ler: comandos de leitura com um conjunto fechado de opções (`strict_allowlist.json`), limitados ao projeto, a `../wt` e a `/tmp`, sem arquivos sensíveis; `git` e `gh` de consulta; e `python3 factory/factory.py` com `show`, `board`, `stats`, `verify-trail` ou `scope-check`. Além disso:
+
+- `pr-review` comenta no PR e roda `ocr delegate preview|rule`;
+- `integrations` abre e comenta issues, cria work item e abre PR em rascunho;
+- `builder` roda verificação local (`tsc --noEmit`, `vitest run`, `jest`, `pytest`, `unittest`), sem watch e sem instalar pacote.
+
+Os demais papéis ficam só com a leitura.
+
+### Push na main
+
+`check_push` recusa:
+
+- `--force`, `--force-with-lease`, `--force-if-includes`, `--delete`, `--mirror`, `--prune`, `--all` e `--branches`, inclusive abreviados;
+- flags curtas com `f` ou `d`, mesmo combinadas;
+- refspec com `+`, com glob ou que apague uma ref remota;
+- destino `main` ou `master`, escrito também como `heads/main` ou `refs/heads/main`;
+- push sem refspec, ou com `HEAD`/`@`, quando a branch atual é `main`/`master` ou não pode ser determinada.
 
 ## scope_guard (PreToolUse em Write/Edit)
 
-O estado da Factory nunca é escrito por Write/Edit. Em branch de card (`factory/FF-NNN`) só se escreve dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada; HEAD solto e nomes de branch parecidos também. Falha fechada. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree `/wt/FF-N`. Fora de branch de card, editar `.claude/hooks|agents|commands`, `settings.json`, `.mcp.json` ou `factory/*.py|.sh` pede confirmação (`ask`): os hooks não se desligam sem um humano ver.
+O estado da Factory (`cards`, `specs`, `reports`, a trilha, o registro de despachos e o lock) nunca é escrito por Write/Edit, no checkout principal ou em qualquer worktree. A comparação ignora maiúsculas e minúsculas, porque macOS e Windows abrem `factory/Cards` como `factory/cards`. O `bash_guard` aplica a mesma regra aos comandos de escrita que ele reconhece, como redirecionamentos, `rm`, `mv` e `cp`.
 
-## A decisão do gate
+Quando o agente está numa branch de card, o destino precisa estar dentro do próprio worktree. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree em `wt/`, com ou sem prefixo no nome (`wt/FF-007` ou `wt/projeto-FF-007`). Nesse contexto só se escreve com a branch exatamente `factory/FF-NNN` e dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada, assim como as áreas sempre proibidas (`.git`, `.github`, `.claude`, `.cursor`, `factory`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`). HEAD solto também é bloqueado.
 
-`.claude/settings.json` marca como `ask` os comandos `gate ... approve` e `gate ... refuse`: o harness pede confirmação a uma pessoa antes de registrar a decisão.
+Fora de branch de card a escrita segue sem pedir confirmação, inclusive nos arquivos de hooks e de configuração. A confirmação humana fica no merge.
+
+## Permissões do harness
+
+O `.claude/settings.json` pede confirmação (`ask`) só para `gate merge approve` e `gate merge refuse`. E nega (`deny`), entre outros, `gh pr merge`, `gh pr review`, force-push, `git merge` e a leitura de `.env`.
+
+## Outros hooks
+
+- `prompt_guard` recusa um pedido que contenha algo com formato de segredo.
+- `session_start` entrega ao modelo o estado do quadro, os gates suspensos (só o `merge` aguarda uma pessoa), bloqueios, retentativas e alerta de trilha adulterada. Se falhar, a sessão segue.
+- `dispatch_log` registra início e fim de cada subagente em `dispatch.jsonl`, usado por `factory.py stats`.
+
+## Cursor
+
+`.cursor/hooks/adapt.py` traduz os eventos do Cursor para `session_start`, `prompt_guard`, `bash_guard` e `scope_guard`; a política continua em `.claude/hooks/`. O adaptador não reproduz as regras `ask` e `deny` do `.claude/settings.json`: nele valem as recusas dos próprios guards.

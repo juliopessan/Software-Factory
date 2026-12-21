@@ -1,36 +1,44 @@
 ---
 type: reference
 title: API de pedidos e UI do filtro
-description: Como GET /pedidos filtra pedidos por intervalo de datas, qual formato de data aceita, o que acontece com entradas inválidas e como a UI consome a API (estado da base deste card).
+description: Como GET /pedidos filtra pedidos por intervalo de datas, quais formatos de data aceita, quando responde 400, o que o servidor entrega e como a UI mostra o resultado e os erros.
 tags: [produto, api, pedidos, filtro, datas, ui]
 sources:
   - resource: repo://src/api/orders.py
   - resource: repo://src/api/server.py
   - resource: repo://src/ui/filters.js
+  - id: openwiki-source-fb2762da96f5a4d86dda0dab
+    resource: repo://src/ui/index.html
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:44:37.419Z
-generated: { by: "claude-code", at: "2026-12-02T17:44:37.419Z" }
+    at: 2026-12-21T22:51:58.628Z
+generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
 ---
 
 # API de pedidos e UI do filtro
 
 `GET /pedidos?inicio=...&fim=...` devolve os pedidos cujo `criado_em` está no intervalo. A lógica fica em `src/api/orders.py` (pura, testável sem servidor), o transporte HTTP em `src/api/server.py` e a tela em `src/ui/`.
 
-> Esta página descreve o código **desta base**. Correções em andamento (aceitar data só com o dia, rejeitar fim anterior ao início, montar a lista sem `innerHTML`) vivem em PRs separados; quando forem mescladas, o OpenWiki marcará os Claims abaixo como desatualizados e a página deve ser regenerada.
+## Formatos de data aceitos
 
-## Formato de data aceito
+`_parse` aceita três formas, ignorando espaços nas pontas:
 
-`_parse` usa `datetime.strptime(value, "%Y-%m-%dT%H:%M:%S")`: só data-hora completa, com segundos. Uma data apenas com o dia (`2026-12-01`) levanta `ValueError` dentro de `list_orders`. Nada no caminho trata essa exceção (`Handler.do_GET` não tem `try/except`), então **não há resposta de erro HTTP**: o `http.server` da biblioteca padrão apenas imprime o traceback no servidor e fecha a conexão. Observado com `curl` em 2026-12-02: nenhuma resposta; uma requisição com data-hora completa devolve `200`.
+- só o dia (`2026-12-01`): em `inicio` vale `00:00:00`; em `fim` vale `23:59:59`;
+- data e hora sem segundos (`2026-12-01T14:40`);
+- data e hora com segundos (`2026-12-01T14:40:00`).
+
+Qualquer outro formato levanta `ValueError`, que `list_orders` transforma em resposta `400` com o motivo no campo `erro`.
 
 ## Filtro
 
-`list_orders(query)` lê `inicio` e `fim` do dicionário; `inicio` filtra com `>=` e `fim` com `<=`, e devolve sempre `(200, {"pedidos": [...]})`. Não há validação da ordem entre os dois: com `fim` anterior a `inicio` nenhum pedido satisfaz as duas condições e a lista volta vazia, com status 200.
+`list_orders(query)` lê `inicio` e `fim` do dicionário; os dois são opcionais. `inicio` filtra com `>=` e `fim` com `<=`, e o sucesso devolve `(200, {"pedidos": [...]})`. Se os dois forem informados e `fim` for anterior a `inicio`, a resposta é `400` com `{"erro": "fim anterior ao inicio"}`.
 
 ## Transporte
 
-`Handler.do_GET` responde 404 para qualquer caminho diferente de `/pedidos`; para `/pedidos` converte a query string em dicionário, chama `list_orders` e repassa o status e o corpo JSON recebidos.
+`Handler.do_GET` atende `/pedidos`: converte a query string em dicionário (um valor por chave), chama `list_orders` e repassa o status e o corpo em JSON. O mesmo servidor entrega a tela em `/` e `/index.html` e o script em `/filters.js`; qualquer outro caminho recebe `404`. Executado direto, escuta em `127.0.0.1:8000`.
 
 ## UI
 
-`src/ui/filters.js` envia o formulário para `/pedidos`. Quando a resposta não é `ok`, mostra apenas "Filtro invalido", sem o motivo, e limpa a lista. Esse ramo só roda quando o servidor responde: o `fetch` não está dentro de `try/catch`, então no caso da data só com o dia (conexão fechada sem resposta) a promessa rejeita e a tela não mostra mensagem alguma. No caminho de sucesso monta a lista atribuindo `innerHTML`, interpolando o nome do cliente vindo da API.
+`src/ui/index.html` tem dois campos `datetime-local`, e `src/ui/filters.js` envia o formulário para `/pedidos`. Quando a resposta não é `ok`, a tela mostra "Filtro invalido" seguido do motivo devolvido pela API (ou só "Filtro invalido", se o corpo não trouxer um) e limpa a lista. No sucesso, limpa a mensagem e monta um item por pedido com `textContent`, de modo que o nome do cliente não é interpretado como HTML.
+
+O `fetch` não está dentro de `try/catch`: se a requisição não receber resposta, a promessa rejeita e a tela não mostra mensagem.
