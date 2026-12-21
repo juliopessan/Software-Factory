@@ -1,3 +1,3 @@
 # Arquivos
 
-- [API de pedidos e UI do filtro](orders-api.md) - Como GET /pedidos filtra pedidos por intervalo de datas, qual formato de data aceita, o que acontece com entradas inválidas e como a UI consome a API (estado da base deste card).
+- [API de pedidos e UI do filtro](orders-api.md) - Como GET /pedidos filtra pedidos por intervalo de datas, quais formatos de data aceita, quando responde 400, o que o servidor entrega e como a UI mostra o resultado e os erros.
