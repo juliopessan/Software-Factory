@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:52d54df0847d51ce017aaad7d3d9e28af5d88332e1866ca2032ea03e15fefe23",
+  "pageVersion": "sha256:8bb705755003df1c1fdf676b3a3f94390c8cb43dea6b35feffca19a67ab3376b",
   "claims": [
     {
       "id": "claim_add7a15f79bc4f4b8ac3a3e634ec45c4",
       "statement": "O bash_guard analisa por tokens (shlex) em dois modos (principal e estrito); bash_guard e scope_guard bloqueiam em erro interno.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1050-L1058",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1059-L1067",
           "version": "repo-lines-v1:sha256:c4901ed55c1f513ca54cf9f1f569076e4b3b7a25c290e799dfb2f551e89b0a05:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ4NmZmNWNmOTM2M2I0NDI5MzM2ODAzYjJjOTYwZTczZGE4YzQ3ZmEwYzZmNjc2NThkMTRiMzIzY2QyMmQzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JkMTYyMDE4YzY4ODM5NDA5ZWE3YjAxODVjZTdjODUyOGMwYWNlZTU5ZTM3MzVlMjMwMWE3NjI0YTIzMWJkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQ2Mjg0ZWUwNmJmYmFiZWUzMzQxNmU3YTUwNGMxY2NmMzQ5MDFkMWNmMjQwYmI0Yjg4Zjk3NWEyMjY2OTZiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
@@ -25,7 +25,7 @@
       "statement": "O modo estrito vale quando o payload traz agent_id de um agente que não é o chief-of-staff, ou FACTORY_BASH_MODE=strict.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1043-L1047",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1052-L1056",
           "version": "repo-lines-v1:sha256:38f63cea164a63dfd6963ceceab190df6e68b684a46d696c3f390da7c1b43f37:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVjZGVjN2ZlZTc5ZGIxMjc1NzQ0YTAyNzFjMzFiODNkNmJmOThlNTU3NjU0YzJlMWRiMDhhNWM0MzgwMzFhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDliYmI0MjA4M2YwZTA1MWEyYTQyYTFlNmI0YmRjMzBmOTI5N2ExYjc3OTVhNDZhMWM0NmEwYWVmZjc4NGRkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUzMmZhZWZhYTJjYjY0OTU3ZDU0ZjM5OWFmNzQ1YjRlODI3YzJmODRlNDRkZGUzN2I5NGFiYTdmYjg0ZDBmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         }
       ]
@@ -98,23 +98,23 @@
     },
     {
       "id": "claim_d678318d0196497991a933fdba6ae592",
-      "statement": "Se factory.py não carregar, bash_guard, scope_guard e prompt_guard saem com código 2; o settings.json encadeia '|| exit 2' nos três e o Cursor usa failClosed; com entrada que não é JSON válido, bash_guard e prompt_guard liberam com saída 0 e scope_guard recusa.",
+      "statement": "Se factory.py não carregar, bash_guard, scope_guard e prompt_guard saem com código 2; o settings.json encadeia '|| exit 2' nos três e o Cursor usa failClosed; os três recusam entrada que não seja um objeto JSON, mas um objeto sem comando ou sem pedido passa pelo bash_guard e pelo prompt_guard.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/_common.py#L11-L33",
-          "version": "repo-lines-v1:sha256:6c1f66b105c0825aa3fd74443ee97e9e7d6c98007e577b36a3f5f6ef184b8f79:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4M2YwNDUzYzA1NWQzNzE3ZjliYjk3N2MzN2U4ZTY5OTYzNzgxNTVjNmY2YzgxNDgwODc0MjVjMDA4OTg1MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhlMTA2Y2I3M2E4NDJmZjhlMDg4MzA4MzdkNTIwZjk1NWI0YzA5NGE5NzBkMGU2M2Y0MDUyNWMxOGZjMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NjRiZDkwYjk3ZTFjZTc5NTY5MTI0NGM4MzRhZjUxODZjN2E4ZWViNDAxN2FmNmNmNWYzOWNhYmU5YWRlMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNjg1ZDgyZWI1ODZlODEwYTQ1MjIyMGE2YTExZjVhNTQzM2Q0OGRjODBhYzQ2YzI2YmY0YWM5YTA5NDJiZTMifQ"
+          "resource": "repo://.claude/hooks/_common.py#L13-L38",
+          "version": "repo-lines-v1:sha256:fcee3ab672da349a0fd5e9d847e1852be7434280b34873ed6f1eaacfcb429d32:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxYzVhZWI1YmMwNjg0MDRhYTVmNGI1NTAxNzQ0YzMxYmUyMmQ4NWY2NTQ4ZGFmMGJiNzVlNjkxMDgzMjJjNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YWM4NjllMDJlNmI4MjE5Njg4NzJiODEwYTA4M2Q4NTlkODZjNzY5YWJjMTgzZjcyNTA5MGJiMDg5ZDk3ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhMjgxMmRkMmM3ZTUwYjU0MTIyYzAxMWUzM2JkZGZhMTgyNzJhNDc4ZTJhZmRjOTU5ZDcyZjljM2RlZjNjNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNjg1ZDgyZWI1ODZlODEwYTQ1MjIyMGE2YTExZjVhNTQzM2Q0OGRjODBhYzQ2YzI2YmY0YWM5YTA5NDJiZTMifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1036-L1040",
-          "version": "repo-lines-v1:sha256:485c54c39d883b22dda0e3f3e7e81460e9f1ae19bbaf26e2be61c122ba010103:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1YzgyNjMyZmM4MmQ0YjJjMzQwZjQyNTU4YmEzZGZhMzFjNzY1NWRmNmZjYzE2OGI0ZmRjZTU3ZmFjNjA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk0YTcwZWRlZTdhZTAzOWExZWIyNGMwMjhjNmNhNTU2ZWZjMTI4NjBlNzAzN2NkYjAzYjIwYWIyMGU3MWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4ZWVjY2ZlNTg3N2I0ZTE4MTVmNzIyNmY1NmIwMzRkNWJkNWNhNGVlMWI3YzcwOWI1NjExZjlkYTMwYzY5ZiJ9"
+          "resource": "repo://.claude/hooks/bash_guard.py#L1045-L1049",
+          "version": "repo-lines-v1:sha256:05688ee3cee40054c46057246b4f468007409b77c46a4c88044afc3b3eda9a52:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1YzgyNjMyZmM4MmQ0YjJjMzQwZjQyNTU4YmEzZGZhMzFjNzY1NWRmNmZjYzE2OGI0ZmRjZTU3ZmFjNjA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk0YTcwZWRlZTdhZTAzOWExZWIyNGMwMjhjNmNhNTU2ZWZjMTI4NjBlNzAzN2NkYjAzYjIwYWIyMGU3MWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4ZWVjY2ZlNTg3N2I0ZTE4MTVmNzIyNmY1NmIwMzRkNWJkNWNhNGVlMWI3YzcwOWI1NjExZjlkYTMwYzY5ZiJ9"
         },
         {
-          "resource": "repo://.claude/hooks/prompt_guard.py#L8-L18",
-          "version": "repo-lines-v1:sha256:02044d40b2464c8fe0dbe70cf0b96ea47b9542889d9ca4985d6c592800ff27b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZDE2MjAxOGM2ODgzOTQwOWVhN2IwMTg1Y2U3Yzg1MjhjMGFjZWU1OWUzNzM1ZTIzMDFhNzYyNGEyMzFiZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkZDUyNWIzMTU1MGZiYzg5ZGNlZGZkMDhkMTIwODdmMDY5OTUxNjIzYTAwNDUzNmI0M2IyZDU1YjgxYzk3OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.claude/hooks/prompt_guard.py#L8-L13",
+          "version": "repo-lines-v1:sha256:71d05efc3cb4785400859414e810ec6e318f43f7ae30f2e28a43dfd795062d4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
           "resource": "repo://.claude/hooks/scope_guard.py#L68-L76",
-          "version": "repo-lines-v1:sha256:027f00d98020941172f2c9e4040bc0f6e9d65fabf47b241e84a263c6fee07903:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1YzgyNjMyZmM4MmQ0YjJjMzQwZjQyNTU4YmEzZGZhMzFjNzY1NWRmNmZjYzE2OGI0ZmRjZTU3ZmFjNjA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU5YmQxZGFmNzI5YjczZTU2NjcxMDc1MWI3ODI2MDQ2NDhiMDEzOGM5MTZlODcxMTAzNjBmOGZmMWQyZDljMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzc3NGRiYmNhMzk5OTBiY2U4MTczODYwOGZhNzFmN2E3ZDRjYWFkOTZiM2M5ZWJiMGZlM2UyN2U1ZjdiNzA4MSJ9"
+          "version": "repo-lines-v1:sha256:699e8fbb77a2d37c3792762a511ab0e5c17d4140a0d563729ab0e96b8e626f69:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1YzgyNjMyZmM4MmQ0YjJjMzQwZjQyNTU4YmEzZGZhMzFjNzY1NWRmNmZjYzE2OGI0ZmRjZTU3ZmFjNjA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU5YmQxZGFmNzI5YjczZTU2NjcxMDc1MWI3ODI2MDQ2NDhiMDEzOGM5MTZlODcxMTAzNjBmOGZmMWQyZDljMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzc3NGRiYmNhMzk5OTBiY2U4MTczODYwOGZhNzFmN2E3ZDRjYWFkOTZiM2M5ZWJiMGZlM2UyN2U1ZjdiNzA4MSJ9"
         },
         {
           "resource": "repo://.claude/settings.json#L88-L117",
@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://.claude/hooks/prompt_guard.py#L8-L13",
-          "version": "repo-lines-v1:sha256:3d1c61e4c7e70d434af6b8cde88ce1447800e250c8ffbc5fd69d04576d32837c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
+          "version": "repo-lines-v1:sha256:71d05efc3cb4785400859414e810ec6e318f43f7ae30f2e28a43dfd795062d4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
           "resource": "repo://.claude/hooks/session_start.py#L11-L40",
@@ -213,16 +213,16 @@
       "statement": "bash_guard e prompt_guard usam o padrão de segredo do factory.py; o scope_guard usa o factory.py para conferir as fatias e não lê o conteúdo escrito.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1041-L1042",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1050-L1051",
           "version": "repo-lines-v1:sha256:f28545acbb6be4ebbbff268b5528ee2b6e5e13c53c61fa90a447464c5807b68d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMwYjA1ZDkzMzY2YmI3ZDA3NzhjMjZlMjQwNGVlMjk3YmNlY2Q4YTk1NzI2OWIzY2UwMGU2ZWQxOWZiODY3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcwZTNlN2UzM2U3YWY0ZDUyYTg2OWIzMjU0ZDI0NGQ4ZDBjOWZlNGZiODFkMTMxZTJkNjkyM2MzMGJiZTBhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkwYmQ3MzgyZTgwMDBhN2UyZTYyOTZmOTI4YmVkYmM3MGY5MTEzYThmYzEzNDQ4M2M0YzE0NmE4NjEwMTI4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA0ZTc3ZGI4NGNjNTM3ZTE1N2JlYTZkMjBkMTVhZmYyMzI4YjUyZDg4ZTE3YWViOTgxZGZmZGI5N2MzNjViNSJ9"
         },
         {
           "resource": "repo://.claude/hooks/prompt_guard.py#L8-L13",
-          "version": "repo-lines-v1:sha256:3d1c61e4c7e70d434af6b8cde88ce1447800e250c8ffbc5fd69d04576d32837c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
+          "version": "repo-lines-v1:sha256:71d05efc3cb4785400859414e810ec6e318f43f7ae30f2e28a43dfd795062d4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
           "resource": "repo://.claude/hooks/scope_guard.py#L68-L125",
-          "version": "repo-lines-v1:sha256:eccde6a9232dd1aaf18b36eaec5610d3cd463dfa8a4f0e350925712d7c19e61c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMDYzMjYwMGZjMGE3MTU4MWVlZWI1MzQxNDcyOTIzNmUxNDQzYWRmZWZkMmM1Zjc0MWQ4MzIxZDIyYTI4NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlOWJkMWRhZjcyOWI3M2U1NjY3MTA3NTFiNzgyNjA0NjQ4YjAxMzhjOTE2ZTg3MTEwMzYwZjhmZjFkMmQ5YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+          "version": "repo-lines-v1:sha256:5c15eba7671b16b4a74368e39880f96b342751ec2e616988632c617b1e76f6ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMDYzMjYwMGZjMGE3MTU4MWVlZWI1MzQxNDcyOTIzNmUxNDQzYWRmZWZkMmM1Zjc0MWQ4MzIxZDIyYTI4NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlOWJkMWRhZjcyOWI3M2U1NjY3MTA3NTFiNzgyNjA0NjQ4YjAxMzhjOTE2ZTg3MTEwMzYwZjhmZjFkMmQ5YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
         }
       ]
     },
@@ -271,10 +271,52 @@
           "version": "repo-lines-v1:sha256:ce2fbbeddf21d2ae1386264fcd4ccba82a9572aae882b27470e5af673286cb20:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM4NWVkYjMwMzQ2OTcxNmJjNjI3Mjk5NTBkNGMwNjFkZTkwMTFmN2RlMmU3YTk1NGU1OTFhMDMwM2I1YjVlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlMzZkMTE5NDY3NGZkNTRhYjU5NzVhOTk4NDlkZGY2YzY2MmIyMjBjMjYyM2U1ZDViZTE5NjQ3M2U0MTBiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODZiZDNmNWZkOGJiMzllYzliMzBmOTNjNjNmOTFkZWFlYjA1ZTIxYmZlNGFjYTA2ZTE2MTJjYTdhN2JiOWQwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI5NDNjYmIzYTdjZWU4ZTIwNmVhMDg1MGYyZmVjNzgwMDcwOWNhODUyMGExZmQwZGU5ZTc0MWYyZGZlODFmNiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_de7faec7b6b445bfad1078ffc5242957",
+      "statement": "O bash_guard recusa segredo de formato forte no comando, inclusive sem aspas e barras invertidas e partido entre argumentos.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/hooks/bash_guard.py#L1011-L1032",
+          "version": "repo-lines-v1:sha256:693c35ca9a50cc19f659a148b9592628250623353e1706df7084362e8680f32d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMTc0YTVlMmUyNTMzYzEzMDBmNWZlZjIyNzI2NGMyY2I4MGJjMGIzMzIwZmVlYTkwOTBiZmEzYTAwZGJhZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMzEyZTNiZjg0NDZhMzFlMGQxNjMwNjYzYmIxMjNkOGQ3ODk0MGEzMTJhNmExYTllNjlmMmYxYjQxMTkzMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWI1MjNjMTFlMmIzZWU0NzdjMDQyZDgzMTUxNDRjNTJlNWU3NzM5OThhYzI0ZWZiMTVhZDEzOWU1ZWVmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0Mzc4NmE5MWYwNWNkZGZlYTljMzJkOGEyMzY5ODE4MDVhY2NhOWQyMDY4NGE1ZTM1NDljZGNhOTNlMDk0ZjAifQ"
+        },
+        {
+          "resource": "repo://.claude/hooks/bash_guard.py#L1050-L1051",
+          "version": "repo-lines-v1:sha256:f28545acbb6be4ebbbff268b5528ee2b6e5e13c53c61fa90a447464c5807b68d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMwYjA1ZDkzMzY2YmI3ZDA3NzhjMjZlMjQwNGVlMjk3YmNlY2Q4YTk1NzI2OWIzY2UwMGU2ZWQxOWZiODY3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcwZTNlN2UzM2U3YWY0ZDUyYTg2OWIzMjU0ZDI0NGQ4ZDBjOWZlNGZiODFkMTMxZTJkNjkyM2MzMGJiZTBhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkwYmQ3MzgyZTgwMDBhN2UyZTYyOTZmOTI4YmVkYmM3MGY5MTEzYThmYzEzNDQ4M2M0YzE0NmE4NjEwMTI4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA0ZTc3ZGI4NGNjNTM3ZTE1N2JlYTZkMjBkMTVhZmYyMzI4YjUyZDg4ZTE3YWViOTgxZGZmZGI5N2MzNjViNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d866c126b242440b8b16fb55959e737e",
+      "statement": "A busca na junção dos argumentos não exige fronteira antes do prefixo, então um argumento comum começado por sk- pode ser recusado quando, com os seguintes, forma 20 ou mais caracteres aceitos depois do prefixo.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/hooks/bash_guard.py#L1011-L1032",
+          "version": "repo-lines-v1:sha256:693c35ca9a50cc19f659a148b9592628250623353e1706df7084362e8680f32d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMTc0YTVlMmUyNTMzYzEzMDBmNWZlZjIyNzI2NGMyY2I4MGJjMGIzMzIwZmVlYTkwOTBiZmEzYTAwZGJhZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMzEyZTNiZjg0NDZhMzFlMGQxNjMwNjYzYmIxMjNkOGQ3ODk0MGEzMTJhNmExYTllNjlmMmYxYjQxMTkzMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWI1MjNjMTFlMmIzZWU0NzdjMDQyZDgzMTUxNDRjNTJlNWU3NzM5OThhYzI0ZWZiMTVhZDEzOWU1ZWVmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0Mzc4NmE5MWYwNWNkZGZlYTljMzJkOGEyMzY5ODE4MDVhY2NhOWQyMDY4NGE1ZTM1NDljZGNhOTNlMDk0ZjAifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L70-L77",
+          "version": "repo-lines-v1:sha256:10cfcf53c7b97d85ba393b05aba6c4e16da66b447acd29a4ea91c044a62a462e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc1MTMyYmRiOGRkOTM0YTBmMWNlYzBhNTBiM2U4OTU3YWY1NDBiODU1ZDc0OGI1N2YxMjY3NmJhOTQ1NTVjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIxNzhhZmNjZjNmNmU0NDgzMDQzMjNhYzdmNmEyZjE1MDI0Y2UxZTY0ZmYxYWQ1ZWNkYjk2MzNkYTBlN2I0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQ5MWQxZGNlNGJiMzc5MDZjNDQ4MTJlZjBiZGNmMTQ1OGUwOTcxZmQ3Y2ZkNzU0ZGFiYTMxOGY3NzdlNTI1MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8bbd848c2dc548028eea1b5f923c85eb",
+      "statement": "O adaptador do Cursor recusa evento que não seja um objeto JSON, exceto sessionStart, e libera evento legível de tipo que não trata.",
+      "evidence": [
+        {
+          "resource": "repo://.cursor/hooks/adapt.py#L158-L175",
+          "version": "repo-lines-v1:sha256:6b0b7d49d2793534b15fb0579b8fe6ecceb50912d604c8b12a03f208fe2a0344:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NGFkY2FkZTc3NDVkYjhlOTMzNzVlYjJmYTk2ZTgxMjdjNDhjOTc1MjBkNGE3NGQ3MGU1M2IzNzNjY2RlZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxYmE5NDc5ZmQ5ZDFkZWE4Njk4NWU0NjI0YzcwZmQ0MDk4NjA5M2QxOTU2OGExYTU0YWVlZGRjYmZhZTVjNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        },
+        {
+          "resource": "repo://.cursor/hooks/adapt.py#L28-L33",
+          "version": "repo-lines-v1:sha256:a6d10555e00b78f235d579e3041ff1dbb3512192cc452e0f48f1f0b556364e9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmIwYjc0MDIyMjhmYjQ4Mjk3NDQxYjYxZjI5MWQ3YmFkMTE3MDMxZjVkMGQzZWQxOWE2NDIwYTIyMmY2ZTQxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU3Yzk1N2JjYjQ0ZmI2NzNjOThiMDA1MGE3NWQzODA4MmRiODFkOTE4ZGUzMTNhM2YwN2MxMjM1MzA2ZDdlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBmNGU0YTIzZjVmYWM5YTNjMjAyMzg0ZmNlYTMzZWY1NmFiOTg0ZTlkOWJiNjFhOGJiNDliODhkMzhjYjgzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFiMmZkNzUwOTFiOGZmNTNiYmFiNmM4NDc5MmE0YjgwZWI5YjYyZjQ0ZjNjODFkNTg5NmJmNDg0ZjQ5YWJiOCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T23:00:23.840Z"
+    "at": "2026-12-21T23:41:27.862Z"
   }
 }

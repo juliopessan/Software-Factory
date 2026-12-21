@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c840442dc0fd38054d6c7395a91b81bfbd23c111af67dadec4c6e480865d0583",
+  "pageVersion": "sha256:b9bab0f7b1ad147ebc20301bdcb8067308577625da32a8d594af9b64cb626e21",
   "claims": [
     {
       "id": "claim_bedaaa62e75f40488cde78569bbf69d7",
@@ -17,7 +17,7 @@
       "statement": "make_evidence exige ref para PASS; um PASS de ci/observed exige URL válida (FAIL e NOT_RUN não precisam); respeita os kinds por papel e rebaixa product-tests lido para NOT_RUN.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L395-L418",
+          "resource": "repo://factory/factory.py#L434-L457",
           "version": "repo-lines-v1:sha256:c3f8c34b6328876314d42dde38031c1c5e8fd57da7cd000b48b30d5add6b620e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWUyMWZhMzI0MmQxZmI3NDMwZjYyODMwZGM1ODM0Mzk0ODkxYmM2ZjdmODkwMDRhYzk2NWFkMGI1ZjJiYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4YzRhMjAxMTIwOGQ3MDJlYmE4MWE5MmY3Y2FjNWI4Mjg2MWUxY2Y2ZTkxMDFhOGEwMDI0ODY5ZDZkYTIxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNTE5Yjg4OTFiMjc5MTJmYjBhODU5M2IxNTA2MTBkN2ZiZWYzZDMzZTJlNzMwZmEwNGI1NzliODJmYTNhZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NGI0ZjA0YmE5MTdmYzUzZDIxOTBjNDIyM2UyMTM3NDU3OWM4ZDdkMmNmMzlmMjg5ZjRlNjAwMWFhZTBhOTQifQ"
         }
       ]
@@ -27,8 +27,8 @@
       "statement": "Um FAIL só é substituído por quem o registrou ou pelo chief-of-staff.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L367-L382",
-          "version": "repo-lines-v1:sha256:d2911dfa82e04834e897e7de8234145e967685288c06c7dab68bc54e4b6cfe7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MjBiYjlkMzFlNmY3MDM1NTM3NjFiNjZlZWI5NTAzZDg2OTdiZjIxMmUwYWI4NzRjZTI0ZWUxM2ViMmRkZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkMDFmOGNhNDZiNmIyZGRjZmFmMjA2MDEwNjM4Zjg4MThmZjUyNGEzY2U4ZmQ1MzI4OGM0YmYyYjE4NWM5MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
+          "resource": "repo://factory/factory.py#L394-L421",
+          "version": "repo-lines-v1:sha256:91566b5073db31f90dfbfac9abbb9a5338ac742aeb1367ee16c8f408e1dd7938:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMTlmYzlkM2E4MTNhOGM0Y2VkMzZjN2RjNTg1NTVmNjk5ZWI3YWE5MjUxMmMwZmI0YmY3NDEzNzcwZTFkMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkMDFmOGNhNDZiNmIyZGRjZmFmMjA2MDEwNjM4Zjg4MThmZjUyNGEzY2U4ZmQ1MzI4OGM0YmYyYjE4NWM5MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
         }
       ]
     },
@@ -37,11 +37,11 @@
       "statement": "outcome calcula reprovado se há FAIL vigente, aceito só com product-tests em PASS de ci/observed e nenhum NOT_RUN, e aceito-com-ressalvas nos demais casos.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L354-L356",
+          "resource": "repo://factory/factory.py#L381-L383",
           "version": "repo-lines-v1:sha256:66774d133609c7dbfa51df40dabfc04f488db86f40d21274c2e8e76564b89f54:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmEzMTc5NDBjZWEyZWY4YzA4NGE0MDBmMmZmZTgwMGE5NzEyYzYxODhjZDE4MTc2ZGU1NWYzMjQ2NjMwOTEwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGEzMGZjOTRiZTk4MWM2YzIwMjAxMjI2MzJlYTUwNWEyZGQ1YWQzNzYxZDcxMDNlYWRhNTlmNGU5M2ZiMDE4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI4YWU4ZGQyZjEwMGI4ZmFhODk4ZmVlNzdjNGRlNWI5Yzk2ODMwZTc2Y2JiNzQzYjJmZTk2MTUyNmQ0ZGFkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjJlNGUxOGFjMmVhMDEwZjFiOGRmMDE4ZmQ1ZjcxNTcxN2U5ZDhlOWRjMDVjNmI3MmJiNThkZDNlYmFkZmFkOCJ9"
         },
         {
-          "resource": "repo://factory/factory.py#L385-L392",
+          "resource": "repo://factory/factory.py#L424-L431",
           "version": "repo-lines-v1:sha256:e461a7a902ee6ba9c7b7ad073da57b8ef77a721be8169e7127f5012d07de1948:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkZWY1OWQ4YWJmNDQzODYwNGEwNWRjM2I2YzRlZGMxZjhjZGIyODIzMTI3MWFmNzY1ODM3NmNhZmE1YTUxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFjMTcwZmJlNTBlYmQ2ODY1N2NlZGRiODk3ZmU1MDJjYTMzYWIyZTU1YmZhYjU5ZTZmNzE4NmNjYjZlZDEyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGJkYzFlYzg5NTI1YTM3MGVmMjZjOTYzNWRlNWFlNmRiM2Y4ZjRiZTFlMmUyODYzYzIzOWQ3MGU4ZmUyODFhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDk2MGU4YWUzMGJjMzM3NTZjMWM0YTQ0YTM0N2M5Mzc4MTJiMzQ4NWE0ZTUxNWJiNDQyMjIxZjdjZTUzMmYxNCJ9"
         }
       ]
@@ -51,12 +51,12 @@
       "statement": "ingest valida o relatório inteiro antes de gravar qualquer coisa e só então grava o card e, em seguida, a trilha (falha de validação não deixa rastro; falha na trilha após o save pode divergir); o builder deve declarar files_changed.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L430-L461",
-          "version": "repo-lines-v1:sha256:328757a315d8a7e87d832147fc7430bafd151cf657a363df3adf9e0a5b9f7f50:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNTUzMDQwODA5NjBhMGYyNjkwOTJmMDA1OWI0NmQ3ZjBlNjExZWM4ZmI2MTI4N2Q1ODExZjJjZTc2ZDFlOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNWJlYWZlNGUzODZlNzgzYmM2Yjc2NzgwOWE3Y2M1NmFmOTgzZDAzZDE1MzM5MDFkMDQwZjc3OGZiODUyYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyOWE5MjU1ODFhNjQ2NTI1ZjQ0NWE3NzMzNzQyNGU3MzRkNzFjNjVlYmY0ZTkwYWZmZDQ4ZTg5YWRmOWQ5MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNjY2ZjliYzYyM2M0MzQ4ZWI2ZjZjYWQyY2FhMmQ4N2U1MjA0NzI2YTc5YjJlOWNlZDM5ZDZlMDc5MzI1YzcifQ"
+          "resource": "repo://factory/factory.py#L469-L500",
+          "version": "repo-lines-v1:sha256:37d9f6ccffff29389a788408383d4df9c55ca5957e48f81c0754c9588f7544d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNTUzMDQwODA5NjBhMGYyNjkwOTJmMDA1OWI0NmQ3ZjBlNjExZWM4ZmI2MTI4N2Q1ODExZjJjZTc2ZDFlOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNWJlYWZlNGUzODZlNzgzYmM2Yjc2NzgwOWE3Y2M1NmFmOTgzZDAzZDE1MzM5MDFkMDQwZjc3OGZiODUyYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyOWE5MjU1ODFhNjQ2NTI1ZjQ0NWE3NzMzNzQyNGU3MzRkNzFjNjVlYmY0ZTkwYWZmZDQ4ZTg5YWRmOWQ5MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNjY2ZjliYzYyM2M0MzQ4ZWI2ZjZjYWQyY2FhMmQ4N2U1MjA0NzI2YTc5YjJlOWNlZDM5ZDZlMDc5MzI1YzcifQ"
         },
         {
-          "resource": "repo://factory/factory.py#L608-L648",
-          "version": "repo-lines-v1:sha256:0416f52e519f494b00bc6d948836550af8db6d15f56feec057a8dbfc81f4a8cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZjIzZTJlMTZiMWRjOTNmNDYwMTNiOTU2NGQ2MGFkNjdmYWUzNTVkOWY4MTdmYTZhMDA4NmFmMzE4MzM4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZTI5ZjZmNWJmM2I0YmMwNWEzMTc3OTRiYjM3OTU5OTY2MTAzNmVmNjI2YTc1OTg4YzcwYmMyNmZmOTViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMWFlMjZlYmM4MDg1ZTJhZjUyMzEyMmIyMjA1NzkxMjZhOGYzMTVmYWM1YTI4ZjRmZDIyN2QxODE3YWZiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZTY3NTYyZDk1YmQ4ZjQ1YzQ3NTYyZTliNzRhNzc5MzEyMWRkYzlmZGU0NjEyNTU3YTcxNzQxYmY3OGVjMWYifQ"
+          "resource": "repo://factory/factory.py#L680-L729",
+          "version": "repo-lines-v1:sha256:76fe6ce5f3b8ae0713140311cecb199baf4787e96048cc05af9c05075da5d5cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZjIzZTJlMTZiMWRjOTNmNDYwMTNiOTU2NGQ2MGFkNjdmYWUzNTVkOWY4MTdmYTZhMDA4NmFmMzE4MzM4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZTI5ZjZmNWJmM2I0YmMwNWEzMTc3OTRiYjM3OTU5OTY2MTAzNmVmNjI2YTc1OTg4YzcwYmMyNmZmOTViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMDRmY2ViYmVhNDVlNzMwMWEzZmVhZGIxNWQ4NGFkZmUzZjUwZGNmNDgwYjA5MWM4MzAwYjhhNmFmMWUxNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZTY3NTYyZDk1YmQ4ZjQ1YzQ3NTYyZTliNzRhNzc5MzEyMWRkYzlmZGU0NjEyNTU3YTcxNzQxYmY3OGVjMWYifQ"
         }
       ]
     },
@@ -65,38 +65,136 @@
       "statement": "A trilha é encadeada por hash e verify_trail detecta adulteração, ausência e, com âncora, truncamento.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L219-L233",
+          "resource": "repo://factory/factory.py#L246-L260",
           "version": "repo-lines-v1:sha256:f9c3e9edf450f2cdc2b7263cd7322097621ec381e47a6c8f5c9fb01c3ac023c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNThjZmUyOGFjN2UzNzE1ZmE1NzU3ODM3MTJmOTcwYjk0M2Q0ZWVjNDUyOTM3Yzg2NDdhYTM2ZWE1MWFhYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZGM1OTA4MGE0NDYyZWViZGI2NTM4YTRmZWUyZDYxNGEyZGIzMWIyNTFlZTJkNzQ5ZmYzNGVmZWI1ODBiZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmODhlMDY5MWNmNmZlYzBlMDU2OTEzZmUwYjFlMGUwN2FiOTY5ZmM1NmE1NjliNWQ2YWU5M2Y1NjEzNmU3OTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzM2Y2ZmQ2ZjY1OGQ1MzU5Nzg1N2EwMmFkNDI5ZTliMDQ2MmQ0NjIyNWQwNWE1ZTc2ZGVjNDVhODdkZjYzMTQifQ"
         },
         {
-          "resource": "repo://factory/factory.py#L236-L266",
+          "resource": "repo://factory/factory.py#L263-L293",
           "version": "repo-lines-v1:sha256:f88c0f335bbbc4a14480ee63a881743497ee859e6ad38907418420d76c3a8af6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYzc3NDE5ODk5MGNmODcyYjNiMzUxM2IyY2IyZTI1NmQzMjZjNGRmZDlmOTg2NGRhOTZmN2EyZDUzMzg5NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YTkzMmJiZTQ2NmY2MzU3ZjQ1YmVhMmM0ODZhYjkzNTUxMzIyN2Q3NDIzMTk5ZWFmOGE0OWY3NmFmNDU0Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0Nzc2MGZjZjkzZjkxNmJlN2I5YjY0Mzc4Y2UyZDFjODJlNTkxNjdlMTZlNDYxMTljOWI1MDA5NWEwNTJlNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTNiOTJiYzczNWIyYTY4MDIyMGE5OThmZDlmYjcwZDllNjQzYzYyNmM4NjkwYmI1NzUxNzU4MzMxNGY4NjQifQ"
         }
       ]
     },
     {
       "id": "claim_6e9f6ae36b2b421fb750f83b6c22067f",
-      "statement": "Após rework ou replan, PASS de rodada anterior vale NOT_RUN, exceto o do integrations; FAIL continua vigente.",
+      "statement": "Após rework ou replan, PASS de rodada anterior vale NOT_RUN, exceto o do integrations que não seja teste do produto; PASS de qa, security, client-agent, pr-review ou de teste do produto registrado antes da entrada em qa também vale NOT_RUN; FAIL continua vigente.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L359-L382",
-          "version": "repo-lines-v1:sha256:2655c641007a0e5177501ba349c3100fb598b64147bfefccfc2b16de8e9aa463:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMGQ3NTlmMDhhZTFkMTI3NTczMjgwYzhlYzA2YWM5YzRkYjJiMTIyOTg1YTk1YjBjNDZiYmI5N2VmMmQ1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwYTZkMTBkZDg1ZmVkYmUyMmIwN2Q3ZTczMmVmOTllOWE0YzRlNmFiOWFhMDM5NWI0M2RhMzk3MjA4ZTFkZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
+          "resource": "repo://factory/factory.py#L386-L421",
+          "version": "repo-lines-v1:sha256:edede6bcd7e8ada993a677935bea76cff319b1273991d9329aa57bc50eed47c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMGQ3NTlmMDhhZTFkMTI3NTczMjgwYzhlYzA2YWM5YzRkYjJiMTIyOTg1YTk1YjBjNDZiYmI5N2VmMmQ1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwYTZkMTBkZDg1ZmVkYmUyMmIwN2Q3ZTczMmVmOTllOWE0YzRlNmFiOWFhMDM5NWI0M2RhMzk3MjA4ZTFkZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L965-L966",
+          "version": "repo-lines-v1:sha256:4c55ccb8bb730f04baa2f6ea5d953a08f9f0688294593d055a67de609a1c25e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY3MzVjOWE4NTZjZjJhNjZhMzBkNjIwMWExYTBiMWU5MTczYzU0YTg1OWEwZDhjNGE4MDJkZWIxMGFlNTI1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDljNjJjMGI0OWUyYmVhOTk3YjYxOWRlNjY5YTBkY2ZmZWNlMzIyNmU0OGRkNTg0YzJmNTZkYmI3YTlkYmI4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM1ODYzM2IyZjU4MmNlZjYxNDY1MTllYzdlYTRhZjFhMGMwNzlmMjhjYzhlZmM1MmQ3NjU3YTBiMDBiMzhkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ0MjczOTc2NzFjZGU3ODdlMWIxOTQ1YzY3ZGZlNWIyYTE5ZDc4ZTA1MGMwZTc1OTM3M2U3OWQ0ZjEyYjAyZCJ9"
         }
       ]
     },
     {
       "id": "claim_6019fed471de4b519217ef4e0f3748d7",
-      "statement": "files_changed do builder e do docs é conferido contra suas fatias; violação vira FAIL escopo-do-papel, substituído por PASS quando o escopo é corrigido; com docs_after_qa, o relatório do docs só é aceito com o card em qa.",
+      "statement": "files_changed do builder e do docs é conferido contra suas fatias e a violação vira FAIL escopo-do-papel; a Factory só registra PASS no lugar dessa falha depois de conferir a branch do card no git contra qualquer fatia do card, e a falha continua se o git não responder ou o diff vier vazio; com docs_after_qa, o relatório do docs só é aceito com o card em qa.",
       "evidence": [
         {
-          "resource": "repo://factory/factory.py#L623-L638",
-          "version": "repo-lines-v1:sha256:771e493632225f68b5e73f4f6c94a1d30e6a74b5e760fc54e1d879d719a64ada:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NDcyNmE5MjVmZWU5NDgzODhiMTAxNTIwNmQwYTAzYjA2M2I3YzdhMGM0ZjY3YWNhYjllOTJhMmUxYzY2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NTg4MDI5ZmE3ZTg5YjYxZDc2MmExMGZiMzdjZjFjYTM2MzhhMDQyZTY5YTczNGUwYjM1MDYxYWM3NjhiNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5NmRjMWM1MGQwOGQ0NGZiMDIwN2E0NTNjYTk1YTY1NGJjOWFjYmYxM2RkZjZiY2RjZmMwODY5Yzk1MWI4MjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyYWEzZGU0N2FjN2U0NGFhY2Q2MjA4MTZhZjM5Y2VlZGRhMWFhNWFlYTc3ODg3YmZmZWI0MmVhMTdhYTAxNmUifQ"
+          "resource": "repo://factory/factory.py#L647-L677",
+          "version": "repo-lines-v1:sha256:88d4fe45d8f343a1b9bd9267ce875787a5ca34ec391c80784be190af01bfb07d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOWFkZjA2ZjZkMmUwZDhhNzRlMDZiNGJkY2I5ODg1MWI0MmFiY2ZlYzNkMDcxYWIwZGM2MjE5NDZlMThhNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODlhOTRiYjUwNGQyNzIyZWY0OTIyZjQwZmZjY2E0YjBkYmE3Y2UxYTA4ZTc1YzEwYjQxZDI3MGEzYjhjMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMWFlMjZlYmM4MDg1ZTJhZjUyMzEyMmIyMjA1NzkxMjZhOGYzMTVmYWM1YTI4ZjRmZDIyN2QxODE3YWZiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkMWUwMmI2NTEzYjVhZmYzY2E2NDk2NDFhODJiOTcyMmI4NTIzYTY3YzZmNWJkNDU2MjRiYWExMThmNDM4N2YifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L696-L719",
+          "version": "repo-lines-v1:sha256:58507cd3af5e601ecbaba4666b890a6e76ade1754c1c059a55f39ee455467c5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NDcyNmE5MjVmZWU5NDgzODhiMTAxNTIwNmQwYTAzYjA2M2I3YzdhMGM0ZjY3YWNhYjllOTJhMmUxYzY2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMDI4MmJmMzczZDZjYWRiNzQ0ZjI0N2Y4YzI5YTZlNzNhOGRhMDMzMGFmNTdjZDRkMGYwZjMxZDIwN2RmYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5NmRjMWM1MGQwOGQ0NGZiMDIwN2E0NTNjYTk1YTY1NGJjOWFjYmYxM2RkZjZiY2RjZmMwODY5Yzk1MWI4MjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyYWEzZGU0N2FjN2U0NGFhY2Q2MjA4MTZhZjM5Y2VlZGRhMWFhNWFlYTc3ODg3YmZmZWI0MmVhMTdhYTAxNmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e48064147594e808046ec6e117120e5",
+      "statement": "Um card sem qa_since (que já estava em qa antes da regra) tem qa_since 0, e um PASS vencido registrado depois de um FAIL do mesmo papel ainda substitui esse FAIL.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L399-L421",
+          "version": "repo-lines-v1:sha256:387fc1e52a68c1ab497561a00198ad79040ae78868fc60f32623b39e4a885e61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MjBiYjlkMzFlNmY3MDM1NTM3NjFiNjZlZWI5NTAzZDg2OTdiZjIxMmUwYWI4NzRjZTI0ZWUxM2ViMmRkZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1M2EwNTg0MTdlN2ZlNmIwZDdhNGM2MzZhZTZlNGZjMWEwMWUwOWI2MDY4ZTc3MTJmYzhlODdiZjM4N2I1NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec3614a79309415c9b87fa8d22422125",
+      "statement": "Segredo de formato forte é recusado em relatório, evidência, followup e argumentos da CLI, e no open o campo é substituído e a triagem bloqueia o card.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L1226-L1229",
+          "version": "repo-lines-v1:sha256:b748b1e01dc41062a89e579bf263977d73d6d0a2ba97661c5ca53dfef9691a15:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NzE0MjIyZjNiZWUyNmM3YzI2ODcyNWM3MTJlOTFkYjVlMWJlMzE3ZjgzZGQyYzJiNTdmNTU5NjUwMTY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY0YjAwZTk5ZmJhZmM4YjViYjBiM2Y2ZGFmOGIwM2FkOTU3N2I4YTJkYjkxOTU1NDVhNTBmYzFlMGY3MjhjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE5YzI0YzEyZWYyZTgwYTBmZDdkMTE5ZTRhZTgzNGVmMzMyOTMyMjA5ZWRmMzgxYjVlYTY5NTc4MWQ0NWM1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk2OTI3ZDQyZDRjMWRhMGYxZTcyODdkMzRkYmJlYzYyM2NjMjhjYjk1YWE0NTFiNGQ0ZDk3MWJiZmQ0MDFjMSJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L446-L447",
+          "version": "repo-lines-v1:sha256:ee18a99a4baec23a0ef4ce7d9704cdca44211bb98b0bed547ca5e41739c76e90:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRkZjlmZjE5ZTNkODZkNGM0YWMzNTExMzEzYTdiNWVmZjhlZDdjNTFhMzgwZjA0NmVkNGEyOTc0MzI3NmVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhiYTc2YzcyNGIxMjRlM2FiZGI4ZTVhNDM5NTRhOWU1MTRkZjZjZjhiMTZiMGVjNzNlMzQ5MGEwYTEwNzBhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzJmN2JiZDAxN2UwNTllNTY1ZGE2MmZkNjgyMmQ4MjgzNDMxMDE2NGVkMTE2ZjQ0ZmIzMGUzYmQ1ZjVkNTI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2MyZGUyODZjNjMxMGUzMjc2M2E3NGE3MmI2NGNlN2ZlYjQ2ZTg0NDJkM2RiZjVkYTkzZDNjMTNlZGJmMDc4MCJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L473-L474",
+          "version": "repo-lines-v1:sha256:0e9deb32404848f89eb91acf1c4a9bce9fdbca6eae029bc455a26b2a916b1ecc:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEzODViMTIxZjc5ZjhhNzViMmE1MGQ2MjQ5NzljZjJjZjBlYzUxZDUyYThmMzVhYzEzMzc1NTA3YzVmY2VlMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRlMmVjNzNmMTJhOTM2MzFjZGU1M2FkZTg0YzczZjQ1NmQ4MzYzZTUwNzljYjhkZDUzMGJkYmRiNjIwNzQ1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmM4OTYzMDI0ZGUxYzAwNjlmOGFhMjg3NjNmNjgyNmUwNjE0MTYwOWVjOGQ0Y2MyYjgwNWE1MWUwMjA1OTA1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM3Y2IxYjEyYTkzZDczMWQ2MzVlMWYzZmUwOTg0MDFjZGM0ZWRmZGJkNzhkNzhjYjM1ZGNjNzk2OWY0ZTUwZCJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L70-L80",
+          "version": "repo-lines-v1:sha256:d7153cdf6f0625331f88a2ca0f39a8005505acaa11e89ab60a33d295315b434a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3NTEzMmJkYjhkZDkzNGEwZjFjZWMwYTUwYjNlODk1N2FmNTQwYjg1NWQ3NDhiNTdmMTI2NzZiYTk0NTU1Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMTc4YWZjY2YzZjZlNDQ4MzA0MzIzYWM3ZjZhMmYxNTAyNGNlMWU2NGZmMWFkNWVjZGI5NjMzZGEwZTdiNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3YmQwNWUxNDhkYTA5NWMyNzE0NTcwMGNlOTE5MDA5ZjFjOGE4ZjExYzEzZmQwNTEzN2FmNjUzOGQzOTE2ODEifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L737-L766",
+          "version": "repo-lines-v1:sha256:980769e86e27e6faced3cb56cbfb705dd3a0962f0b50dc1457d3f4f9c0b26b99:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMzAwNGM0OWJkZGM0MWIyMDExMmRmYTM4MWI3ZWZhZjA4NDQ4Y2ZlODI4ZGQ5YzA2ZTk3OTIwOGJjMmM2NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzcxNDk3Y2ZjODJlNmZlMGZmZmYwYjA2MjM2NWVmNDk3MTUzODhhNjU0N2I5N2ExMzAwZjdlZWEyOGYwMmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3YzdkMjgxNDJiNTQ0YTRlYmIzZGExMGVlMjY0YmM0N2Q4YzUwZTA3ZWQxMTA1ZDY1ODdmZjkxM2NjZDQzY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkOWQwYTBjODE4MjU3NjNmNmIzMWU4MWU3NzJiNjNlODI0MDVhMjE3MWFlOGVlNTdhZTgzY2E2MmJmNzJjMDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d32b9868d244404a44cc3a6eadb565d",
+      "statement": "Atribuições com cara de senha são mascaradas no relatório ingerido (exceto files_changed) e em --text, --reason, --note e --add; chave entre aspas, valores só de letras ou só de dígitos e --ref, --check e --url não são cobertos.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L1230-L1232",
+          "version": "repo-lines-v1:sha256:296927d42d4c1da0f1e7287d34dbbec623cc28cb95aa451b4d4d971bbfd401c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU2NjIxZDM4NzVmODFlZjQyNjhlMGViYmFmMGJjYmRkZjkzN2VmOWJiMTliOTQyZmFiNTcwODkwMWY5MThhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM3NmQ4NjM5NGRjOWFhZDg2OTQ5NTBiMGIzMDYxZGVhMmIyNTFlODJlZGQwZTE3YTc5ZThiOTUxNmQwMTE2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzUxYzJkODQ1M2UzZGI2ZDllODViNjFkYWM0YWMzMjg2ZTFhZDU0MjMxZWU5Yzk1Y2MzMzg5OTk5YWU2ZTg5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRiZDg4M2FmZGM4NGYwNjIyOTkxN2JhMTQ3ZDZmNTJlYTA2OTYwODlhMTU5YWE2ZTVlM2E1M2U3NzBlNmRiYiJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L140-L148",
+          "version": "repo-lines-v1:sha256:f58df03965f60c2bfc403330f2358b5425f9a3a8ab2b6703330590ec62e24a86:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDYxNGVmNzY1YjcyMTg4M2IxMDA3MDMyNzI1ZmM2M2NlZWExMjhiZTNjYmEzMWVjMmQwMDVhYjcwNzM3MjU1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkzYTEzMDYyZjEwZWU0ZjEyMThkOTNlMzdhNmY4MWQzNDZmZjExZWM3ZTU1ZGQ1NDJlMmQyZDJlZjA3MTFmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmVkOWQ0MDY1MmE5NDUxZGQwYTYzNDZjMmE0ZmJhOWJmNWRiMDQ5YTQzNzA1MThmOGZhNTgyMWE4ODkyMjUzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmEyZmZmMDgyOGE1OTA5MmQ5MmQzYWRhYmZiNjA5Y2U2ZjhiYTcyMDE2MzM0Y2M1NzdjYWQ0MDA3ZjMzMGI5ZCJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L691-L691",
+          "version": "repo-lines-v1:sha256:b6f6c0131b80d9ea498658838eb404d3ca88f36bbb7e3405cd13f65d73c2af56:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZmNmMwMTMxYjgwZDllYTQ5ODY1ODgzOGViNDA0ZDNjYTg4ZjM2YmJiN2UzNDA1Y2QxM2Y2NWQ3M2MyYWY1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZmNmMwMTMxYjgwZDllYTQ5ODY1ODgzOGViNDA0ZDNjYTg4ZjM2YmJiN2UzNDA1Y2QxM2Y2NWQ3M2MyYWY1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGIwZjk4NWU0YzE2NzQ2ZjVmMTViYTYxODM0MGQyMTZiMjZkZTIxMGIzOGVjMjc1M2NlYzkyMGNkNzc2MzNkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE1YmQ4NTJkYWNkYWZhMmUzZTM1NzRlOGMyMzlkODViMDk4OTZlYTUxNGI2NzA1OGNjMGQ3OGFjMzQ2M2NjOCJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L83-L87",
+          "version": "repo-lines-v1:sha256:fc3ca711be88e6c8852a2d3e0b97c874c5e9b7334c3da30ada9973e60b54dece:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWM2YTgwNmQ5YzZlNGQ0YWNkZGRkNmEyMTk2NDY1NGNjYzZiNzYyOWQ2MTRiZDgxMGY1MWM5NWNkZDM2ZTM3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUyZmU0YWY1ODc5M2RhNDNjM2Y3ZDExYzYyZjkzNTk2NmEwMWM1OTEwMDUyNDRmMGViNzA3YTQxMzE1MjEwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJmYTNhNTA1MDZiMmMzZTlkZGE1MDJlNzY1ZmYwMTZhNTQxZGM5NzJhZjMzYWY3MjdlZDNmNWM2ZmY0MzgwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBmZTA2Mjc2YWM4ZmFmNjFlMmJkMjhkYWM5YTcxZGZjOTYxN2IzY2NhYzk1YmUxZjBiNjAyMWMwNGI3NTdiZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_073992eb72874836bbfa5002834a67f0",
+      "statement": "A conferência de escopo passa base_branch pelo nome abreviado ao git merge-base, compara a árvore de trabalho quando há worktree, e um agente pode registrar o check escopo-do-papel por conta própria (docs com PASS de leitura, ou NOT_RUN do mesmo papel).",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L399-L421",
+          "version": "repo-lines-v1:sha256:387fc1e52a68c1ab497561a00198ad79040ae78868fc60f32623b39e4a885e61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MjBiYjlkMzFlNmY3MDM1NTM3NjFiNjZlZWI5NTAzZDg2OTdiZjIxMmUwYWI4NzRjZTI0ZWUxM2ViMmRkZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2VlNTc5OTUzMGQzMGI1YjQ0N2I1MTA0NDdmOWYwOGI2NzJiMzQ0ODI5ZGEwY2QwYzBlOTdlYWRkODM0ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1M2EwNTg0MTdlN2ZlNmIwZDdhNGM2MzZhZTZlNGZjMWEwMWUwOWI2MDY4ZTc3MTJmYzhlODdiZjM4N2I1NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZGQ2NjA2NDIxNTE4MGY5MjE0OTBlOGVmZmEzOWY5NDliOGY4YjI1NzUxNjAwOGMwNjQwMjRiZjExODIxYTUifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L56-L58",
+          "version": "repo-lines-v1:sha256:b74faf86259d68227ffd3adab123c7e849d088d36b6e6c4cf0bf0d7130d80077:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY3OTA1NTg5ZjRhOWQ3NmRmN2Q0ODY0N2U1ODg1MDM1YjkwY2IwM2Q4YTg1OTU3ODM2NGJjMmY2MjE4MDRkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIxZTM1OGI3YWQwMGRkNjEwMWRlMTRlZmU3YTc3ZjQwODg1ZGI0ODc2ZTMxOWJkMzQ5YmMyY2NmOGEwZDFhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E0OTA0NjE3ZWRjMzg0MzE0NGE4MzhiMjRjMGIzM2Y4OTlhZjg3NjM1ZWIzZTk1MzFlOTE3ZTJmNjJhNDNlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdkODA4NDQ0OTQxOTYwYjY5ZDQzODQ0YWM5MmY3NGE4NzkxNzUyZTk5NTllY2RiNTg4MjYyMWZkMjA3YmFlYiJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L647-L677",
+          "version": "repo-lines-v1:sha256:88d4fe45d8f343a1b9bd9267ce875787a5ca34ec391c80784be190af01bfb07d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOWFkZjA2ZjZkMmUwZDhhNzRlMDZiNGJkY2I5ODg1MWI0MmFiY2ZlYzNkMDcxYWIwZGM2MjE5NDZlMThhNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODlhOTRiYjUwNGQyNzIyZWY0OTIyZjQwZmZjY2E0YjBkYmE3Y2UxYTA4ZTc1YzEwYjQxZDI3MGEzYjhjMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMWFlMjZlYmM4MDg1ZTJhZjUyMzEyMmIyMjA1NzkxMjZhOGYzMTVmYWM1YTI4ZjRmZDIyN2QxODE3YWZiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkMWUwMmI2NTEzYjVhZmYzY2E2NDk2NDFhODJiOTcyMmI4NTIzYTY3YzZmNWJkNDU2MjRiYWExMThmNDM4N2YifQ"
+        },
+        {
+          "resource": "repo://factory/factory.py#L698-L709",
+          "version": "repo-lines-v1:sha256:d1a5b01c1e1948aaf2f157f362cfe3f5d7b6463bb541d764402a6d5c0079cf9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYzgxMzljMjMyNWUxZDVmZjY0Yzc0MTkzZjhkYjc2MTEwYTRjMWViZjA5OGRjNGM0NWFhN2E5NjU5YzQwYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwM2JiNmNmZmY5YjZhNWZkMTI3YjQ0MDAwZTVmN2JiNWE2ZmFjOWJiOGMxNTIxMzYzNjgxZWU0M2UzYTUzMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkODQ2MDhmM2E0NWFhMTI2YWEyYmNjNmU3NTliNDIzYjVlMjk1M2YxODAwZmNmYjUxNmM2ODAwOTllOGUwYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNDIyMWUzZGYwMmNiZmNmNDNmMDE4YWY2ZTU3Mzc1MGZkNTk2MmQxMWY4MjMyOGJhYzdhMGYzMWJkNGE3YTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbba0d872f4d4543a4ecbd3ee0c29dbb",
+      "statement": "factory.py report mostra a evidência vigente e lista os demais registros como histórico substituído.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L1150-L1154",
+          "version": "repo-lines-v1:sha256:d8473d20e6b761af896e44f23d9d4174cccdc836a3615343ec4fc2b1ecd03ca5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGIyYTVkNGNmZGY4Zjc4MTMzYWQ1ZjQwMDMzODk4OTUxZjAzZTE4Y2QzZTgwNzQ0OWJhMDlkNjhmYjBlNDU0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY3NDVhYzg0MjEyOGEyNzI4ODc5MjY0NTQwMTI3MTk5ODA3ZmE5NWE1NWJiMWQ4OGU2MmMwMjdlZDRkMzkyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGM1OGJlYTEwYWMxZmYyNGI4MjRkODg0NmRkMmYyNjllYjY0NWQzZjI1ZDFmM2EyMmFmMDU2MzVlYmM0ZWE4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQxODA0NGFlMDNmYTFjNDM1MDg3NWEwNGI3ZTc4OTQwM2Q2ZjFiOGZhMmU4YmM5ZTEwMDIyZTJhYTc0NDA2ZiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T22:51:58.628Z"
+    "at": "2026-12-21T23:41:27.862Z"
   }
 }

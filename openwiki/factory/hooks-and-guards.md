@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Hooks e travas de segurança
-description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito), o que o scope_guard permite por coluna e dono, quando os guards bloqueiam ou liberam, o adaptador do Cursor e o que é conferido na proteção da main.
+description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito) e detecta segredos, o que o scope_guard permite por coluna e dono, quando os guards bloqueiam ou liberam, o adaptador do Cursor e o que é conferido na proteção da main.
 tags: [factory, hooks, seguranca, bash_guard, scope_guard]
 sources:
   - resource: repo://.claude/hooks/bash_guard.py
@@ -21,10 +21,12 @@ sources:
     resource: repo://.cursor/hooks/adapt.py
   - id: openwiki-source-5b69920faeeea40dffc02706
     resource: repo://factory/branch_wall.py
+  - id: openwiki-source-ab08eaf3fae4a8af42806971
+    resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:00:23.840Z
-generated: { by: "claude-code", at: "2026-12-21T23:00:23.840Z" }
+    at: 2026-12-21T23:41:27.862Z
+generated: { by: "claude-code", at: "2026-12-21T23:41:27.862Z" }
 ---
 
 # Hooks e travas de segurança
@@ -37,9 +39,9 @@ Do lado do servidor, a proteção vem das regras da `main` no GitHub. O `factory
 
 Se `factory/factory.py` não carregar, `bash_guard`, `scope_guard` e `prompt_guard` saem com código 2 e bloqueiam a chamada; o conserto é feito num terminal fora do agente. `bash_guard` e `scope_guard` também bloqueiam em erro interno. No `.claude/settings.json`, o comando de cada um dos três termina em `|| exit 2`, para que qualquer saída de erro vire bloqueio. No Cursor, os mesmos eventos usam `failClosed`.
 
-Isso não cobre toda situação em que um guard fica sem o que avaliar. Se a entrada não for JSON válido, `read_input` devolve um dicionário vazio: `bash_guard` e `prompt_guard` não veem comando nem pedido e liberam com saída 0, enquanto `scope_guard` recusa a escrita por não identificar o caminho.
+Os três também recusam entrada ilegível: o que não for um objeto JSON é bloqueado com código 2. Isso não cobre toda situação em que um guard fica sem o que avaliar. Um objeto JSON válido, mas sem o comando ou sem o pedido, passa pelo `bash_guard` e pelo `prompt_guard` com saída 0.
 
-Do `factory.py`, `bash_guard` e `prompt_guard` usam o padrão que reconhece segredos. O `scope_guard` o usa para conferir as fatias do card e não lê o conteúdo que será escrito.
+Do `factory.py`, `bash_guard` e `prompt_guard` usam o padrão que reconhece segredos de formato forte. O `scope_guard` o usa para conferir as fatias do card e não lê o conteúdo que será escrito.
 
 ## bash_guard (PreToolUse em Bash)
 
@@ -57,6 +59,12 @@ Todos os papéis podem ler: comandos de leitura com um conjunto fechado de opç�
 - `builder` roda verificação local, sem watch: `tsc --noEmit`, `vitest run` e `jest` via `npx` ou `pnpm exec`, e `pytest` e `unittest` via `python3 -m`. Opções de instalação como `-y` e `--package` são recusadas, mas `npx` sem `--no-install` é aceito, então o guard não impede que o `npx` busque um pacote ausente.
 
 Os demais papéis ficam só com a leitura.
+
+### Segredo no comando
+
+O `bash_guard` recusa um comando com segredo de formato forte, procurando também sem aspas nem barras invertidas e na junção dos argumentos, para pegar uma chave partida entre eles. A detecção é por padrão: uma chave montada por variável ou por outro meio na hora da execução não é vista.
+
+Há falso positivo. Na junção, a fronteira antes do prefixo não é exigida, então um argumento comum que comece com `sk-` pode ser recusado quando, somado aos argumentos seguintes, forma depois do prefixo 20 ou mais caracteres aceitos pelo padrão.
 
 ### Push na main
 
@@ -95,3 +103,5 @@ A negação de leitura de `.env` cobre só a ferramenta `Read` em `./.env` e `./
 ## Cursor
 
 `.cursor/hooks/adapt.py` traduz os eventos do Cursor para `session_start`, `prompt_guard`, `bash_guard` e `scope_guard`; a política continua em `.claude/hooks/`. O adaptador não reproduz as regras `ask` e `deny` do `.claude/settings.json`: nele valem as recusas dos próprios guards.
+
+Um evento que o adaptador não consiga ler como objeto JSON é recusado; a exceção é o `sessionStart`, que segue com o resumo do quadro. Um evento legível de um tipo que ele não trata é liberado.
