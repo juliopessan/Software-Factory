@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "find-factory/agent-report.schema.json",
-  "title": "Relatorio estruturado de agente da Find Factory",
+  "$id": "software-factory/agent-report.schema.json",
+  "title": "Relatorio estruturado de agente da Software Factory",
   "description": "Todo agente termina com UM bloco JSON neste formato. Somente o chief-of-staff o registra (factory_ingest_report / factory.py ingest); o agente nunca grava evidencia por conta propria.",
   "type": "object",
   "required": ["role", "card"],

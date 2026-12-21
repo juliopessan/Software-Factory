@@ -61,14 +61,14 @@ Vários pedidos andam juntos, até 5 por onda, cada um no seu `git worktree`. Se
 
 ### Provas na `main`
 
-Tudo abaixo é a [run 48676313754](https://github.com/juliopessan/Find-Factory/actions/runs/48676313754), o CI do merge do PR 46:
+Tudo abaixo é a [run 48676313754](https://github.com/juliopessan/Software-Factory/actions/runs/48676313754), o CI do merge do PR 46:
 
 | Prova | Resultado |
 |---|---|
 | `factory-tests` | **288** testes, verde. Inclui o ciclo da fábrica e a parede da `main` |
 | `product-tests` | Pedidos, mapa ao vivo e a tela. `test_filtro_na_tela` passou |
 | `branch-protection` | Verde contra o ruleset ativo da `main` |
-| Ciclo no produto de exemplo | 3 cards fechados, com issues e PRs em rascunho ([#2](https://github.com/juliopessan/Find-Factory/pull/2), [#4](https://github.com/juliopessan/Find-Factory/pull/4), [#6](https://github.com/juliopessan/Find-Factory/pull/6)) |
+| Ciclo no produto de exemplo | 3 cards fechados, com issues e PRs em rascunho ([#2](https://github.com/juliopessan/Software-Factory/pull/2), [#4](https://github.com/juliopessan/Software-Factory/pull/4), [#6](https://github.com/juliopessan/Software-Factory/pull/6)) |
 
 ## Onde a esteira ganha tempo
 
@@ -120,7 +120,7 @@ cd Software-Factory
 ```bash
 python3 -m unittest discover -s tests
 ```
-Esperado: `OK` ao final. Na [run 48676313754](https://github.com/juliopessan/Find-Factory/actions/runs/48676313754), `factory-tests` rodou 288 testes e passou. Na mesma run, `product-tests` executou pedidos, mapa e tela. Se a suíte local falhar, **pare aqui**: as travas dependem dela.
+Esperado: `OK` ao final. Na [run 48676313754](https://github.com/juliopessan/Software-Factory/actions/runs/48676313754), `factory-tests` rodou 288 testes e passou. Na mesma run, `product-tests` executou pedidos, mapa e tela. Se a suíte local falhar, **pare aqui**: as travas dependem dela.
 
 ### 3. Tokens do GitHub e do Azure DevOps (cada dev, na própria máquina)
 
@@ -222,7 +222,7 @@ Cole o conteúdo de [`docs/pedido-joana.md`](docs/pedido-joana.md) (ou use `/fac
 9. **Release** — depois que você mescla o PR no GitHub, o orquestrador registra. Sem nova pergunta.
 10. **Relatório** em `factory/reports/FF-001.md`, com contexto, critérios, donos, evidência, gates e o próximo passo.
 
-O merge do PR no GitHub é **seu**. Quem abre a tela é o job `product-tests`, com Playwright 1.65.2. Na [run 48676313754](https://github.com/juliopessan/Find-Factory/actions/runs/48676313754) esse job passou, inclusive `test_filtro_na_tela`.
+O merge do PR no GitHub é **seu**. Quem abre a tela é o job `product-tests`, com Playwright 1.65.2. Na [run 48676313754](https://github.com/juliopessan/Software-Factory/actions/runs/48676313754) esse job passou, inclusive `test_filtro_na_tela`.
 
 ### 8. Ajustes opcionais de segurança
 

@@ -1,20 +1,24 @@
 ---
 type: orientation-guide
 title: Quickstart
-description: Orientação de entrada do repositório pedidos-demo (produto de exemplo operado pela Find Factory) e mapa para as páginas da wiki.
-tags: [quickstart, orientacao, pedidos-demo, find-factory]
+description: Orientação de entrada do repositório pedidos-demo (produto de exemplo operado pela Software Factory) e mapa para as páginas da wiki.
+tags: [quickstart, orientacao, pedidos-demo, software-factory]
 sources:
   - resource: repo://README.md
   - resource: repo://CLAUDE.md
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-f0713b0ddc621cc598611676
+    resource: repo://docs/specs/factory-spec.md
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:38:44.761Z
-generated: { by: "claude-code", at: "2026-12-02T17:38:44.761Z" }
+    at: 2026-12-21T22:36:59.017Z
+generated: { by: "claude-code", at: "2026-12-21T22:36:59.017Z" }
 ---
 
 # Quickstart
 
-O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Find Factory**, a fábrica de agentes que o opera do pedido até o pull request em rascunho, com três decisões humanas.
+O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request em rascunho, com um único gate humano, o de merge. O merge do PR no GitHub também é feito por uma pessoa.
 
 ## Para onde ir
 
@@ -28,7 +32,7 @@ O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em P
 ## Comandos essenciais
 
 - Rodar a fábrica: `claude --agent chief-of-staff` (o orquestrador precisa ser o agente principal).
-- Testes do produto: `python3 -m unittest tests.test_orders`. A Factory não os executa; ficam `NOT_RUN` até alguém rodar.
+- Testes do produto: `python3 -m unittest tests.test_orders tests.test_product_live tests.test_product_screen`. O job `product-tests` do CI os executa; sem CI observado, ficam `NOT_RUN`.
 - Testes da fábrica: `python3 -m unittest discover -s tests`.
 
 ## Mapa rápido
