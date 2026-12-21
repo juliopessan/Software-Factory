@@ -15,7 +15,7 @@ stateDiagram-v2
     qa --> ready: replan
     ready --> blocked: gate recusado / fatias sobrepostas
     build --> qa: builder entregou (escopo conferido)
-    qa --> review: evidencia + docs (OpenWiki) apos o QA
+    qa --> review: QA e Security desta rodada, sem FAIL vigente + docs (OpenWiki) apos o QA
     qa --> build: rework (max 2)
     review --> build: rework (max 2)
     qa --> blocked: 3a retentativa
@@ -25,6 +25,8 @@ stateDiagram-v2
 ```
 
 Gates: `implementation` (antes de build; o orquestrador registra), `merge` (autoriza o REGISTRO DA ENTREGA e a promocao do PR de rascunho a pronto para revisao; **unico gate humano**; **nunca** um merge e **nao** a abertura do PR), `release` (fecha o card; o orquestrador registra depois do merge real).
+
+**Rodadas.** `rework` e `replan` abrem uma rodada nova: os gates `merge` e `release` voltam a pendente e todo PASS anterior vale `NOT_RUN` ate ser refeito (excecao: PASS do `integrations`, que so prova a issue e o PR abertos). FAIL anterior continua vigente ate o mesmo papel refazer a checagem. O gate `merge` so existe com o card em `review`: a pessoa aprova o que foi verificado.
 
 O ciclo executavel esta em `docs/specs/factory-map.json`. `tests.test_factory_map` roda cada passo no CLI, do `open` ao `done`, mais os bloqueios (vago, segredo, force-push, fatia sobreposta, recusa, replan, rework na terceira, review sem docs). Todo comando publicado em `factory.py` tem um passo. Comando novo sem passo falha o teste.
 
@@ -69,10 +71,13 @@ Riscos desta ordem:
 | Builder so escreve na propria fatia | `scope-check`, `ingest` (files_changed fora = FAIL) | `scope_guard`: em branch `factory/FF-NNN`, so dentro das fatias e so com card em `build` | | `factory_scope_check` |
 | Nao existe merge / approve de PR / force-push | `delivery --kind merge` recusado | `bash_guard`: `git merge`, `gh pr merge/ready/review --approve`, endpoints `/merge`, `/reviews`, `auto_merge`, mutations GraphQL, `push --force/-f/+ref`, push em main/master | `deny` | |
 | PR sempre em rascunho | | `bash_guard`: `gh pr create` sem `--draft`, `draft=false` | | |
-| Teste do produto = NOT_RUN | `product-tests` nunca vira PASS por leitura/operador; `aceito` exige execucao observada (ci/observed) | | | |
+| Teste do produto = NOT_RUN | `product-tests` nunca vira PASS por leitura/operador; `aceito` exige `product-tests` em PASS com execucao observada (ci/observed) | | | |
+| Review so com verificacao da rodada | `move review` exige relatorio de `qa` **e** `security` posterior ao ultimo `rework`/`replan` e nenhum FAIL vigente | | | |
+| Aprovacao vale para o codigo visto | `rework`/`replan` devolvem `merge` e `release` a pendente; `replan` tambem limpa as fatias (o plano antigo fica em `replans`) | | | |
+| Guard quebrado = bloqueio | | `_common.py` sai com 2 se `factory.py` nao carrega; em `settings.json` os guards terminam em `\|\| exit 2` (o Claude Code so bloqueia com 2) | | |
 | PASS exige evidencia observada | `PASS` sem `--ref` recusado; `ci`/`observed` exigem URL | | | |
-| Fatias disjuntas; onda <= 5 | `plan` bloqueia sobreposicao; `wave` | | | `factory_wave` |
-| Sem segredo | `triage` bloqueia | `prompt_guard` (pedido), `bash_guard` (comando) | | |
+| Fatias disjuntas; onda <= 5 | `plan` bloqueia sobreposicao; `wave` tambem desconta os caminhos de cards em `build`, `qa` e `review` | | | `factory_wave` |
+| Sem segredo | `open` troca o campo inteiro antes de gravar e `triage` bloqueia; os outros comandos e o `ingest` recusam sem gravar | `prompt_guard` (pedido), `bash_guard` (comando) | | |
 | Trilha confiavel | hash encadeado; `verify-trail` | `session_start` alerta se quebrada | | `factory_verify_trail` |
 | Falha nao gira em loop | `rework` max 2, depois `blocked` | | | |
 | Workflows nao furam os gates | | `scope_guard`: em branch de card, `.github/` continua fora da fatia. Fora de card a escrita segue; a pessoa ve no merge | | `workflow-lint` (CI, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
@@ -99,7 +104,7 @@ Uma checagem nova com o mesmo nome **substitui** a anterior (FAIL corrigido deix
 
 Desfecho (calculado, nunca digitado):
 - `reprovado`: existe FAIL vigente (o card nao fecha; use `rework` ou bloqueie).
-- `aceito`: ha PASS com `ci`/`observed` **e** nenhum NOT_RUN.
+- `aceito`: `product-tests` em PASS com `ci`/`observed` **e** nenhum NOT_RUN. Abrir PR ou passar lint nao prova o produto.
 - `aceito-com-ressalvas`: todo o resto (inclui "so lido, nada executado").
 
 Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o servidor real e confronta as entradas `via: http` de `docs/specs/feature-map.json`. `tests.test_product_screen` abre a tela no Chromium quando o pacote `playwright` esta instalado; sem ele o discover pula, e com `FACTORY_SCREEN=required` a ausencia falha em vez de pular. O job `product-tests` instala o Playwright 1.65.2 (o 1.55.0 nao tem Chromium para o ubuntu 26.04 do `ubuntu-latest`), sobe o Chromium e roda o mapa e a tela com `FACTORY_SCREEN=required`. Rota publicada em `server.py` ou campo `<input>` da tela sem entrada no mapa falha o teste. Nao viram PASS so por existirem: falta `--ref` com URL (`kind=observed` ou `ci`).
@@ -124,4 +129,5 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 - `verify-trail` so detecta truncamento/reescrita se voce guardar um **ancora** (hash de ponta) fora do alcance dos agentes (`verify-trail --anchor <hash>`); sem `FACTORY_TRAIL_KEY` um atacante local consegue refazer a cadeia.
 - Os workflows de CI/CD sao novos e **nao foram executados antes do primeiro PR que os contem**; `kind: ci` prova URL valida, nao que o CI existe (ver `ci-cd.md`).
 - Sem `fcntl` (Windows) nao ha lock de arquivo: use WSL/Linux/macOS.
+- O estado (`factory/cards`, trilha) nao e versionado: cada clone tem o seu quadro. Com `id_from_git` o numero do card continua a partir das branches e dos titulos de commit; dois clones que abrem card ao mesmo tempo ainda podem repetir o numero (o `wt.sh add` recusa se a branch ja existe no origin).
 - Cards paralelos que alteram `openwiki/` podem conflitar no merge: a wiki e gerada; resolva regenerando (ver `openwiki-integration.md`).

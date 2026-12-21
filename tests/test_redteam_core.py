@@ -42,14 +42,17 @@ class Base(unittest.TestCase):
         self.cli("move", cid, "qa")
         if to == "qa":
             return cid
-        c = F.load(cid); F.add_evidence(c, "base", "NOT_RUN"); F.save(c)
+        c = F.load(cid)
+        for role in ("qa", "security"):
+            F.add_evidence(c, f"base-{role}", "NOT_RUN", actor=role)
+        F.save(c)
         self.cli("move", cid, "review")
         return cid
 
 
 class TestGates(Base):
     def test_1_agent_names_in_disguise_cannot_approve_merge(self):  # achado 1
-        cid = self.new_card("qa")
+        cid = self.new_card("review")
         self.cli("gate", cid, "merge", "suspend")
         for by in ("Chief_of_Staff", "Ｑａ", "qa​", "chief‑of‑staff", "architect-",
                    " ", "​", "qa-bot", "Security", "PR Review", "pr_review", "BUILDER"):
@@ -62,14 +65,14 @@ class TestGates(Base):
         ready = self.new_card()
         self.cli("gate", ready, "implementation", "suspend")
         self.assertEqual(self.cli("gate", ready, "implementation", "approve", "--by", "chief-of-staff"), 0)
-        cid = self.new_card("qa")
+        cid = self.new_card("review")
         self.cli("gate", cid, "merge", "suspend")
         self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "maria"), 1)
         self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "Julio"), 0)
 
     def test_10_gate_column_rules(self):  # achado 10
         cid = self.new_card()
-        self.assertEqual(self.cli("gate", cid, "merge", "suspend"), 1)       # merge so em qa/review
+        self.assertEqual(self.cli("gate", cid, "merge", "suspend"), 1)       # merge so em review
         self.assertEqual(self.cli("gate", cid, "release", "suspend"), 1)
         self.cli("gate", cid, "implementation", "suspend")
         self.assertEqual(self.cli("gate", cid, "implementation", "suspend"), 1)  # so suspende gate pendente

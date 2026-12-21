@@ -14,7 +14,7 @@ def main():
         import factory as F
         board = F.board_data()
         cards = F.all_cards()
-        lines = ["[Find Factory] Estado do quadro: " + ", ".join(f"{c} {len(v)}" for c, v in board.items())]
+        lines = ["[Software Factory] Estado do quadro: " + ", ".join(f"{c} {len(v)}" for c, v in board.items())]
         for c in cards:
             pend = [g for g, s in c["gates"].items() if s == "suspended"]
             if pend and c["column"] not in ("done", "blocked"):
@@ -36,7 +36,7 @@ def main():
             lines.append(f"- ALERTA: trilha adulterada na linha {v['broken_at']} ({v['reason']})")
         ctx = "\n".join(lines)
     except Exception as e:  # nunca derruba a sessao por causa do hook
-        ctx = f"[Find Factory] estado indisponivel: {e}"
+        ctx = f"[Software Factory] estado indisponivel: {e}"
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}))
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Servidor MCP (stdio, JSON-RPC 2.0, so biblioteca padrao) da Find Factory.
+"""Servidor MCP (stdio, JSON-RPC 2.0, so biblioteca padrao) da Software Factory.
 
 Da aos agentes ferramentas TIPADAS em vez de strings de shell. Escrita limitada a `ingest`
 (relatorio estruturado). De proposito NAO expoe: abrir card, aprovar/recusar gate, mover coluna,

@@ -1,20 +1,44 @@
 #!/usr/bin/env bash
 # Worktree isolado por card (paralelismo sem pisar nos arquivos de ninguem).
-#   factory/wt.sh add FF-002 [base]   -> ../wt/FF-002 na branch factory/FF-002 (base padrao: main)
+#   factory/wt.sh add FF-002 [base]   -> ../wt/<repo>-FF-002 na branch factory/FF-002 (base padrao: base_branch do config)
 #   factory/wt.sh rm  FF-002          -> remove o worktree (a branch permanece)
+# O nome do repositorio entra na pasta porque ../wt e dividida por todos os projetos vizinhos.
 # Cards empilhados: passe a branch do card pai como base (ex.: factory/FF-001).
 set -euo pipefail
-cmd="${1:?uso: wt.sh add|rm <FF-NNN> [base]}"; card="${2:?card}"; base="${3:-main}"
-[[ "$card" =~ ^FF-[0-9]{3}$ ]] || { echo "card invalido: $card" >&2; exit 2; }
+cmd="${1:?uso: wt.sh add|rm <FF-NNN> [base]}"; card="${2:?card}"; base="${3:-}"
+[[ "$card" =~ ^FF-[0-9]{3,}$ ]] || { echo "card invalido: $card" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-dest="$(dirname "$here")/wt/$card"
+# checkout principal, mesmo se chamado de dentro de um worktree: e la que fica o estado
+main="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
+dest="$(dirname "$main")/wt/$(basename "$main")-$card"
+branch="factory/$card"
 case "$cmd" in
   add)
-    python3 "$here/factory/factory.py" show "$card" >/dev/null   # o card precisa existir
+    python3 "$main/factory/factory.py" show "$card" >/dev/null   # o card precisa existir
+    # tudo e conferido ANTES de criar a branch: falha nao deixa branch orfa
+    [ ! -e "$dest" ] || { echo "ja existe: $dest (nada foi criado)" >&2; exit 3; }
+    if git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
+      echo "a branch $branch ja existe neste clone (nada foi criado)" >&2; exit 3
+    fi
+    if git -C "$main" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+      echo "a branch $branch ja existe no origin (nada foi criado)" >&2; exit 3
+    fi
+    if [ -z "$base" ]; then
+      base="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import factory; print(factory.config()["base_branch"])' "$main/factory")"
+      if [[ "$base" == origin/* ]]; then
+        git -C "$main" fetch --quiet origin "${base#origin/}" 2>/dev/null || echo "aviso: fetch falhou; $base pode estar atrasada" >&2
+      fi
+      if ! git -C "$main" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+        echo "aviso: $base nao existe; usando main" >&2; base="main"
+      fi
+    fi
     mkdir -p "$(dirname "$dest")"
-    git -C "$here" worktree add -b "factory/$card" "$dest" "$base"
+    git -C "$main" worktree add --no-track -b "$branch" "$dest" "$base"
     echo "$dest" ;;
   rm)
-    git -C "$here" worktree remove "$dest" && echo "removido: $dest" ;;
+    # pela branch, nao pelo nome da pasta: nunca aponta para worktree de outro repositorio
+    path="$(git -C "$main" worktree list --porcelain | awk -v b="branch refs/heads/$branch" '/^worktree /{p=substr($0,10)} $0==b{print p}')"
+    [ -n "$path" ] || { echo "nenhum worktree deste repositorio na branch $branch" >&2; exit 3; }
+    git -C "$main" worktree remove "$path" && echo "removido: $path" ;;
   *) echo "uso: wt.sh add|rm <FF-NNN> [base]" >&2; exit 2 ;;
 esac

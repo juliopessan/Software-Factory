@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Driver do OpenWiki para a Find Factory (somente biblioteca padrao).
+"""Driver do OpenWiki para a Software Factory (somente biblioteca padrao).
 
 Conduz o ciclo *host-driven* do OpenWiki (`begin -> plano -> paginas -> finish`) por um cliente MCP stdio
 SINCRONO, para quando o MCP `openwiki` nao esta conectado a sessao (headless, CI, fallback). O conteudo das
@@ -85,7 +85,7 @@ class Session:
         self._lines = queue.Queue()
         threading.Thread(target=self._pump, daemon=True).start()
         self.info = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                            "clientInfo": {"name": "find-factory-driver", "version": "1"}}).get("result", {})
+                                            "clientInfo": {"name": "software-factory-driver", "version": "1"}}).get("result", {})
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
     def _pump(self):

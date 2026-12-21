@@ -86,10 +86,10 @@ def guard_result(proc, ask_becomes):
     if proc.returncode == 0:
         decision, reason = claude_decision(proc.stdout)
         if decision == "ask":
-            why = reason or "[Find Factory] esta alteracao pede confirmacao humana"
+            why = reason or "[Software Factory] esta alteracao pede confirmacao humana"
             return ask_becomes, why
         return "allow", ""
-    why = message(proc.stderr, "[Find Factory] BLOQUEADO: o guard recusou a acao")
+    why = message(proc.stderr, "[Software Factory] BLOQUEADO: o guard recusou a acao")
     return "deny", why
 
 
@@ -99,7 +99,7 @@ def on_session(inp):
         data = json.loads(proc.stdout or "{}")
         ctx = (data.get("hookSpecificOutput") or {}).get("additionalContext") or ""
     except Exception as e:
-        ctx = f"[Find Factory] estado indisponivel: {e}"
+        ctx = f"[Software Factory] estado indisponivel: {e}"
     emit({"additional_context": ctx})
 
 
@@ -107,12 +107,12 @@ def on_prompt(inp):
     try:
         proc = run_guard("prompt_guard.py", {"prompt": inp.get("prompt") or ""})
     except Exception as e:
-        emit({"continue": False, "user_message": f"[Find Factory] BLOQUEADO: guard indisponivel ({e})"})
+        emit({"continue": False, "user_message": f"[Software Factory] BLOQUEADO: guard indisponivel ({e})"})
         return
     if proc.returncode == 0:
         emit({"continue": True})
         return
-    emit({"continue": False, "user_message": message(proc.stderr, "[Find Factory] pedido bloqueado")})
+    emit({"continue": False, "user_message": message(proc.stderr, "[Software Factory] pedido bloqueado")})
 
 
 def on_shell(inp):
@@ -125,7 +125,7 @@ def on_shell(inp):
         proc = run_guard("bash_guard.py", payload)
         permission, why = guard_result(proc, "ask")
     except Exception as e:
-        permission, why = "deny", f"[Find Factory] BLOQUEADO: guard indisponivel ({e})"
+        permission, why = "deny", f"[Software Factory] BLOQUEADO: guard indisponivel ({e})"
     if permission == "allow":
         emit({"permission": "allow"})
         return
@@ -144,7 +144,7 @@ def on_tool(inp):
         proc = run_guard("scope_guard.py", payload)
         permission, why = guard_result(proc, "allow")
     except Exception as e:
-        permission, why = "deny", f"[Find Factory] BLOQUEADO: guard indisponivel ({e})"
+        permission, why = "deny", f"[Software Factory] BLOQUEADO: guard indisponivel ({e})"
     if permission == "allow":
         emit({"permission": "allow"})
         return
@@ -172,6 +172,6 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:
-        emit({"permission": "deny", "user_message": f"[Find Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})",
-              "agent_message": f"[Find Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})"})
+        emit({"permission": "deny", "user_message": f"[Software Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})",
+              "agent_message": f"[Software Factory] BLOQUEADO: adaptador ({type(e).__name__}: {e})"})
     sys.exit(0)
