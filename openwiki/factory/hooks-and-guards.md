@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Hooks e travas de segurança
-description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito), o que o scope_guard permite por coluna e dono, como os guards falham fechados, o adaptador do Cursor e onde está a parede real.
+description: O que cada hook do harness impede, como o bash_guard analisa comandos (modo principal e estrito), o que o scope_guard permite por coluna e dono, quando os guards bloqueiam ou liberam, o adaptador do Cursor e o que é conferido na proteção da main.
 tags: [factory, hooks, seguranca, bash_guard, scope_guard]
 sources:
   - resource: repo://.claude/hooks/bash_guard.py
@@ -19,19 +19,27 @@ sources:
     resource: repo://.cursor/hooks.json
   - id: openwiki-source-44bf4523262a46fe886d83c6
     resource: repo://.cursor/hooks/adapt.py
+  - id: openwiki-source-5b69920faeeea40dffc02706
+    resource: repo://factory/branch_wall.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T22:51:58.628Z
-generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
+    at: 2026-12-21T23:00:23.840Z
+generated: { by: "claude-code", at: "2026-12-21T23:00:23.840Z" }
 ---
 
 # Hooks e travas de segurança
 
-Os hooks aplicam por máquina o que antes era só promessa de prompt. São **defesa em profundidade**, não uma sandbox: a proteção de branch do GitHub é a garantia final contra merge indevido.
+Os hooks aplicam por máquina o que antes era só promessa de prompt. São **defesa em profundidade**, não uma sandbox.
 
-## Falha fechada
+Do lado do servidor, a proteção vem das regras da `main` no GitHub. O `factory/branch_wall.py` confere que elas exigem pull request e os checks `identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check` e `branch-protection`, e que barram force-push e a deleção da branch. Quanto às aprovações, basta o número estar declarado, e zero é aceito. Essa conferência, portanto, não garante que um merge tenha passado por revisão humana.
 
-`bash_guard`, `scope_guard` e `prompt_guard` bloqueiam quando não conseguem decidir. Os três dependem de `factory/factory.py` para reconhecer segredos: se ele não carregar, o guard sai com código 2 e bloqueia a chamada, e o conserto é feito num terminal fora do agente. No `.claude/settings.json`, o comando de cada um termina em `|| exit 2`, para que qualquer saída de erro vire bloqueio. No Cursor, os mesmos eventos usam `failClosed`.
+## Quando os guards bloqueiam
+
+Se `factory/factory.py` não carregar, `bash_guard`, `scope_guard` e `prompt_guard` saem com código 2 e bloqueiam a chamada; o conserto é feito num terminal fora do agente. `bash_guard` e `scope_guard` também bloqueiam em erro interno. No `.claude/settings.json`, o comando de cada um dos três termina em `|| exit 2`, para que qualquer saída de erro vire bloqueio. No Cursor, os mesmos eventos usam `failClosed`.
+
+Isso não cobre toda situação em que um guard fica sem o que avaliar. Se a entrada não for JSON válido, `read_input` devolve um dicionário vazio: `bash_guard` e `prompt_guard` não veem comando nem pedido e liberam com saída 0, enquanto `scope_guard` recusa a escrita por não identificar o caminho.
+
+Do `factory.py`, `bash_guard` e `prompt_guard` usam o padrão que reconhece segredos. O `scope_guard` o usa para conferir as fatias do card e não lê o conteúdo que será escrito.
 
 ## bash_guard (PreToolUse em Bash)
 
@@ -45,14 +53,14 @@ Analisa o comando por **tokens** (`shlex`), não por regex sobre texto: aspas, e
 Todos os papéis podem ler: comandos de leitura com um conjunto fechado de opções (`strict_allowlist.json`), limitados ao projeto, a `../wt` e a `/tmp`, sem arquivos sensíveis; `git` e `gh` de consulta; e `python3 factory/factory.py` com `show`, `board`, `stats`, `verify-trail` ou `scope-check`. Além disso:
 
 - `pr-review` comenta no PR e roda `ocr delegate preview|rule`;
-- `integrations` abre e comenta issues, cria work item e abre PR em rascunho;
-- `builder` roda verificação local (`tsc --noEmit`, `vitest run`, `jest`, `pytest`, `unittest`), sem watch e sem instalar pacote.
+- `integrations` abre e edita issues, mexe em labels e assignees, comenta em issues e PRs, cria e consulta work item e abre PR em rascunho;
+- `builder` roda verificação local, sem watch: `tsc --noEmit`, `vitest run` e `jest` via `npx` ou `pnpm exec`, e `pytest` e `unittest` via `python3 -m`. Opções de instalação como `-y` e `--package` são recusadas, mas `npx` sem `--no-install` é aceito, então o guard não impede que o `npx` busque um pacote ausente.
 
 Os demais papéis ficam só com a leitura.
 
 ### Push na main
 
-`check_push` recusa:
+Para as formas escritas literalmente no comando, `check_push` recusa:
 
 - `--force`, `--force-with-lease`, `--force-if-includes`, `--delete`, `--mirror`, `--prune`, `--all` e `--branches`, inclusive abreviados;
 - flags curtas com `f` ou `d`, mesmo combinadas;
@@ -60,9 +68,13 @@ Os demais papéis ficam só com a leitura.
 - destino `main` ou `master`, escrito também como `heads/main` ou `refs/heads/main`;
 - push sem refspec, ou com `HEAD`/`@`, quando a branch atual é `main`/`master` ou não pode ser determinada.
 
+No modo principal há um limite: um refspec que depende de variável ou substituição que o guard não consegue resolver (por exemplo, `git push origin "$DESTINO"` sem `DESTINO` definida no próprio comando) não é barrado. O mesmo vale para um alvo de escrita que começa com uma variável não resolvida ou contém crase. O estrito não permite `git push` e recusa substituição de comando.
+
 ## scope_guard (PreToolUse em Write/Edit)
 
-O estado da Factory (`cards`, `specs`, `reports`, a trilha, o registro de despachos e o lock) nunca é escrito por Write/Edit, no checkout principal ou em qualquer worktree. A comparação ignora maiúsculas e minúsculas, porque macOS e Windows abrem `factory/Cards` como `factory/cards`. O `bash_guard` aplica a mesma regra aos comandos de escrita que ele reconhece, como redirecionamentos, `rm`, `mv` e `cp`.
+O estado da Factory (`cards`, `specs`, `reports`, a trilha, o registro de despachos e o lock) não é escrito por Write/Edit nas raízes que o `scope_guard` protege: a ativa (`FACTORY_HOME` ou o `factory/` do projeto), o `factory/` do checkout principal do repositório de destino e o `factory/` do projeto. A comparação ignora maiúsculas e minúsculas, porque macOS e Windows abrem `factory/Cards` como `factory/cards`.
+
+No modo principal, o `bash_guard` também ignora a caixa e protege o estado nos comandos de escrita que reconhece, como redirecionamentos, `rm`, `mv` e `cp`, mas só na raiz ativa (`FACTORY_HOME` ou o `factory/` do projeto).
 
 Quando o agente está numa branch de card, o destino precisa estar dentro do próprio worktree. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree em `wt/`, com ou sem prefixo no nome (`wt/FF-007` ou `wt/projeto-FF-007`). Nesse contexto só se escreve com a branch exatamente `factory/FF-NNN` e dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada, assim como as áreas sempre proibidas (`.git`, `.github`, `.claude`, `.cursor`, `factory`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`). HEAD solto também é bloqueado.
 
@@ -70,7 +82,9 @@ Fora de branch de card a escrita segue sem pedir confirmação, inclusive nos ar
 
 ## Permissões do harness
 
-O `.claude/settings.json` pede confirmação (`ask`) só para `gate merge approve` e `gate merge refuse`. E nega (`deny`), entre outros, `gh pr merge`, `gh pr review`, force-push, `git merge` e a leitura de `.env`.
+O `.claude/settings.json` pede confirmação (`ask`) só para `gate merge approve` e `gate merge refuse`. E nega (`deny`), entre outros, `gh pr merge`, `gh pr review`, force-push e `git merge`.
+
+A negação de leitura de `.env` cobre só a ferramenta `Read` em `./.env` e `./.env.*`. No modo principal, o `bash_guard` não checa leitura de arquivos sensíveis; essa checagem existe no estrito.
 
 ## Outros hooks
 
