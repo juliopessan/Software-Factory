@@ -1,4 +1,4 @@
-"""Testes do reforco da Find Factory: CLI, hooks, MCP e concorrencia."""
+"""Testes do reforco da Software Factory: CLI, hooks, MCP e concorrencia."""
 import json
 import os
 import subprocess
@@ -37,6 +37,10 @@ class Core(unittest.TestCase):
         if to == "build":
             self.cli("move", cid, "build")
         return cid
+
+    def verified(self, cid):
+        for role in ("qa", "security"):
+            self.cli("--actor", role, "evidence", cid, "--check", f"leitura-{role}", "--status", "NOT_RUN")
 
     # trilha
     def test_trail_chain_ok_and_detects_tampering(self):
@@ -77,6 +81,8 @@ class Core(unittest.TestCase):
         c = F.load(self.card())
         self.assertEqual(F.outcome(c), "aceito-com-ressalvas")  # sem execucao observada
         F.add_evidence(c, "lint", "PASS", ref="https://ci/1", kind="ci")
+        self.assertEqual(F.outcome(c), "aceito-com-ressalvas")  # lint no CI nao prova o produto
+        F.add_evidence(c, "product-tests", "PASS", ref="https://ci/1", kind="ci")
         self.assertEqual(F.outcome(c), "aceito")
         F.add_evidence(c, "product-tests", "NOT_RUN")
         self.assertEqual(F.outcome(c), "aceito-com-ressalvas")
@@ -88,8 +94,12 @@ class Core(unittest.TestCase):
     def test_done_refused_while_fail_is_current(self):
         cid = self.card()
         self.cli("move", cid, "qa")
+        self.verified(cid)
         c = F.load(cid); F.add_evidence(c, "x", "FAIL", "ruim"); F.save(c)
-        self.cli("move", cid, "review")
+        self.assertEqual(self.cli("move", cid, "review"), 1)  # FAIL vigente nao passa do QA
+        c = F.load(cid); F.add_evidence(c, "x", "NOT_RUN"); F.save(c)
+        self.assertEqual(self.cli("move", cid, "review"), 0)
+        c = F.load(cid); F.add_evidence(c, "x", "FAIL", "achado ja em review"); F.save(c)
         for g in ("merge", "release"):
             self.cli("gate", cid, g, "suspend"); self.cli("gate", cid, g, "approve", "--by", "joana")
         self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://x/1")
@@ -104,6 +114,9 @@ class Core(unittest.TestCase):
         self.cli("plan", "FF-001", "--slice", "backend:src/api/")
         self.cli("move", "FF-001", "build")
         self.cli("move", "FF-001", "qa")
+        self.assertEqual(self.cli("gate", "FF-001", "merge", "suspend"), 1)  # gate merge so em review
+        self.verified("FF-001")
+        self.cli("move", "FF-001", "review")
         self.cli("gate", "FF-001", "merge", "suspend")
         for role in ("qa", "chief-of-staff", "Builder"):
             self.assertEqual(self.cli("gate", "FF-001", "merge", "approve", "--by", role), 1)
@@ -348,6 +361,9 @@ class TestOtherHooks(Proc):
         self.cli("plan", "FF-001", "--slice", "backend:src/api/")
         self.cli("move", "FF-001", "build")
         self.cli("move", "FF-001", "qa")
+        for role in ("qa", "security"):
+            self.cli("--actor", role, "evidence", "FF-001", "--check", f"leitura-{role}", "--status", "NOT_RUN")
+        self.cli("move", "FF-001", "review")
         self.cli("gate", "FF-001", "merge", "suspend")
         rc, out, _ = self.hook("session_start.py", {})
         self.assertEqual(rc, 0)

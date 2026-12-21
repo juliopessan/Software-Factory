@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diagnostico do ambiente da Find Factory (Mac, Linux, WSL e Windows nativo com Git Bash). Somente leitura.
+"""Diagnostico do ambiente da Software Factory (Mac, Linux, WSL e Windows nativo com Git Bash). Somente leitura.
 
     python3 factory/doctor.py          # JSON legivel; exit 1 se algo OBRIGATORIO faltar
     python3 factory/doctor.py --text   # uma linha por verificacao

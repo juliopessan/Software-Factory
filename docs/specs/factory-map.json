@@ -22,6 +22,9 @@
         {"run": ["ingest", "{id}", "--file", "{report}"], "report": {"role": "builder", "card": "{id}", "checks": [{"check": "escopo", "status": "NOT_RUN"}], "files_changed": ["src/api/orders.py"]}, "expect": {"rc": 0, "column": "build"}},
         {"run": ["evidence", "{id}", "--check", "leitura", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "build"}},
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["move", "{id}", "review"], "expect": {"rc": 1, "column": "qa"}},
+        {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0, "gate": {"merge": "suspended"}}},
         {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
@@ -94,8 +97,11 @@
         {"run": ["plan", "{id}", "--slice", "backend:src/api/"], "expect": {"rc": 0}},
         {"run": ["move", "{id}", "build"], "expect": {"rc": 0, "column": "build"}},
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0, "gate": {"merge": "suspended"}}},
-        {"run": ["gate", "{id}", "merge", "approve", "--by", "chief-of-staff"], "expect": {"rc": 1, "column": "qa", "gate": {"merge": "suspended"}}}
+        {"run": ["gate", "{id}", "merge", "approve", "--by", "chief-of-staff"], "expect": {"rc": 1, "column": "review", "gate": {"merge": "suspended"}}}
       ]
     },
     {
@@ -140,6 +146,27 @@
       ]
     },
     {
+      "id": "rework-derruba-aprovacao-e-evidencia",
+      "reach": "rework depois do merge aprovado: gate merge volta a pendente e review exige QA e Security de novo",
+      "steps": [
+        {"run": ["open", "--title", "t", "--request", "r", "--criterion", "c"], "expect": {"rc": 0}},
+        {"run": ["triage", "{id}"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "implementation", "suspend"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "implementation", "approve"], "expect": {"rc": 0}},
+        {"run": ["plan", "{id}", "--slice", "backend:src/api/"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "build"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
+        {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
+        {"run": ["rework", "{id}", "--reason", "mudar o codigo"], "expect": {"rc": 0, "column": "build", "gate": {"merge": "pending"}}},
+        {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["move", "{id}", "review"], "expect": {"rc": 1, "column": "qa"}}
+      ]
+    },
+    {
       "id": "review-sem-docs-nao-anda",
       "reach": "com docs_after_qa, review so anda depois do openwiki-update",
       "steps": [
@@ -151,6 +178,8 @@
         {"run": ["move", "{id}", "build"], "expect": {"rc": 0, "column": "build"}},
         {"run": ["evidence", "{id}", "--check", "base", "--status", "NOT_RUN"], "expect": {"rc": 0}},
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"config": {"docs_after_qa": true, "wiki_dir": "openwiki"}, "run": ["move", "{id}", "review"], "expect": {"rc": 1, "column": "qa"}},
         {"run": ["ingest", "{id}", "--file", "{report}"], "report": {"role": "docs", "card": "{id}", "checks": [{"check": "openwiki-update", "status": "NOT_RUN", "note": "mapa"}]}, "expect": {"rc": 0, "column": "qa"}},
         {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}}

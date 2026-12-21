@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find Factory - auditoria de trabalho perdido no merge.
+"""Software Factory - auditoria de trabalho perdido no merge.
 
 Caso real que motivou este script: um PR foi mesclado DENTRO da branch de outro PR que ja tinha
 entrado na branch principal. O GitHub mostrou os dois como MERGED, mas o segundo nunca chegou a

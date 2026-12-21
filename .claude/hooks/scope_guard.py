@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse(Write|Edit|MultiEdit|NotebookEdit) da Find Factory. Falha FECHADA.
+"""PreToolUse(Write|Edit|MultiEdit|NotebookEdit) da Software Factory. Falha FECHADA.
 
 1. Estado da Factory (cards, specs, reports, trilha) nunca e escrito por Write/Edit: so via CLI.
    Vale para o checkout principal E para qualquer worktree (resolvido por --git-common-dir).
@@ -46,6 +46,16 @@ def branch_of(top):
     return git(top, "symbolic-ref", "--short", "HEAD") or ""
 
 
+def fold(p):
+    """Texto comparavel: macOS e Windows abrem `factory/Cards` como `factory/cards`."""
+    return str(p).replace("\\", "/").casefold()
+
+
+def is_state(path, home):
+    p, h = fold(path), fold(home)
+    return p in {f"{h}/{n}" for n in STATE_FILES} or any(p == f"{h}/{d}" or p.startswith(f"{h}/{d}/") for d in STATE_DIRS)
+
+
 def state_roots(top):
     """factory_home() (ativo, primeiro) + o factory/ do checkout principal que este worktree compartilha."""
     roots = [Path(os.path.realpath(factory_home()))]
@@ -71,7 +81,7 @@ def main():
 
     top = toplevel(path.parent)
     for home in state_roots(top):
-        if path.parent == home and path.name in STATE_FILES or any(home / n in (path, *path.parents) for n in STATE_DIRS):
+        if is_state(path, home):
             deny("estado da Factory so muda via `python3 factory/factory.py` (nunca Write/Edit)")
     # Vinculo ao worktree do agente: se o cwd dele esta numa branch de card, o destino TEM de estar dentro desse
     # checkout (ja com symlinks resolvidos). Caminho absoluto para fora (outro repo, checkout principal, /tmp) e recusado.
@@ -86,7 +96,7 @@ def main():
     if top is None:
         return
     branch = branch_of(top)
-    in_card_ctx = bool(re.match(r"(?i)^factory/ff-", branch)) or re.search(r"/wt/FF-\d+(/|$)", str(path)) is not None
+    in_card_ctx = bool(re.match(r"(?i)^factory/ff-", branch)) or re.search(r"/wt/([^/]+-)?ff-\d+(/|$)", fold(path)) is not None
     m = re.fullmatch(r"factory/(FF-\d+)", branch)
 
     if not branch and not in_card_ctx:
@@ -121,6 +131,6 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:  # falha FECHADA
-        print(f"[Find Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}: {e}); falha fechada", file=sys.stderr)
+        print(f"[Software Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}: {e}); falha fechada", file=sys.stderr)
         sys.exit(2)
     sys.exit(0)

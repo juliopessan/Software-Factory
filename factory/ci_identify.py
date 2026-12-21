@@ -150,7 +150,7 @@ def render_report(event, card, kinds, results, run_url, flags):
     res = {k: (v if v in RESULTS else "") for k, v in results.items()}
     run_url = run_url if re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/actions/runs/\d+", run_url or "") else ""
     icon = lambda v: "OK" if v == "success" else ("--" if v in ("skipped", "") else "XX")
-    lines = [f"### Find Factory - {EVENTS[event]}", "",
+    lines = [f"### Software Factory - {EVENTS[event]}", "",
              f"**Card:** {card or 'nao identificado'} | **Tipos de mudanca:** {', '.join(kinds) or 'nenhum'}", "",
              "| Verificacao | Resultado |", "|---|---|"]
     names = {"factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",

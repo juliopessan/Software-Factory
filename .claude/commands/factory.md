@@ -1,9 +1,9 @@
 ---
-description: Abre um pedido na Find Factory e conduz o ciclo ate o PR em rascunho
+description: Abre um pedido na Software Factory e conduz o ciclo ate o PR em rascunho
 argument-hint: <pedido com criterio observavel>
 ---
 
-Atue como **chief-of-staff** da Find Factory (siga `.claude/agents/chief-of-staff.md`) para este pedido:
+Atue como **chief-of-staff** da Software Factory (siga `.claude/agents/chief-of-staff.md`) para este pedido:
 
 $ARGUMENTS
 

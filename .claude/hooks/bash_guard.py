@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash) da Find Factory.
+"""PreToolUse(Bash) da Software Factory.
 
 Analisa o comando por TOKENS (shlex), nao por regex sobre texto: aspas, escapes e concatenacao sao
 resolvidos antes das regras (`git "merge"`, `mer""ge`, `g\\it`, `'main'` viram o que o shell executaria),
@@ -199,7 +199,8 @@ def hits_protected(tok, ctx, ancestor=False):
     p, glob = resolve_prefix(tok, ctx)
     if p is None:
         return False
-    for q in protected_paths():
+    p = p.casefold()  # macOS e Windows abrem factory/Cards como factory/cards
+    for q in map(str.casefold, protected_paths()):
         if p == q or p.startswith(q + "/"):
             return True
         if glob and q.startswith(p.rstrip("/")):
@@ -213,7 +214,7 @@ def has_git_dir(tok, ctx):
     p, glob = resolve_prefix(tok, ctx)
     if p is None:
         return False
-    if ".git" in Path(p).parts:
+    if ".git" in Path(p.casefold()).parts:
         return True
     if glob:  # .g*  .gi?  .[g]it : o trecho estatico antes do glob e prefixo de ".git"
         static = re.split(r"[*?\[{$`]", os.path.expanduser(tok), maxsplit=1)[0]
@@ -271,9 +272,10 @@ def check_push(args, repo):
     for t in flags:
         if t.startswith("--"):
             name = t.split("=", 1)[0]
-            for bad in ("--force", "--force-with-lease", "--force-if-includes", "--delete", "--mirror", "--prune"):
-                if len(name) >= 4 and bad.startswith(name):
-                    deny(f"git push {t}: force-push, delecao de ref e mirror sao proibidos")
+            for bad in ("--force", "--force-with-lease", "--force-if-includes", "--delete", "--mirror", "--prune",
+                        "--all", "--branches"):  # os dois ultimos levam a main junto
+                if len(name) >= 3 and bad.startswith(name):
+                    deny(f"git push {t}: force-push, delecao de ref, mirror e push de todas as branches sao proibidos")
         elif re.fullmatch(r"-[A-Za-z]+", t) and any(c in "fd" for c in t[1:]):
             deny(f"git push {t}: -f/-d (force/delete) proibidos, inclusive combinados")
     if len(pos) <= 1:
@@ -291,7 +293,7 @@ def check_push(args, repo):
                 deny(f"git push {r}: delecao de ref remoto proibida")
         else:
             src, dst = r, r
-        ref = (dst or src).removeprefix("refs/heads/")
+        ref = (dst or src).removeprefix("refs/").removeprefix("heads/")  # o git aceita main, heads/main e refs/heads/main
         if ref in PROTECTED_BRANCHES:
             deny(f"git push para {ref}: branch protegida (use branch de trabalho e PR em rascunho)")
         if ref in ("HEAD", "@") or src in ("HEAD", "@"):
@@ -1051,6 +1053,6 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:  # falha FECHADA
-        print(f"[Find Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}: {e}); falha fechada", file=sys.stderr)
+        print(f"[Software Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}: {e}); falha fechada", file=sys.stderr)
         sys.exit(2)
     sys.exit(0)

@@ -35,6 +35,7 @@ class Base(unittest.TestCase):
         return cid
 
     def qa(self, cid):
+        F.ingest(cid, {"card": cid, "role": "security", "checks": [{"check": "segredos", "status": "NOT_RUN"}]})
         F.ingest(cid, {"card": cid, "role": "qa", "checks": [{"check": "lido", "status": "PASS", "kind": "read", "ref": "commit abc"}]})
 
     def docs(self, cid, status="PASS", files=("openwiki/index.md",)):
@@ -87,6 +88,7 @@ class TestDocsAfterQa(Base):
 
     def test_client_agent_after_docs_invalidates_docs(self):
         cid = self.card()
+        self.qa(cid)
         self.docs(cid)
         F.ingest(cid, {"card": cid, "role": "client-agent", "checks": [
             {"check": "client-agent", "status": "NOT_RUN", "note": "sem screenshot"}]})

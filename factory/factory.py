@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find Factory - quadro, trilha e gates deterministicos.
+"""Software Factory - quadro, trilha e gates deterministicos.
 
 Os agentes decidem; este script GARANTE as regras. Ele nunca executa shell,
 build ou suite de testes do produto: so le e grava estado em factory/.
@@ -44,7 +44,7 @@ LOCK = ROOT / ".lock"
 COLUMNS = ["backlog", "ready", "build", "qa", "review", "blocked", "done"]
 GATES = ["implementation", "merge", "release"]
 # colunas em que cada gate pode ser suspenso/decidido
-GATE_COLUMNS = {"implementation": {"ready"}, "merge": {"qa", "review"}, "release": {"review"}}
+GATE_COLUMNS = {"implementation": {"ready"}, "merge": {"review"}, "release": {"review"}}
 OWNERS = {"frontend", "backend", "integrations", "docs"}
 STATUSES = {"PASS", "FAIL", "NOT_RUN"}
 KINDS = {"read", "ci", "observed", "operator"}
@@ -57,18 +57,20 @@ ROLE_PASS_KINDS = {"qa": {"read", "ci"}, "security": {"read"}, "pr-review": {"re
                    "integrations": {"observed"}, "docs": {"read"},
                    "client-agent": {"observed", "ci"}}
 # areas que builder nunca escreve (gate furado via workflow/hook/regras de agente)
-FORBIDDEN_WRITE = (".git", ".github", ".claude", "factory", ".mcp.json", "claude.md")
+FORBIDDEN_WRITE = (".git", ".github", ".claude", ".cursor", "factory", ".mcp.json", "claude.md", "agents.md")
+# papeis que precisam ter relatorio na rodada atual para o card ir a review (NOT_RUN explicito vale; omissao nao)
+REVIEW_ROLES = ("qa", "security")
 MAX_WAVE = 5
 MAX_ATTEMPTS = 2
 DEFAULT_CONFIG = {"docs_after_qa": False, "wiki_dir": "openwiki",
-                  "review_diff_from_branch": False, "base_branch": "origin/main"}
+                  "review_diff_from_branch": False, "base_branch": "origin/main", "id_from_git": False}
 REPO = Path(__file__).resolve().parent.parent  # raiz do repositorio (git)
 DOCS_CHECK = "openwiki-update"
 
 STRONG_SECRET_RE = re.compile(
     r"(AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}"
     r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}"
-    r"|sk-[A-Za-z0-9_-]{20,}|sk_(live|test)_[A-Za-z0-9]{16,}|npm_[A-Za-z0-9]{30,}"
+    r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|sk_(live|test)_[A-Za-z0-9]{16,}|npm_[A-Za-z0-9]{30,}"
     r"|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----"
     r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"
@@ -157,7 +159,7 @@ _NEXT_DYNAMIC_SEGMENT = re.compile(r"\[(\.\.\.)?[a-z][a-z0-9_]*\]|\[\[\.\.\.[a-z
 
 def canon(path):
     """Caminho canonico (posix, casefold, sem '..'/absoluto/glob). None = invalido.
-    Colchetes so valem como segmento inteiro de rota dinamica do Next.js (Find-Factory#17)."""
+    Colchetes so valem como segmento inteiro de rota dinamica do Next.js (Software-Factory#17)."""
     if not isinstance(path, str):
         return None
     p = unicodedata.normalize("NFKC", path).strip().replace("\\", "/").casefold()
@@ -308,8 +310,24 @@ def corrupt_cards():
     return bad
 
 
+def git_ids():
+    """Numeros FF-NNN ja usados no git (branches e titulos de commit). O estado da Factory nao e versionado:
+    sem isto um clone novo recomeca em FF-001 e repete ids de cards antigos. Sem git, lista vazia."""
+    if not config()["id_from_git"]:
+        return []
+    nums = []
+    for args in (("for-each-ref", "--format=%(refname)"), ("log", "--all", "--format=%s")):
+        try:
+            r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, timeout=30)
+        except (subprocess.TimeoutExpired, OSError):
+            continue
+        if r.returncode == 0:
+            nums += [int(n) for n in re.findall(r"\bFF-(\d{3,5})\b", r.stdout.decode("utf-8", "replace"))]
+    return nums
+
+
 def next_id():
-    nums = [int(c["id"].split("-")[1]) for c in all_cards()]
+    nums = [int(c["id"].split("-")[1]) for c in all_cards()] + git_ids()
     nums += [int(m.group(1)) for l in _trail_lines() for m in [re.search(r'"card": "FF-(\d+)"', l)] if m]
     return f"FF-{(max(nums) + 1) if nums else 1:03d}"
 
@@ -338,11 +356,24 @@ def is_product_tests(check):
     return "product" in k and "test" in k
 
 
+def new_round(card):
+    """O codigo vai mudar (rework/replan): a evidencia ja registrada passa a ser da rodada anterior e as
+    decisoes de merge/release voltam a pendente. Aprovacao humana vale para o codigo que a pessoa viu."""
+    card["evidence_since"] = len(card["evidence"])
+    for g in ("merge", "release"):
+        card["gates"][g] = "pending"
+
+
 def effective(card):
     """Ultima evidencia de cada checagem. Um FAIL so e substituido por quem o registrou
-    (ou pelo chief-of-staff): outro papel nao apaga a falha de um colega."""
+    (ou pelo chief-of-staff): outro papel nao apaga a falha de um colega.
+    PASS de rodada anterior (antes do ultimo rework/replan) vale NOT_RUN ate ser refeito; FAIL continua vigente.
+    Excecao: PASS do integrations (issue/PR abertos) nao depende do codigo."""
     d = {}
-    for e in card["evidence"]:
+    since = card.get("evidence_since", 0)
+    for i, e in enumerate(card["evidence"]):
+        if i < since and e["status"] == "PASS" and e["by"] != "integrations":
+            e = dict(e, status="NOT_RUN", note=(e["note"] + " [rodada anterior: refazer]").strip())
         k = check_key(e["check"])
         prev = d.get(k)
         if prev and prev["status"] == "FAIL" and e["by"] != prev["by"] and e["by"] != "chief-of-staff":
@@ -355,7 +386,8 @@ def outcome(c):
     ev = list(effective(c))
     if any(e["status"] == "FAIL" for e in ev):
         return "reprovado"
-    executed = any(e["status"] == "PASS" and e.get("kind") in EXECUTED_KINDS for e in ev)
+    # so o teste do produto executado conta: abrir PR (observed) ou lint no CI nao provam o produto
+    executed = any(e["status"] == "PASS" and e.get("kind") in EXECUTED_KINDS and is_product_tests(e["check"]) for e in ev)
     pending = any(e["status"] == "NOT_RUN" for e in ev)
     return "aceito" if executed and not pending else "aceito-com-ressalvas"
 
@@ -400,6 +432,7 @@ def validate_report(card_id, report):
         if not cond:
             raise FactoryError(f"relatorio invalido: {msg}")
     need(isinstance(report, dict), "deve ser um objeto JSON")
+    need(not STRONG_SECRET_RE.search(json.dumps(report, ensure_ascii=False)), "segredo detectado no relatorio")
     role = report.get("role")
     need(isinstance(role, str) and role in ROLES, f"role invalido: {role!r}")
     need(role != "chief-of-staff", "o chief-of-staff nao e fonte de relatorio (ele e o redutor)")
@@ -599,6 +632,10 @@ def ingest(card_id, report, actor=None, diff=None):
         violations = scope_violations(c, files, owner="docs")
     if violations:
         rows.append(make_evidence(f"escopo-do-{role}", "FAIL", "; ".join(violations), "", "read", role))
+    elif files and any(e["status"] == "FAIL" and check_key(e["check"]) == f"escopo-do-{role}" for e in effective(c)):
+        # a checagem e da Factory, nao do agente: o escopo conferido agora substitui o FAIL anterior
+        rows.append(dict(make_evidence(f"escopo-do-{role}", "PASS", "escopo corrigido",
+                                       f"ingest: {len(files)} arquivo(s) nas fatias"), by=role))
     # fase 2: tudo valido -> grava
     c["evidence"].extend(rows)
     save(c)
@@ -615,13 +652,22 @@ def ingest(card_id, report, actor=None, diff=None):
 def cmd_open(a):
     if a.actor != "chief-of-staff":
         raise FactoryError("somente o chief-of-staff abre card")
-    card = {"id": next_id(), "title": a.title, "request": a.request,
-            "criteria": a.criterion or [], "column": "backlog", "slices": [],
+    # segredo nunca chega ao disco: o campo inteiro e trocado antes de gravar card e trilha; a triagem bloqueia
+    dirty = []
+
+    def clean(text):
+        if SECRET_RE.search(text):
+            dirty.append(True)
+            return "[removido: continha segredo]"
+        return text
+    title, request, criteria = clean(a.title), clean(a.request), [clean(x) for x in a.criterion or []]
+    card = {"id": next_id(), "title": title, "request": request, "secret_removed": bool(dirty),
+            "criteria": criteria, "column": "backlog", "slices": [],
             "gates": {g: "pending" for g in GATES}, "evidence": [], "attempts": 0,
             "delivery": [], "outcome": None, "blocked_reason": None, "created": now(),
             "issues": sorted({n for n in (a.issue or []) if n > 0}), "followups": []}
     save(card)
-    trail(card["id"], a.actor, "opened", a.title)
+    trail(card["id"], a.actor, "opened", title)
     print(card["id"])
 
 
@@ -630,7 +676,7 @@ def cmd_triage(a):
     if c["column"] != "backlog":
         raise FactoryError("triagem so vale para card em backlog")
     text = f'{c["title"]} {c["request"]} ' + " ".join(c["criteria"])
-    if SECRET_RE.search(text):
+    if c.get("secret_removed") or SECRET_RE.search(text):
         print(block(c, a.actor, "segredo detectado no pedido"))
     elif FORCE_PUSH_RE.search(text):
         print(block(c, a.actor, "pedido de force-push"))
@@ -701,6 +747,8 @@ def cmd_replan(a):
     c["column"] = "ready"
     c["gates"]["implementation"] = "pending"
     c.setdefault("replans", []).append({"from": src, "reason": a.reason.strip(), "slices": c["slices"], "ts": now()})
+    c["slices"] = []  # o plano antigo faltava fatia: build exige um plan novo (o antigo fica em replans)
+    new_round(c)
     save(c)
     trail(a.id, a.actor, "replan", f"{src}->ready: {a.reason.strip()}")
     print("ready: suspenda e aprove de novo o gate implementation, depois rode plan com as fatias completas")
@@ -783,6 +831,7 @@ def cmd_rework(a):
         print(block(c, a.actor, f"limite de {MAX_ATTEMPTS} retentativas excedido: {a.reason}"))
         return
     c["column"] = "build"
+    new_round(c)
     save(c)
     trail(a.id, a.actor, "rework", f"tentativa {c['attempts']}/{MAX_ATTEMPTS}: {a.reason}")
     print(f"build (tentativa {c['attempts']}/{MAX_ATTEMPTS})")
@@ -821,6 +870,7 @@ def cmd_move(a):
     if dst == "review" and not c["evidence"]:
         raise FactoryError("review exige evidencia registrada (use evidence/ingest)")
     if dst == "review":
+        review_gate(c)
         docs_gate(c)
     if dst == "done":
         if c["gates"]["merge"] != "approved" or c["gates"]["release"] != "approved":
@@ -884,6 +934,17 @@ def cmd_link_issue(a):
     print(" ".join(f"#{n}" for n in issues))
 
 
+def review_gate(c):
+    """Review exige QA e Security desta rodada e nenhum FAIL vigente (a falha volta ao builder por rework)."""
+    fresh = c["evidence"][c.get("evidence_since", 0):]
+    missing = [r for r in REVIEW_ROLES if not any(e["by"] == r for e in fresh)]
+    if missing:
+        raise FactoryError(f"review exige relatorio desta rodada de: {', '.join(missing)} (NOT_RUN explicito vale; omissao nao)")
+    fails = [e["check"] for e in effective(c) if e["status"] == "FAIL"]
+    if fails:
+        raise FactoryError(f"ha evidencia FAIL vigente ({', '.join(fails)}): use rework")
+
+
 def docs_gate(c):
     """docs_after_qa: o agente de docs (OpenWiki) atua DEPOIS do QA e antes da revisao."""
     if not config()["docs_after_qa"]:
@@ -901,8 +962,12 @@ def docs_gate(c):
 
 
 def compute_wave():
-    chosen, used = [], []
-    for c in all_cards():
+    cards = all_cards()
+    # cards ja em andamento ocupam seus caminhos ate o merge: a onda nova nao pode pisar neles
+    chosen = []
+    used = [p for c in cards if c["column"] in ("build", "qa", "review")
+            for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+    for c in cards:
         if c["column"] != "ready" or c["gates"]["implementation"] != "approved":
             continue
         paths = [p for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
@@ -1069,6 +1134,10 @@ def build_parser():
 def main(argv=None):
     a = build_parser().parse_args(argv)
     try:
+        if a.cmd != "open":  # open troca o texto e deixa a triagem bloquear; o resto recusa antes de gravar
+            for name, v in vars(a).items():
+                if any(isinstance(x, str) and STRONG_SECRET_RE.search(x) for x in (v if isinstance(v, list) else [v])):
+                    raise FactoryError(f"segredo detectado em '{name}': nada foi gravado")
         with locked():
             a.fn(a)
     except FactoryError as e:

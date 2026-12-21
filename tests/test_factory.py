@@ -25,6 +25,11 @@ class Base(unittest.TestCase):
         self.run_cli(*args)
         return sorted(p.stem for p in F.CARDS.glob("*.json"))[-1]
 
+    def verified(self, cid):
+        """QA e Security desta rodada: exigidos para ir a review."""
+        for role in ("qa", "security"):
+            self.run_cli("--actor", role, "evidence", cid, "--check", f"leitura-{role}", "--status", "NOT_RUN")
+
     def ready_approved(self, slices=("backend:src/api/",)):
         cid = self.open_card()
         self.run_cli("triage", cid)
@@ -101,7 +106,7 @@ class TestEvidenceAndFlow(Base):
         cid = self.ready_approved()
         for col in ("build", "qa"):
             self.run_cli("move", cid, col)
-        self.run_cli("evidence", cid, "--check", "x", "--status", "NOT_RUN")
+        self.verified(cid)
         self.run_cli("move", cid, "review")
         self.run_cli("gate", cid, "merge", "suspend")
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
@@ -114,6 +119,8 @@ class TestEvidenceAndFlow(Base):
             self.run_cli("move", cid, col)
         self.assertEqual(self.run_cli("move", cid, "review"), 1)  # sem evidencia
         self.run_cli("evidence", cid, "--check", "product-tests", "--status", "NOT_RUN")
+        self.assertEqual(self.run_cli("move", cid, "review"), 1)  # evidencia, mas sem QA/Security
+        self.verified(cid)
         self.run_cli("move", cid, "review")
         self.assertEqual(self.run_cli("move", cid, "done"), 1)  # gates faltando
         for g in ("merge", "release"):

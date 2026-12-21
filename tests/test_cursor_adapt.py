@@ -48,7 +48,7 @@ class TestCursorAdapt(unittest.TestCase):
 
     def test_session_reports_the_board(self):
         out = self.adapt("sessionStart", {})
-        self.assertIn("[Find Factory]", out["additional_context"])
+        self.assertIn("[Software Factory]", out["additional_context"])
         self.assertIn("Estado do quadro", out["additional_context"])
 
     def test_read_tool_is_not_a_write(self):
