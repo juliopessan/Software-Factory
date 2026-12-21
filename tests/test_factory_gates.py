@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "factory"))
@@ -101,7 +102,8 @@ class TestRounds(Cycle):
         self.run_cli("move", cid, "build")
         F.ingest(cid, {"card": cid, "role": "builder", "files_changed": ["README.md"]})
         self.assertEqual(F.outcome(F.load(cid)), "reprovado")
-        F.ingest(cid, {"card": cid, "role": "builder", "files_changed": ["src/api/orders.py"]})
+        with mock.patch.object(F, "card_changes", return_value=["src/api/orders.py"]):  # nunca o git deste clone
+            F.ingest(cid, {"card": cid, "role": "builder", "files_changed": ["src/api/orders.py"]})
         self.assertNotEqual(F.outcome(F.load(cid)), "reprovado")
         with self.assertRaises(F.FactoryError):                        # o builder continua sem declarar PASS
             F.ingest(cid, {"card": cid, "role": "builder", "files_changed": ["src/api/a.py"],

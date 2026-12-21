@@ -20,13 +20,23 @@ case "$cmd" in
     if git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
       echo "a branch $branch ja existe neste clone (nada foi criado)" >&2; exit 3
     fi
-    if git -C "$main" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-      echo "a branch $branch ja existe no origin (nada foi criado)" >&2; exit 3
+    remote=""
+    if git -C "$main" remote get-url origin >/dev/null 2>&1; then
+      remote=1
+      rc=0
+      git -C "$main" ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null 2>&1 || rc=$?
+      case "$rc" in
+        0) echo "a branch $branch ja existe no origin (nada foi criado)" >&2; exit 3 ;;
+        2) ;;  # nao existe
+        *) echo "nao foi possivel consultar o origin (git ls-remote saiu $rc); nada foi criado" >&2; exit 3 ;;
+      esac
     fi
     if [ -z "$base" ]; then
       base="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import factory; print(factory.config()["base_branch"])' "$main/factory")"
-      if [[ "$base" == origin/* ]]; then
-        git -C "$main" fetch --quiet origin "${base#origin/}" 2>/dev/null || echo "aviso: fetch falhou; $base pode estar atrasada" >&2
+      if [[ -n "$remote" && "$base" == origin/* ]]; then
+        # refspec explicito: em clone single-branch o fetch simples nao atualiza a referencia
+        git -C "$main" fetch --quiet origin "+refs/heads/${base#origin/}:refs/remotes/$base" 2>/dev/null \
+          || { echo "nao foi possivel atualizar $base; nada foi criado" >&2; exit 3; }
       fi
       if ! git -C "$main" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
         echo "aviso: $base nao existe; usando main" >&2; base="main"

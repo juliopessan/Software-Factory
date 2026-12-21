@@ -25,12 +25,17 @@ def factory_home():
     return Path(os.environ["FACTORY_HOME"]) if os.environ.get("FACTORY_HOME") else FACTORY_DIR
 
 
-def read_input():
+def read_input(required=False):
+    """required: guard que autoriza algo recusa entrada ilegivel em vez de tratar como vazia."""
     try:
         data = json.load(sys.stdin)
-        return data if isinstance(data, dict) else {}
+        if isinstance(data, dict):
+            return data
     except Exception:
-        return {}
+        pass
+    if required:
+        deny("entrada do hook ilegivel (esperado um objeto JSON): falha fechada")
+    return {}
 
 
 def deny(msg):

@@ -80,6 +80,11 @@ SECRET_RE = re.compile(
 )
 FORCE_PUSH_RE = re.compile(r"(force[- ]?push|push\s+(-f|--force)|--force-with-lease|reescrever hist)", re.I)
 CARD_ID_RE = re.compile(r"FF-\d{3,}")
+# valor com cara de senha (letras e digitos, 6+): mascarado, nao recusado, para nao barrar relatorio
+# que so cita o nome do campo ("token: ausente", "api_key: str")
+ASSIGN_SECRET_RE = re.compile(
+    r"(?i)((?:password|passwd|senha|secret|token|api[_-]?key)\s*[:=]\s*['\"]?)"
+    r"(?![$<{*%\[])(?=[^\s'\",;]*[a-z])(?=[^\s'\",;]*\d)[^\s'\",;]{6,}")
 
 
 class FactoryError(Exception):
@@ -130,6 +135,28 @@ def locked():
 def slug(text):
     """NFKC + casefold + tudo que nao e letra/numero vira '-': derruba variacoes de caixa/unicode/invisiveis."""
     return re.sub(r"[\W_]+", "-", unicodedata.normalize("NFKC", str(text)).casefold()).strip("-")
+
+
+def mask_secrets(value):
+    """Troca o valor de atribuicoes com cara de senha por [removido], em qualquer profundidade."""
+    if isinstance(value, str):
+        return ASSIGN_SECRET_RE.sub(r"\1[removido]", value)
+    if isinstance(value, list):
+        return [mask_secrets(v) for v in value]
+    if isinstance(value, dict):
+        return {k: mask_secrets(v) for k, v in value.items()}
+    return value
+
+
+def has_strong_secret(value):
+    """Procura nas strings originais: no JSON escapado a quebra de linha vira '\\n' e esconde a chave."""
+    if isinstance(value, str):
+        return bool(STRONG_SECRET_RE.search(value))
+    if isinstance(value, list):
+        return any(has_strong_secret(v) for v in value)
+    if isinstance(value, dict):
+        return any(has_strong_secret(k) or has_strong_secret(v) for k, v in value.items())
+    return False
 
 
 def is_human(by):
@@ -364,16 +391,28 @@ def new_round(card):
         card["gates"][g] = "pending"
 
 
+def round_start(card):
+    """Inicio do que vale para o codigo atual: ultimo rework/replan ou ultima entrada em qa."""
+    return max(card.get("evidence_since", 0), card.get("qa_since", 0))
+
+
 def effective(card):
     """Ultima evidencia de cada checagem. Um FAIL so e substituido por quem o registrou
     (ou pelo chief-of-staff): outro papel nao apaga a falha de um colega.
     PASS de rodada anterior (antes do ultimo rework/replan) vale NOT_RUN ate ser refeito; FAIL continua vigente.
-    Excecao: PASS do integrations (issue/PR abertos) nao depende do codigo."""
+    Excecao: PASS do integrations (issue/PR abertos) nao depende do codigo, salvo teste do produto.
+    Verificacao (REVIEW_ROLES, client-agent, pr-review, teste do produto) anterior a entrada em qa tambem vale NOT_RUN."""
     d = {}
-    since = card.get("evidence_since", 0)
+    since, qa_since = card.get("evidence_since", 0), card.get("qa_since", 0)
     for i, e in enumerate(card["evidence"]):
-        if i < since and e["status"] == "PASS" and e["by"] != "integrations":
-            e = dict(e, status="NOT_RUN", note=(e["note"] + " [rodada anterior: refazer]").strip())
+        product = is_product_tests(e["check"])
+        stale = None
+        if i < since and (e["by"] != "integrations" or product):
+            stale = "rodada anterior"
+        elif i < qa_since and (product or e["by"] in REVIEW_ROLES + ("client-agent", "pr-review")):
+            stale = "feito antes da coluna qa"
+        if stale and e["status"] == "PASS":
+            e = dict(e, status="NOT_RUN", note=(e["note"] + f" [{stale}: refazer]").strip())
         k = check_key(e["check"])
         prev = d.get(k)
         if prev and prev["status"] == "FAIL" and e["by"] != prev["by"] and e["by"] != "chief-of-staff":
@@ -432,7 +471,7 @@ def validate_report(card_id, report):
         if not cond:
             raise FactoryError(f"relatorio invalido: {msg}")
     need(isinstance(report, dict), "deve ser um objeto JSON")
-    need(not STRONG_SECRET_RE.search(json.dumps(report, ensure_ascii=False)), "segredo detectado no relatorio")
+    need(not has_strong_secret(report), "segredo detectado no relatorio")
     role = report.get("role")
     need(isinstance(role, str) and role in ROLES, f"role invalido: {role!r}")
     need(role != "chief-of-staff", "o chief-of-staff nao e fonte de relatorio (ele e o redutor)")
@@ -605,6 +644,39 @@ def check_review_against_diff(report, diff, names=None):
             raise FactoryError(f"relatorio invalido: achado aponta para linha fora dos hunks do diff: {where}")
 
 
+def card_changes(card_id):
+    """Arquivos que a branch do card muda em relacao a base: commits, alteracoes locais e arquivos novos.
+    None quando o git nao consegue responder (a falha de escopo entao continua)."""
+    base = config()["base_branch"]
+    if not CARD_ID_RE.fullmatch(card_id) or not isinstance(base, str) or not _REF_RE.fullmatch(base) or ".." in base:
+        return None
+    branch = f"refs/heads/factory/{card_id}"
+
+    def out(*args):
+        r = _git(*args, timeout=60)
+        if r.returncode:
+            raise FactoryError("git falhou")
+        return r.stdout.decode("utf-8", "surrogateescape")
+
+    try:
+        tree, path = None, None
+        for line in out("worktree", "list", "--porcelain").splitlines():
+            if line.startswith("worktree "):
+                path = line[len("worktree "):]
+            elif line == f"branch {branch}":
+                tree = path
+        at = ("-C", tree) if tree else ()
+        head = "HEAD" if tree else branch
+        fork = out(*at, "merge-base", base, head).strip()
+        diff = (*at, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", fork)
+        names = out(*diff) if tree else out(*diff, branch)
+        if tree:
+            names += out(*at, "ls-files", "--others", "--exclude-standard", "-z")
+    except FactoryError:
+        return None
+    return sorted({n for n in names.split("\0") if n})
+
+
 def ingest(card_id, report, actor=None, diff=None):
     """Registra um relatorio estruturado (docs/specs/agent-report.schema.json). ATOMICO:
     valida tudo antes de gravar qualquer coisa. Com `diff` (texto unificado), pr-review tambem
@@ -616,6 +688,7 @@ def ingest(card_id, report, actor=None, diff=None):
             diff, names = review_diff_for(card_id)  # o diff do chamador (texto livre) e ignorado
         if diff is not None:
             check_review_against_diff(report, diff, names)
+    report = dict(mask_secrets(report), files_changed=report.get("files_changed"))
     c = load(card_id)
     require_mutable(c)
     role = report["role"]
@@ -630,12 +703,20 @@ def ingest(card_id, report, actor=None, diff=None):
         violations = scope_violations(c, files, not_owner="docs")
     elif role == "docs" and files:
         violations = scope_violations(c, files, owner="docs")
+    scope = f"escopo-do-{role}"
+    prior = next((e["status"] for e in effective(c) if check_key(e["check"]) == scope), None)
     if violations:
-        rows.append(make_evidence(f"escopo-do-{role}", "FAIL", "; ".join(violations), "", "read", role))
-    elif files and any(e["status"] == "FAIL" and check_key(e["check"]) == f"escopo-do-{role}" for e in effective(c)):
-        # a checagem e da Factory, nao do agente: o escopo conferido agora substitui o FAIL anterior
-        rows.append(dict(make_evidence(f"escopo-do-{role}", "PASS", "escopo corrigido",
-                                       f"ingest: {len(files)} arquivo(s) nas fatias"), by=role))
+        rows.append(make_evidence(scope, "FAIL", "; ".join(violations), "", "read", role))
+    elif files and prior not in (None, "PASS"):
+        # a checagem e da Factory, nao do agente: so a branch inteira (nao a lista declarada) limpa a falha
+        changed = card_changes(card_id)
+        if changed:  # diff vazio com arquivos declarados: o git nao esta olhando onde o builder escreveu
+            left = scope_violations(c, changed)
+            if left:
+                rows.append(make_evidence(scope, "FAIL", "; ".join(left), "", "read", role))
+            else:
+                rows.append(dict(make_evidence(scope, "PASS", "escopo conferido na branch do card",
+                                               f"git: {len(changed)} arquivo(s) nas fatias"), by=role))
     # fase 2: tudo valido -> grava
     c["evidence"].extend(rows)
     save(c)
@@ -881,6 +962,8 @@ def cmd_move(a):
         if c["outcome"] == "reprovado":
             raise FactoryError("ha evidencia FAIL vigente: use rework ou bloqueie o card")
     c["column"] = dst
+    if dst == "qa":
+        c["qa_since"] = len(c["evidence"])  # o que foi verificado antes disto nao viu o codigo entregue
     save(c)
     trail(a.id, a.actor, "moved", f"{src}->{dst}")
     print(dst)
@@ -936,7 +1019,7 @@ def cmd_link_issue(a):
 
 def review_gate(c):
     """Review exige QA e Security desta rodada e nenhum FAIL vigente (a falha volta ao builder por rework)."""
-    fresh = c["evidence"][c.get("evidence_since", 0):]
+    fresh = c["evidence"][round_start(c):]
     missing = [r for r in REVIEW_ROLES if not any(e["by"] == r for e in fresh)]
     if missing:
         raise FactoryError(f"review exige relatorio desta rodada de: {', '.join(missing)} (NOT_RUN explicito vale; omissao nao)")
@@ -1061,8 +1144,14 @@ def cmd_report(a):
     L = [f'# Relatorio {c["id"]} - {c["title"]}', "", "## Contexto", c["request"], "",
          "## Criterios", *[f"- {x}" for x in c["criteria"]], "", "## Donos",
          *[f'- {s["owner"]}: {", ".join(s["paths"])}' for s in c["slices"]], "", "## Evidencia"]
-    L += [f'- {e["check"]}: **{e["status"]}** ({e.get("kind", "read")}) {e["note"]} {e["ref"]}'.rstrip()
-          for e in c["evidence"]] or ["- (nenhuma)"]
+    def line(e):
+        return f'- {e["check"]}: **{e["status"]}** ({e.get("kind", "read")}) {e["note"]} {e["ref"]}'.rstrip()
+
+    current = list(effective(c))
+    L += [line(e) for e in current] or ["- (nenhuma)"]
+    old = [e for e in c["evidence"] if e not in current]
+    if old:
+        L += ["", "## Historico substituido (nao vale como evidencia atual)", *[line(e) for e in old]]
     deliveries = [f'- {d["kind"]}: {d["url"]}' for d in c["delivery"]] or ["- (nenhuma)"]
     L += ["", "## Gates", *[f"- {g}: {s}" for g, s in c["gates"].items()], "", "## Entrega",
           *deliveries, "", "## Issues", *([f"- #{n}" for n in c.get("issues", [])] or ["- (nenhuma)"]),
@@ -1138,6 +1227,9 @@ def main(argv=None):
             for name, v in vars(a).items():
                 if any(isinstance(x, str) and STRONG_SECRET_RE.search(x) for x in (v if isinstance(v, list) else [v])):
                     raise FactoryError(f"segredo detectado em '{name}': nada foi gravado")
+            for name in ("text", "reason", "note", "add"):
+                if isinstance(getattr(a, name, None), str):
+                    setattr(a, name, mask_secrets(getattr(a, name)))
         with locked():
             a.fn(a)
     except FactoryError as e:

@@ -66,7 +66,7 @@ def state_roots(top):
 
 
 def main():
-    inp = read_input()
+    inp = read_input(required=True)
     tool = inp.get("tool_name", "")
     ti = inp.get("tool_input") or {}
     raw = ti.get("file_path") or ti.get("notebook_path")
