@@ -17,6 +17,7 @@ import json
 import os
 import posixpath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -507,7 +508,7 @@ def require_ci(card, what="entrega pr"):
             if any(x["status"] == "FAIL" and x.get("column") in ("qa", "review") and check_key(x["check"]) == check_key(name)
                    for x in card["evidence"][round_start(card):]):
                 raise FactoryError(f"{what} bloqueada: {name} teve FAIL em qa ou review nesta rodada; "
-                                   "so um PASS ci posterior libera (ou use rework)")
+                                   "so um PASS ci registrado em review libera (ou use rework)")
             if e.get("status") == "NOT_RUN" and e.get("note", "").strip():
                 continue
         extra = ' (se um sistema nao rodou: --status NOT_RUN --note "qual e por que")' if name == PLATFORM_CHECK else ""
@@ -572,7 +573,9 @@ def require_merged(card, by=None, url=None):
         raise FactoryError("nenhum PR registrado na entrega desta rodada (entrega anterior a rework/replan "
                            "nao vale): registre de novo `delivery --kind pr --url <PR>`")
     repo, m = origin_repo(), PR_URL_RE.fullmatch(url)
-    if not m or f"{m[1]}/{m[2]}".casefold() != repo.casefold():
+    if not m:  # sem repetir a URL: pode trazer credencial
+        raise FactoryError("o PR nao e uma URL https://github.com/<dono>/<repo>/pull/<n>")
+    if f"{m[1]}/{m[2]}".casefold() != repo.casefold():
         raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
     pr = pr_on_github(url)
     merged_by = pr.get("mergedBy")
@@ -610,23 +613,35 @@ def require_merged(card, by=None, url=None):
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
     if merge_before_refusal(card, pr["mergedAt"]):
-        fix = (f"; para corrigir, desbloqueie sem --pr: {unblock_hint(card, with_pr=False)}"
-               if card["column"] == "blocked" else "")
+        fix = ""
+        if card["column"] == "blocked":
+            # no teto nao ha desbloqueio sem --pr: a dica ja diz card novo ou --pr com merge posterior
+            fix = (f"; {unblock_hint(card)}" if unblocks_of(card, to="build") >= MAX_UNBLOCKS else
+                   f"; para corrigir, desbloqueie sem --pr: {unblock_hint(card, with_pr=False)}")
         raise FactoryError(f"o merge do PR {url} e anterior a recusa e nao a desfaz: faca a correcao, "
                            f"abra PR novo e mescle, ou abra card novo{fix}")
     return {"url": url, "by": login, "merged_at": pr["mergedAt"], "base": pr["baseRefName"], "commit": sha}
 
 
-def require_clean_worktree(card_id):
-    """Gate merge e done: nada pendente no worktree do card."""
+def shell_path(path, windows=os.name == "nt"):
+    """Caminho como argumento de comando sugerido. Aspas duplas no Windows: valem em cmd, PowerShell e Git Bash."""
+    return f'"{path}"' if windows else shlex.quote(path)
+
+
+def require_clean_worktree(card_id, blocked=False):
+    """Gate merge, done e unblock --pr (blocked=True): nada pendente no worktree do card."""
     pending = worktree_changes(card_id)
     if not pending:
         return
     more = f" e mais {len(pending) - 5}" if len(pending) > 5 else ""
-    raise FactoryError(
-        f"worktree do card com mudanca pendente: {', '.join(pending[:5])}{more}. Efeito do OpenWiki: "
-        f"`python3 factory/factory.py wiki-clean {card_id}`; o resto: "
-        f"`git -C {card_worktree(card_id)} stash push -u`, ou `rework` se for codigo do card")
+    names = ", ".join(SECRET_REMOVED if has_strong_secret(n) else mask_secrets(n) for n in pending[:5])
+    stash = f"`git -C {shell_path(card_worktree(card_id))} stash push -u`"
+    if blocked:  # wiki-clean e rework nao valem em 'blocked'
+        fix = f"Guarde com {stash} e repita o unblock"
+    else:
+        fix = (f"Efeito do OpenWiki: `python3 factory/factory.py wiki-clean {card_id}`; o resto: "
+               f"{stash}, ou `rework` se for codigo do card")
+    raise FactoryError(f"worktree do card com mudanca pendente: {names}{more}. {fix}")
 
 
 def outcome(c):
@@ -1249,12 +1264,22 @@ def cmd_unblock(a):
         if origin in ("gate-merge", "gate-release") and not c.get("refused_at"):
             raise FactoryError("card sem a data da recusa: --pr nao vale; a saida e a decisao da pessoa, "
                                f"sem --pr: {unblock_hint(c)}")
+        require_clean_worktree(c["id"], blocked=True)  # antes de consultar o GitHub
         proof = require_merged(c, a.by, a.pr)
         by, dst = proof["by"], "qa"
     elif needs_person(c) and not (a.by and is_human(a.by)):
         raise FactoryError(f"origem '{origin}' exige decisao de pessoa (--by), agente nao conta: {unblock_hint(c)}")
     if dst == "build" and unblocks_of(c, to="build") >= MAX_UNBLOCKS:
-        raise FactoryError(f"teto de {MAX_UNBLOCKS} desbloqueios para build atingido: abra um card novo")
+        raise FactoryError(unblock_hint(c))
+    if dst in ("build", "qa"):
+        mine = [p for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+        for other, column, path in busy_paths(skip=c["id"]):
+            if any(overlaps(p, path) for p in mine):
+                raise FactoryError(f"caminho {path} ocupado por {other} (em {column}): espere esse card sair de "
+                                   "build/qa/review e repita o unblock")
+    # recusa antiga sem data: a decisao da pessoa data a recusa, e o merge passa a ter de ser posterior
+    if origin in ("gate-merge", "gate-release") and not c.get("refused_at"):
+        c["refused_at"] = now()
     if dst == "backlog":
         previous = rewrite_request(c, a)
     elif dst == "ready":
@@ -1605,12 +1630,18 @@ def docs_gate(c):
             raise FactoryError("o QA/Security/Client-Agent rodou depois do agente de docs: rode o docs de novo antes de ir para review")
 
 
+def busy_paths(skip=None):
+    """(card, coluna, caminho) ocupado por card em andamento, ate o merge; a fatia docs nao conta."""
+    return [(c["id"], c["column"], p) for c in all_cards()
+            if c["id"] != skip and c["column"] in ("build", "qa", "review")
+            for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+
+
 def compute_wave():
     cards = all_cards()
     # cards ja em andamento ocupam seus caminhos ate o merge: a onda nova nao pode pisar neles
     chosen = []
-    used = [p for c in cards if c["column"] in ("build", "qa", "review")
-            for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+    used = [p for _, _, p in busy_paths()]
     for c in cards:
         if c["column"] != "ready" or c["gates"]["implementation"] != "approved":
             continue
