@@ -1024,12 +1024,15 @@ def analyze(cmd, ctx):
         deny("comando nao analisavel (aspas desbalanceadas); reescreva de forma simples")
     if STRONG_SECRET_RE.search("".join(tokens)) or any(STRONG_SECRET_RE.search(t) for t in tokens):
         deny("segredo detectado no comando")
-    # chave partida entre argumentos: a partir do inicio de cada token, sem exigir fronteira antes
-    joined, start = "".join(tokens), 0
-    for t in tokens:
-        if CONCAT_SECRET_RE.match(joined, start):
+    # chave partida entre argumentos: um token e os pedacos seguintes, sem exigir fronteira antes.
+    # Opcao, caminho ou nome com hifen encerra a juncao (senao 'sk-fix -b outra-branch' vira chave)
+    for i, joined in enumerate(tokens):
+        for piece in tokens[i + 1:]:
+            if not re.fullmatch(r"[A-Za-z0-9_]+", piece):
+                break
+            joined += piece
+        if CONCAT_SECRET_RE.match(joined):
             deny("segredo detectado no comando")
-        start += len(t)
     # substituicao de processo <(...) / >(...): o shell executa o conteudo e nenhum dos modos o analisa.
     # Vale para o texto INTEIRO, inclusive entre aspas: tentar distinguir 'literal' de 'executavel' com regex
     # e contornavel (ex.: \' fora de aspas). Texto literal com '<(' deve ser reescrito (ex.: arquivo em /tmp).
