@@ -14,10 +14,11 @@ Como o time usa a Software Factory no VS Code (extensao do Claude Code, login po
 | | macOS | Windows |
 |---|---|---|
 | Python | 3.13 (testado) | 3.13 pela Microsoft Store (traz `python3.exe`) ou crie o alias `python3` no PATH |
-| Git + bash | git do Xcode ou Homebrew | **Git for Windows** (traz o Git Bash); hooks e `wt.sh` rodam nele |
+| Git + bash | git 2.38+ do Xcode ou Homebrew | **Git for Windows** 2.38+ (traz o Git Bash); hooks e `wt.sh` rodam nele |
 | `gh` | `brew install gh` + `gh auth login` | `winget install GitHub.cli` + `gh auth login` |
 | CLI `claude` | necessario para `claude --agent` no terminal; a extensao nao o coloca no PATH | idem |
 | Node 22+ / OpenWiki | opcional | opcional |
+O `doctor.py` acusa erro com git menor que 2.38.
 Os hooks e o `.mcp.json` chamam `python3`: se `python3` nao estiver no PATH, hooks e MCP nao iniciam.
 
 ## Passo a passo (cada pessoa)

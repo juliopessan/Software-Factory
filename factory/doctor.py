@@ -40,6 +40,19 @@ def lock_backend():
     return ("fcntl" if F.fcntl is not None else "msvcrt" if F.msvcrt is not None else None), ""
 
 
+def git_check():
+    path = shutil.which("git")
+    line = (_run(["git", "--version"])[1] or [""])[0]
+    sys.path.insert(0, str(ROOT / "factory"))
+    try:
+        import factory as F
+    except Exception:  # o check de lock ja acusa; aqui sobra a presenca
+        return check("git", path, line, fix="instale o git")
+    version = F.parse_git_version(line)
+    return check("git", path and version is not None and version >= F.MIN_GIT, line,
+                 fix="instale o git {}.{} ou mais novo".format(*F.MIN_GIT))
+
+
 def lock_roundtrip():
     """Pega e solta o lock num FACTORY_HOME temporario (nunca no estado real)."""
     code = ("import os,sys;sys.path.insert(0,%r);import factory as F\n"
@@ -64,7 +77,7 @@ def collect():
     checks.append(check("comando python3 no PATH", p3, p3 or "ausente",
                         fix="Windows: instale o Python pela Microsoft Store (traz python3.exe) ou crie um alias/copia python3.exe; "
                             "sem isso hooks e MCP nao iniciam" if is_win else "instale python3"))
-    checks.append(check("git", shutil.which("git"), (_run(["git", "--version"])[1] or [""])[0], fix="instale o git"))
+    checks.append(git_check())
     bash = shutil.which("bash")
     checks.append(check("bash (hooks, wt.sh)", bash, bash or "ausente",
                         fix="Windows: instale o Git for Windows (traz o Git Bash) e deixe `bash` no PATH" if is_win else "instale bash"))

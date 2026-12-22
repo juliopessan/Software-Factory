@@ -38,6 +38,14 @@ class Review(Base):
         self.run_cli("gate", cid, "merge", "suspend")
         return cid
 
+    def waiting_merge_with_stored(self, url):
+        """Card antigo: `delivery` ja recusa essa URL, mas o gate tambem precisa recusar a que ja esta gravada."""
+        cid = self.waiting_merge()
+        card = F.load(cid)
+        card["delivery"][-1]["url"] = url
+        F.save(card)
+        return cid
+
     def approve(self, cid, by="joana"):
         return self.run_cli("gate", cid, "merge", "approve", "--by", by)
 
@@ -120,7 +128,7 @@ class TestMergeProof(Review):
         self.refused(headRefName="fix/outra-coisa", title="ajuste [FF-001]")
 
     def test_pr_of_another_repo_is_refused_before_the_network(self):
-        cid = self.waiting_merge(url="https://github.com/outro/r/pull/1")
+        cid = self.waiting_merge_with_stored("https://github.com/outro/r/pull/1")
         fake = fake_github.install(self)
         self.assertIn("repositorio do origin", self.err("gate", cid, "merge", "approve", "--by", "joana"))
         fake.assert_not_called()
@@ -260,7 +268,7 @@ class TestPrOnGithub(Review):
             self.fake_run.assert_not_called()
 
     def test_malicious_delivery_is_refused_at_the_gate(self):
-        cid = self.waiting_merge(url=PR + ";x")
+        cid = self.waiting_merge_with_stored(PR + ";x")
         with mock.patch.object(F, "pr_on_github", REAL_PR_ON_GITHUB), \
                 mock.patch.object(F.subprocess, "run") as fake:
             self.assertEqual(self.approve(cid), 1)

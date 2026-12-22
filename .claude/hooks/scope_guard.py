@@ -91,8 +91,13 @@ def main():
         if cwd_top is not None and re.match(r"(?i)^factory/ff-", branch_of(cwd_top)):
             real_top = Path(os.path.realpath(cwd_top))
             if real_top != path and real_top not in path.parents:
-                deny(f"escrita fora do worktree do card ({real_top}): destino {path} recusado; "
-                     "um builder so escreve dentro do proprio worktree e das fatias do card")
+                try:  # os caminhos so saem sem segredo nem controle; a recusa nao depende disso
+                    import factory as F
+                    what = (f"escrita fora do worktree do card ({F.pending_name(str(real_top))}): destino "
+                            f"{F.pending_name(str(path))} recusado")
+                except BaseException:
+                    what = "escrita fora do worktree do card: destino recusado"
+                deny(f"{what}; um builder so escreve dentro do proprio worktree e das fatias do card")
     if top is None:
         return
     branch = branch_of(top)
