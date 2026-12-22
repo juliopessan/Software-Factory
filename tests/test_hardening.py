@@ -24,6 +24,7 @@ import fake_github  # noqa: E402
 class Core(unittest.TestCase):
     def setUp(self):
         fake_github.install(self)
+        fake_github.origin(self)
         self.tmp = Path(tempfile.mkdtemp())
         F.ROOT, F.LOCK, F.DISPATCH = self.tmp, self.tmp / ".lock", self.tmp / "dispatch.jsonl"
         F.CARDS, F.SPECS, F.REPORTS, F.TRAIL = (self.tmp / "cards", self.tmp / "specs",

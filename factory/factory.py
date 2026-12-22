@@ -72,11 +72,14 @@ DOCS_CHECK = "openwiki-update"
 # instrucoes que o OpenWiki altera ao iniciar, e o bloco que ele insere nelas
 WIKI_DOCS = ("CLAUDE.md", "AGENTS.md")
 WIKI_WORKFLOW = ".github/workflows/openwiki-update.yml"
-WIKI_BLOCK_RE = re.compile(rb"\n?<!-- OPENWIKI:START -->.*?<!-- OPENWIKI:END -->\n?", re.S)
+WIKI_BLOCK_RE = re.compile(rb"(\r?\n)?<!-- OPENWIKI:START -->.*?<!-- OPENWIKI:END -->(\r?\n)?", re.S)
 CI_CHECK = "ci-pr"  # todos os checks obrigatorios do PR com success (vale tambem em card so de docs)
 PR_KINDS = ("pr", "draft-pr")
 PR_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100})"
                        r"/pull/([1-9][0-9]{0,9})/?")
+# o userinfo do https (token de runner) e casado fora dos grupos: descartado, nunca sai daqui
+ORIGIN_RE = re.compile(r"(?:https://(?:[^/?#@\\\s]*@)?github\.com/|ssh://git@github\.com/|git@github\.com:)"
+                       r"([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?", re.I)
 
 STRONG_SECRET_RE = re.compile(
     r"(AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}"
@@ -97,7 +100,8 @@ ASSIGN_SECRET_RE = re.compile(
     r"(?i)((?:password|passwd|senha|secret|token|api[_-]?key)['\"]?\s*[:=]\s*['\"]?)"
     r"(?![$<{*%\[])(?=[^\s'\",;]*[a-z])(?=[^\s'\",;]*\d)[^\s'\",;]{6,}")
 # em URL o nome do parametro basta: o valor e credencial mesmo so com letras ou codificado
-SECRET_NAME_RE = re.compile(r"(?i)password|passwd|senha|secret|token|api[_-]?key")
+SECRET_NAME_RE = re.compile(r"(?i)password|passwd|senha|secret|token|api[_-]?key|signature|^sig$")
+USERINFO_RE = re.compile(r"(://)[^/?#\s\"'<>:@]*:[^/?#\s\"'<>]+@")  # https://usuario:senha@host
 URL_PARAM_RE = re.compile(r"([?&#]([^=&#?\s]+)=)([^&#\s\"'<>]+)")
 URL_NAME_RE = re.compile(r"[?&#]([^=&#?\s]+)=(?=[^&#\s\"'<>])")  # sem consumir o valor: acha os aninhados
 
@@ -166,13 +170,15 @@ def _mask_param(m):
 
 def credential_in_ref(ref):
     """Referencia com credencial, mesmo codificada com %: recusada (mascarar quebraria a referencia)."""
-    return any(ASSIGN_SECRET_RE.search(t) or any(secret_name(n) for n in URL_NAME_RE.findall(t))
+    return any(ASSIGN_SECRET_RE.search(t) or USERINFO_RE.search(t)
+               or any(secret_name(n) for n in URL_NAME_RE.findall(t))
                for t in (ref, unquote(ref), unquote(unquote(ref))))
 
 
 def mask_secrets(value):
     """Troca o valor com cara de senha (atribuicao ou parametro de URL) por [removido], em qualquer profundidade."""
     if isinstance(value, str):
+        value = USERINFO_RE.sub(r"\1[removido]@", value)  # antes: a atribuicao levaria o host junto
         return URL_PARAM_RE.sub(_mask_param, ASSIGN_SECRET_RE.sub(r"\1[removido]", value))
     if isinstance(value, list):
         return [mask_secrets(v) for v in value]
@@ -423,6 +429,7 @@ def new_round(card):
     for g in ("merge", "release"):
         card["gates"][g] = "pending"
     card.pop("merge_proof", None)
+    card["delivery_since"] = len(card["delivery"])  # PR entregue antes nao prova o codigo novo
 
 
 def round_start(card):
@@ -465,17 +472,33 @@ def effective(card):
 
 
 def ci_passed(card):
-    """PASS de CI desta rodada: o check ci-pr ou o teste do produto. Lint isolado ou client-agent nao contam."""
+    """PASS do ci-pr registrado em review, ou seja, o CI do push final. product-tests nao basta:
+    passa mesmo com factory-tests vermelho."""
     fresh = card["evidence"][round_start(card):]
-    return any(e["status"] == "PASS" and e.get("kind") == "ci" and e in fresh
-               and (check_key(e["check"]) == check_key(CI_CHECK) or is_product_tests(e["check"]))
+    return any(e["status"] == "PASS" and e.get("kind") == "ci" and e.get("column") == "review" and e in fresh
+               and check_key(e["check"]) == check_key(CI_CHECK)
                for e in effective(card))
 
 
 # ------------------------------------------------------------- prova de merge
+def round_delivery(card):
+    """Entregas desde o ultimo rework/replan; as anteriores ficam no card como historico, mas nao valem."""
+    return card["delivery"][card.get("delivery_since", 0):]
+
+
 def delivered_pr(card):
-    """URL do ultimo PR entregue; None se so houve issue/comentario/branch."""
-    return next((d["url"] for d in reversed(card["delivery"]) if d["kind"] in PR_KINDS), None)
+    """URL do ultimo PR entregue nesta rodada; None se so houve issue/comentario/branch."""
+    return next((d["url"] for d in reversed(round_delivery(card)) if d["kind"] in PR_KINDS), None)
+
+
+def origin_repo():
+    """'dono/repo' do remote origin. Sem ele nao ha como saber de qual repositorio o PR deve ser."""
+    r = _git("remote", "get-url", "origin", timeout=30)
+    m = ORIGIN_RE.fullmatch(r.stdout.decode("utf-8", "replace").strip()) if r.returncode == 0 else None
+    if not m:  # sem citar a URL lida: pode trazer credencial
+        raise FactoryError("remote origin ausente ou fora do GitHub: rode "
+                           "`git remote set-url origin https://github.com/<dono>/<repo>.git` (ou `git remote add`)")
+    return f"{m[1]}/{m[2]}"
 
 
 def pr_on_github(url):
@@ -488,7 +511,7 @@ def pr_on_github(url):
     if not gh:
         raise FactoryError("gh ausente: sem consultar o GitHub nao ha como provar o merge")
     try:
-        r = subprocess.run([gh, "pr", "view", url, "--json", "state,mergedAt,mergedBy,headRefName,title"],
+        r = subprocess.run([gh, "pr", "view", url, "--json", "state,mergedAt,mergedBy,headRefName,baseRefName"],
                            capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
     except (subprocess.TimeoutExpired, OSError) as e:
         raise FactoryError(f"gh nao respondeu ({type(e).__name__}): tente de novo")
@@ -508,7 +531,11 @@ def require_merged(card, by=None):
     """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado)."""
     url = delivered_pr(card)
     if not url:
-        raise FactoryError("nenhum PR registrado na entrega: registre `delivery --kind pr --url <PR>`")
+        raise FactoryError("nenhum PR registrado na entrega desta rodada (entrega anterior a rework/replan "
+                           "nao vale): registre de novo `delivery --kind pr --url <PR>`")
+    repo, m = origin_repo(), PR_URL_RE.fullmatch(url)
+    if not m or f"{m[1]}/{m[2]}".casefold() != repo.casefold():
+        raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
     pr = pr_on_github(url)
     merged_by = pr.get("mergedBy") or {}
     login = merged_by.get("login")
@@ -516,12 +543,12 @@ def require_merged(card, by=None):
         raise FactoryError(f"o PR {url} nao esta mesclado no GitHub (estado: {pr.get('state')})")
     if merged_by.get("is_bot") is not False or not is_human(login):
         raise FactoryError(f"o PR foi mesclado por '{login}', que nao conta como pessoa (bot, agente ou fora de FACTORY_HUMANS)")
-    # o PR mesclado de outro card nao aprova este
-    if not re.search(rf"\b{card['id']}\b", f"{pr.get('headRefName')} {pr.get('title')}"):
-        raise FactoryError(f"o PR {url} nao e deste card: {card['id']} nao aparece na branch nem no titulo")
+    # o PR mesclado de outro card nao aprova este; o titulo qualquer um escreve
+    if pr.get("headRefName") != f"factory/{card['id']}":
+        raise FactoryError(f"o PR {url} nao e deste card: a branch precisa ser factory/{card['id']}")
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
-    return {"url": url, "by": login, "merged_at": pr.get("mergedAt")}
+    return {"url": url, "by": login, "merged_at": pr.get("mergedAt"), "base": pr.get("baseRefName")}
 
 
 def outcome(c):
@@ -677,7 +704,7 @@ def _git(*args, timeout=120):
     try:
         return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, timeout=timeout)
     except (subprocess.TimeoutExpired, OSError) as e:
-        raise FactoryError(f"review_diff_from_branch: git falhou ({type(e).__name__})")
+        raise FactoryError(f"git falhou ({type(e).__name__})")
 
 
 def branch_sha(name):
@@ -831,6 +858,18 @@ def old_violations(card, scope):
     return old
 
 
+def _drop_block(m):
+    """Tira o bloco deixando uma quebra quando, sem ela, duas linhas da pessoa colariam."""
+    before, after = m.string[:m.start()], m.string[m.end():]
+    glued = before and after and not before.endswith(b"\n") and not after.startswith((b"\n", b"\r\n"))
+    return (m[1] or m[2] or b"") if glued else b""
+
+
+def _lf(data):
+    """Para comparar com o HEAD: com autocrlf o blob tem LF e o disco CRLF."""
+    return data.replace(b"\r\n", b"\n")
+
+
 def wiki_block_action(tree, name):
     """'revert' (so o OpenWiki mexeu), 'block-removed' (havia edicao propria) ou 'kept' (nao tocar)."""
     target = Path(tree, name)
@@ -839,12 +878,12 @@ def wiki_block_action(tree, name):
     r = _git("-C", tree, "cat-file", "blob", f"HEAD:{name}", timeout=60)
     head = r.stdout if r.returncode == 0 else b""
     text = target.read_bytes()
-    if r.returncode == 0 and text == head:
+    if r.returncode == 0 and _lf(text) == _lf(head):
         return "revert"  # sujo so no indice
     if not WIKI_BLOCK_RE.search(text) or WIKI_BLOCK_RE.search(head):
         return "kept"
-    rest = WIKI_BLOCK_RE.sub(b"", text)
-    if rest.rstrip() == head.rstrip():
+    rest = WIKI_BLOCK_RE.sub(_drop_block, text)
+    if _lf(rest).rstrip() == _lf(head).rstrip():
         return "revert"
     target.write_bytes(rest)
     _git("-C", tree, "reset", "-q", "--", name, timeout=60)  # o bloco em stage iria no commit
@@ -1193,7 +1232,7 @@ def cmd_delivery(a):
     if credential_in_ref(a.url):
         raise FactoryError("URL com cara de credencial (ex.: token na URL): use a URL sem o parametro")
     if kind == "pr" and not ci_passed(c):
-        raise FactoryError("entrega pr exige PASS de CI desta rodada (ci-pr ou product-tests): "
+        raise FactoryError("entrega pr exige PASS do ci-pr desta rodada, registrado com o card em review: "
                            f"python3 factory/factory.py evidence {a.id} --check {CI_CHECK} --status PASS "
                            "--kind ci --ref <URL da execucao>")
     c["delivery"].append({"kind": kind, "url": a.url, "ts": now()})
@@ -1223,8 +1262,8 @@ def cmd_move(a):
     if dst == "done":
         if c["gates"]["merge"] != "approved" or c["gates"]["release"] != "approved":
             raise FactoryError("done exige gates merge e release aprovados")
-        if not c["delivery"]:
-            raise FactoryError("done exige entrega registrada")
+        if not round_delivery(c):
+            raise FactoryError("done exige entrega registrada nesta rodada (registre `delivery` de novo)")
         c["outcome"] = outcome(c)
         if c["outcome"] == "reprovado":
             raise FactoryError("ha evidencia FAIL vigente: use rework ou bloqueie o card")

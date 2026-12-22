@@ -4,6 +4,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -67,14 +68,55 @@ class TestMergeProof(Review):
         self.refused(mergedBy={"login": "joana", "is_bot": True})
 
     def test_pr_of_another_card(self):
-        self.refused(headRefName="factory/FF-0010", title="outro [FF-0010]")
+        self.refused(headRefName="factory/FF-0010")
+
+    def test_title_does_not_count(self):
+        self.refused(headRefName="fix/outra-coisa", title="ajuste [FF-001]")
+
+    def test_pr_of_another_repo_is_refused_before_the_network(self):
+        cid = self.waiting_merge(url="https://github.com/outro/r/pull/1")
+        fake = fake_github.install(self)
+        self.assertIn("repositorio do origin", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        fake.assert_not_called()
+
+    def test_origin_case_does_not_matter(self):
+        self.assertEqual(self.approve(self.waiting_merge(url="https://github.com/O/R/pull/1")), 0)
+
+    def redo_review(self, cid):
+        self.run_cli("rework", cid, "--reason", "mudar")
+        self.run_cli("move", cid, "qa")
+        self.verified(cid)
+        self.assertEqual(self.run_cli("move", cid, "review"), 0)
+        self.run_cli("gate", cid, "merge", "suspend")
+
+    def test_delivery_of_previous_round_does_not_approve_new_code(self):
+        cid = self.waiting_merge()
+        self.assertEqual(self.approve(cid), 0)
+        self.redo_review(cid)
+        fake = fake_github.install(self)
+        self.assertIn("registre de novo", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        fake.assert_not_called()
+        c = F.load(cid)
+        self.assertEqual((c["gates"]["merge"], len(c["delivery"])), ("suspended", 1))
+        self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", PR), 1)  # CI roda de novo
+        self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
+        self.assertEqual(self.approve(cid), 0)
+        self.assertEqual(F.load(cid)["merge_proof"]["url"], PR)
+
+    def test_done_ignores_delivery_of_previous_round(self):
+        cid = self.waiting_merge()
+        self.redo_review(cid)
+        c = F.load(cid)
+        c["gates"].update(merge="approved", release="approved")
+        F.save(c)
+        self.assertIn("nesta rodada", self.err("move", cid, "done"))
 
     def test_merged_by_the_person(self):
         cid = self.waiting_merge()
-        fake_github.install(self, headRefName=f"factory/{cid}", title="sem id")
+        fake_github.install(self, headRefName=f"factory/{cid}")
         self.assertEqual(self.approve(cid, "@Joana"), 0)
         self.assertEqual(F.load(cid)["merge_proof"],
-                         {"url": PR, "by": "joana", "merged_at": "2026-12-22T12:00:00Z"})
+                         {"url": PR, "by": "joana", "merged_at": "2026-12-22T12:00:00Z", "base": "main"})
         self.run_cli("rework", cid, "--reason", "mudar")
         self.assertNotIn("merge_proof", F.load(cid))
 
@@ -119,7 +161,7 @@ class TestPrOnGithub(Review):
         body = {"state": "MERGED"}
         self.assertEqual(self.call(PR + "/", return_value=self.done(out=json.dumps(body).encode())), body)
         self.fake_run.assert_called_once_with(
-            ["/usr/bin/gh", "pr", "view", PR, "--json", "state,mergedAt,mergedBy,headRefName,title"],
+            ["/usr/bin/gh", "pr", "view", PR, "--json", "state,mergedAt,mergedBy,headRefName,baseRefName"],
             capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
 
     def test_failures_refuse(self):
@@ -187,13 +229,108 @@ class TestCiBeforeDelivery(Review):
         self.ci(cid)
         self.assertEqual(self.deliver(cid), 0)
 
-    def test_product_tests_on_ci_counts(self):
+    def test_product_tests_alone_does_not_count(self):
         cid = self.in_review()
         self.ci(cid, check="product-tests")
+        self.assertEqual(self.deliver(cid), 1)
+
+    def test_ci_pr_recorded_before_review_does_not_count(self):
+        cid = self.ready_approved()
+        self.run_cli("move", cid, "build")
+        self.run_cli("move", cid, "qa")
+        self.ci(cid)
+        self.verified(cid)
+        self.assertEqual(self.run_cli("move", cid, "review"), 0)
+        self.assertEqual(self.deliver(cid), 1)
+        self.ci(cid)
         self.assertEqual(self.deliver(cid), 0)
 
     def test_draft_pr_does_not_need_ci(self):
         self.assertEqual(self.deliver(self.in_review(), "draft-pr"), 0)
+
+
+class TestOriginRepo(unittest.TestCase):
+    """Le o remote com git de verdade, em pasta temporaria."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        self.git("init", "-q")
+        patcher = mock.patch.object(F, "REPO", self.repo)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.repo), *args], check=True, capture_output=True)
+
+    def test_accepted_forms(self):
+        self.git("remote", "add", "origin", "https://github.com/Dono/repo.x")
+        for url in ("https://github.com/Dono/repo.x", "https://github.com/Dono/repo.x.git",
+                    "git@github.com:Dono/repo.x", "git@github.com:Dono/repo.x.git",
+                    "ssh://git@github.com/Dono/repo.x.git"):
+            self.git("remote", "set-url", "origin", url)
+            self.assertEqual(F.origin_repo(), "Dono/repo.x", url)
+
+    def test_https_userinfo_is_accepted_and_discarded(self):
+        value = "ghs_" + "Falso0" * 6
+        self.git("remote", "add", "origin", "https://github.com/Dono/repo.x")
+        for userinfo in ("x-access-token:" + value, "usuario", value):
+            self.git("remote", "set-url", "origin", "https://" + userinfo + "@github.com/Dono/repo.x.git")
+            self.assertEqual(F.origin_repo(), "Dono/repo.x")
+        card = {"id": "FF-001", "delivery": [{"kind": "pr", "url": "https://github.com/outro/repo/pull/1"}]}
+        with self.assertRaisesRegex(F.FactoryError, "repositorio do origin") as refused:
+            F.require_merged(card)
+        self.assertIn("(Dono/repo.x)", str(refused.exception))
+        self.assertNotIn(value, str(refused.exception))
+        for host in ("gitlab.com", "github.com.evil.example"):
+            self.git("remote", "set-url", "origin", "https://x-access-token:" + value + "@" + host + "/o/r")
+            with self.assertRaises(F.FactoryError) as refused:
+                F.origin_repo()
+            self.assertNotIn(value, str(refused.exception))
+
+    def test_unreadable_origin_refuses(self):
+        with self.assertRaisesRegex(F.FactoryError, "git remote"):
+            F.origin_repo()
+        self.git("remote", "add", "origin", "https://gitlab.com/o/r.git")
+        for url in ("https://gitlab.com/o/r.git", "https://github.com.evil.example/o/r", "/tmp/o/r"):
+            self.git("remote", "set-url", "origin", url)
+            with self.assertRaises(F.FactoryError, msg=url):
+                F.origin_repo()
+
+
+class TestMoreCredentials(unittest.TestCase):
+    URLS = ("https://usuario:abcdef@host.example/x", "https://usuario:abcdef%40z@host.example/x",
+            "https://host.example/x?sig=abcdef", "https://host.example/x?X-Amz-Signature=abcdef",
+            "https://host.example/x?Signature=abcdef")
+
+    def test_refused_and_masked(self):
+        for url in self.URLS:
+            with self.subTest(url=url):
+                self.assertTrue(F.credential_in_ref(url))
+                self.assertIn("[removido]", F.mask_secrets(f"ver {url}"))
+                self.assertNotIn("abcdef", F.mask_secrets(f"ver {url}"))
+
+    def test_only_user_and_password_are_masked(self):
+        self.assertEqual(F.mask_secrets("em https://token:abc123xyz@host.example/x?page=2 ok"),
+                         "em https://[removido]@host.example/x?page=2 ok")
+
+    def test_ordinary_text_is_untouched(self):
+        for text in ("https://host.example/x?page=2", "git@github.com:o/r", "ssh://git@github.com/o/r",
+                     "joana@exemplo.com", "https://host.example:8080/a@b", "?design=1&sigla=sp"):
+            self.assertEqual(F.mask_secrets(text), text)
+            self.assertFalse(F.credential_in_ref(text), text)
+
+
+class TestWikiBlockLines(unittest.TestCase):
+    BLOCK = b"<!-- OPENWIKI:START -->\nx\n<!-- OPENWIKI:END -->"
+
+    def test_lines_are_not_glued(self):
+        for before, after in ((b"A\n%s\nB\n", b"A\nB\n"), (b"A\r\n%s\r\nB", b"A\r\nB"),
+                              (b"A\n%sB", b"A\nB"), (b"A\n\n%s\n\nB", b"A\n\nB"),
+                              (b"A\n%s\n", b"A"), (b"%s\nB", b"B")):
+            text = before.replace(b"%s", self.BLOCK)
+            self.assertEqual(F.WIKI_BLOCK_RE.sub(F._drop_block, text), after, before)
 
 
 if __name__ == "__main__":

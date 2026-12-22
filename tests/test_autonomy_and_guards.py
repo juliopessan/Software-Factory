@@ -84,6 +84,8 @@ class TestFullAutonomyUntilMerge(Cycle):
         self.report(cid, "security", {"check": "segredos", "status": "PASS", "kind": "read", "ref": "c1"})
         self.assertEqual(self.run_cli("move", cid, "review"), 0)
         fake_github.install(self, by="juliopessan")
+        self.assertEqual(self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci",
+                                      "--ref", "https://github.com/o/r/actions/runs/1"), 0)
         # entrega (PR promovido a pronto) registrada em review ANTES do gate merge humano
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/64"), 0)
         self.assertEqual(self.run_cli("gate", cid, "merge", "suspend"), 0)

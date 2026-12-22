@@ -10,7 +10,7 @@ Cada regra nasceu de um atrito observado no ciclo real FF-001..FF-003.
 3. **Reduzir num unico escritor.** Os agentes *reportam* (JSON); so o chief-of-staff *registra* (`ingest`). Um escritor de estado = sem corrida e sem evidencia inventada.
 4. **Verificar com olhos independentes.** Quem constroi nao revisa: QA, Security e PR Review leem em contexto proprio, sem ver o raciocinio do builder.
 5. **Evidencia, nao afirmacao.** "Lido" e "executado" sao tipos diferentes (`kind`). Nada vira PASS sem `ref`.
-6. **Abrir o PR cedo, em rascunho.** Logo apos o build, `integrations` abre issue e PR em rascunho (base = branch padrao; empilhado: base = branch do pai). O CI roda antes da verificacao: QA e Security leem os check-runs do PR (somente leitura, `kind=ci` com a URL do job; `PASS` so com `conclusion=success` da execucao valida, `cancelled` nao conta, o log diz se o teste rodou ou foi pulado). Ordem: build -> PR em rascunho -> CI -> QA/Security -> docs (as paginas entram no mesmo PR) -> review -> gate 2 -> entrega registrada -> gate 3. Colunas, gates e comandos nao mudam.
+6. **Abrir o PR cedo, em rascunho.** Logo apos o build, `integrations` abre issue e PR em rascunho (base = branch padrao; empilhado: base = branch do pai). O CI roda antes da verificacao: QA e Security leem os check-runs do PR (somente leitura, `kind=ci` com a URL do job; `PASS` so com `conclusion=success` da execucao valida, `cancelled` nao conta, o log diz se o teste rodou ou foi pulado). Ordem: build -> PR em rascunho -> CI -> QA/Security -> docs (as paginas entram no mesmo PR) -> review -> entrega registrada -> gate 2 -> gate 3. Colunas, gates e comandos nao mudam.
 
 ## 2. Paralelismo
 

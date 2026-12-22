@@ -39,9 +39,13 @@ _DRIVE = re.compile(r"^[A-Za-z]:/")
 
 
 def pjoin(base, p):
-    """posixpath.join que entende caminho absoluto do Windows (`C:/x`): sem isso `cd C:/x` vira `<cwd>/C:/x`."""
+    """posixpath.join que entende caminho absoluto do Windows (`C:/x`): sem isso `cd C:/x` vira `<cwd>/C:/x`.
+    Com letra de unidade, `..` para na raiz (`D:/`): o normpath puro trataria `D:` como pasta e a apagaria."""
     p = fwd(p)
-    return posixpath.normpath(p if _DRIVE.match(p) else posixpath.join(fwd(base), p))
+    joined = p if _DRIVE.match(p) else posixpath.join(fwd(base), p)
+    if _DRIVE.match(joined):
+        return joined[:2] + posixpath.normpath("/" + joined[2:].lstrip("/"))
+    return posixpath.normpath(joined)
 
 PROTECTED_BRANCHES = {"main", "master"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
@@ -1146,7 +1150,10 @@ def strict_gh(argv, role):
 JOIN_RE = re.compile(STRONG_SECRET_RE.pattern.replace(r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}", ""), STRONG_SECRET_RE.flags)
 SK_START_RE = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]*$")
 SK_HEAD_RE = re.compile(r"(?<![A-Za-z0-9])sk?$")  # o proprio prefixo 'sk-' partido
-SK_CLEAR_RE = re.compile(r"sk-((ant|proj|or|svcacct|admin)-.*|(?=[a-z_]*[A-Z0-9])[A-Za-z0-9_]{8,})?")
+# prefixo de provedor, ou corpo com maiuscula E digito: qualquer pedaco continua a chave
+SK_CLEAR_RE = re.compile(r"sk-((ant|proj|or|svcacct|admin)-.*|(?=[a-z_0-9]*[A-Z])(?=[A-Za-z_]*[0-9])[A-Za-z0-9_]{8,})")
+# `sk-` sozinho ou corpo com digito ou maiuscula: tambem e nome de arquivo ou branch ('sk-feature2')
+SK_BODY_RE = re.compile(r"sk-((?=[a-z_]*[A-Z0-9])[A-Za-z0-9_]{8,})?")
 SK_LOWER_RE = re.compile(r"sk-[a-z_]{8,}")
 SK_KEY_RE = re.compile(r"sk-[A-Za-z0-9_-]{20,}")
 
@@ -1169,6 +1176,8 @@ def split_sk_key(tokens):
         joined = start.group()
         if SK_CLEAR_RE.fullmatch(joined):
             piece_re = r"[A-Za-z0-9_][A-Za-z0-9_-]*"
+        elif SK_BODY_RE.fullmatch(joined):  # pedaco de 8+ ou com digito
+            piece_re = r"(?=.{8}|[A-Za-z_-]*[0-9])[A-Za-z0-9_][A-Za-z0-9_-]*"
         elif SK_LOWER_RE.fullmatch(joined):
             piece_re = r"[A-Za-z0-9_]{8,}"
         else:  # nome comum ('sk-fix'): so pedaco longo com digito

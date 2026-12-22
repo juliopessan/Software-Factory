@@ -46,6 +46,14 @@ class TestSplitKeyFF009(Base):
         self.allowed(f"git diff -- {SK}fix another-long-filename")
         self.allowed(f"git diff -- {SK}fix documentation configuration")
 
+    def test_h_digit_names_and_bare_prefix_are_allowed(self):
+        self.allowed(f"git add {SK}feature2 docs src tests factory")
+        self.allowed(f"grep -r {SK} src tests factory README")
+
+    def test_bare_prefix_with_digit_body_is_refused(self):
+        self.refused(f"printf %s%s {SK} abc123{LOW}{TAIL}")
+        self.refused(f"printf %s%s%s {SK} ab1 {LOW}{TAIL}")
+
     def test_other_starts_still_refused(self):
         for command in (f"printf %s%s {SK} {LOW}{TAIL}",
                         f"printf %s%s {SK}Ab3{LOW} ijk lmnopqrs",
@@ -63,6 +71,28 @@ class TestSplitKeyFF009(Base):
     def test_join_pattern_really_drops_sk(self):
         self.assertNotEqual(G.JOIN_RE.pattern, G.STRONG_SECRET_RE.pattern)
         self.assertIsNone(G.JOIN_RE.search(SK + LOW + TAIL))
+
+
+class TestPjoinDrive(unittest.TestCase):
+    """pjoin e puro (posixpath): os casos com letra de unidade rodam em qualquer sistema."""
+
+    def test_dotdot_stops_at_drive_root(self):
+        base = "D:/a/R/R"
+        self.assertEqual(G.pjoin(base, "../../../.."), "D:/")
+        self.assertEqual(G.pjoin(base, "../../../../../x"), "D:/x")
+        self.assertEqual(G.pjoin(base, "src"), "D:/a/R/R/src")
+        self.assertEqual(G.pjoin("D:\\a\\R\\R", "..\\..\\..\\.."), "D:/")
+
+    def test_absolute_drive_path_replaces_base(self):
+        self.assertEqual(G.pjoin("D:/a/R/R", "C:/x/../y"), "C:/y")
+        self.assertEqual(G.pjoin("/home/r", "C:/x/../y"), "C:/y")
+        self.assertEqual(G.pjoin("/home/r", "C:/../.."), "C:/")
+
+    def test_posix_unchanged(self):
+        self.assertEqual(G.pjoin("/home/a/r", "src"), "/home/a/r/src")
+        self.assertEqual(G.pjoin("/home/a/r", "../../../.."), "/")
+        self.assertEqual(G.pjoin("/home/a/r", "/etc/../var"), "/var")
+        self.assertEqual(G.pjoin("a/b", "../../.."), "..")
 
 
 class TestLinearCost(unittest.TestCase):

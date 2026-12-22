@@ -150,6 +150,48 @@ class TestWikiClean(Case):
         self.assertIn("sem worktree", out)
 
 
+class TestCrlf(Case):
+    """Bytes com CRLF gravados direto: vale em qualquer sistema, como um checkout do Windows com autocrlf."""
+
+    CRLF_BLOCK = BLOCK.replace("\n", "\r\n").encode()
+
+    def setUp(self):
+        super().setUp()
+        self.git("config", "core.autocrlf", "true", cwd=self.repo)
+        self.doc = self.tree / "CLAUDE.md"
+
+    def test_own_edit_stays_crlf(self):
+        self.doc.write_bytes(b"# Loja\r\nregra nova\r\n" + self.CRLF_BLOCK)
+        rc, out = self.clean()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("CLAUDE.md=block-removed", out)
+        self.assertEqual(self.doc.read_bytes(), b"# Loja\r\nregra nova\r\n")
+
+    def test_pure_effect_is_reverted(self):
+        self.doc.write_bytes(b"# Loja\r\n" + self.CRLF_BLOCK)
+        rc, out = self.clean()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("CLAUDE.md=reverted", out)
+        self.assertEqual(self.doc.read_bytes(), b"# Loja\r\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_dirty_only_in_the_index(self):
+        self.doc.write_bytes(b"# Loja\r\n" + self.CRLF_BLOCK)
+        self.git("add", "CLAUDE.md")
+        self.doc.write_bytes(b"# Loja\r\n")
+        self.assertEqual(F.wiki_block_action(self.tree, "CLAUDE.md"), "revert")
+        rc, out = self.clean()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.doc.read_bytes(), b"# Loja\r\n")
+        self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
+
+    def test_block_in_the_middle_does_not_glue_lines(self):
+        self.doc.write_bytes(b"A\r\n<!-- OPENWIKI:START -->\r\nx\r\n<!-- OPENWIKI:END -->\r\nB")
+        rc, out = self.clean()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.doc.read_bytes(), b"A\r\nB")
+
+
 class TestAgentsFromBase(Case):
     base = {**BASE, "AGENTS.md": "# Agentes\n" + BLOCK}
 
