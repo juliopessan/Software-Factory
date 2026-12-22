@@ -94,8 +94,14 @@ class TestMergeProof(Review):
     def test_without_card_branch_shows_the_fetch_command(self):
         cid = self.waiting_merge()
         fake_github.install(self, local=None)
-        self.assertIn(f"git fetch origin pull/1/head:factory/{cid}",
-                      self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        card = F.load(cid)
+        verified = card.pop("verified")  # sem versao verificada: recusa, e a branch ausente nao vira atalho
+        F.save(card)
+        msg = self.err("gate", cid, "merge", "approve", "--by", "joana")
+        self.assertIn("sem a versao verificada", msg)
+        self.assertNotIn("git fetch", msg)
+        F.save({**card, "verified": verified})  # com ela, a branch apagada nao impede
+        self.assertEqual(self.approve(cid), 0)
 
     def test_missing_or_mistyped_fields_refuse_without_traceback(self):
         cid = self.waiting_merge()
@@ -150,8 +156,9 @@ class TestMergeProof(Review):
                     self.assertEqual(self.run_cli("evidence", cid, "--check", check, "--status", "PASS",
                                                   "--kind", "ci", "--ref", RUN), 0)
                 self.assertEqual(self.run_cli("delivery", cid, "--kind", kind, "--url", PR), 0)
-                fake_github.install(self, local="b" * 40)
-                self.assertIn("nao contem o codigo atual", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+                fake_github.install(self, local="b" * 40)  # commit depois da verificacao
+                self.assertIn("codigo posterior a versao verificada",
+                              self.err("gate", cid, "merge", "approve", "--by", "joana"))
                 c = F.load(cid)
                 self.assertEqual(c["gates"]["merge"], "suspended")
                 self.assertNotIn("merge_proof", c)
@@ -346,7 +353,8 @@ class TestOriginRepo(unittest.TestCase):
         for userinfo in ("x-access-token:" + value, "usuario", value):
             self.git("remote", "set-url", "origin", "https://" + userinfo + "@github.com/Dono/repo.x.git")
             self.assertEqual(F.origin_repo(), "Dono/repo.x")
-        card = {"id": "FF-001", "delivery": [{"kind": "pr", "url": "https://github.com/outro/repo/pull/1"}]}
+        card = {"id": "FF-001", "delivery": [{"kind": "pr", "url": "https://github.com/outro/repo/pull/1"}],
+                "verified": "a" * 40}
         with self.assertRaisesRegex(F.FactoryError, "repositorio do origin") as refused:
             F.require_merged(card)
         self.assertIn("(Dono/repo.x)", str(refused.exception))
@@ -389,14 +397,15 @@ class TestCardCodeInPr(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", msg)
         return self.git("rev-parse", "HEAD")
 
-    def proof(self, head, commits, merge=None):
+    def proof(self, head, commits, merge=None, **kwargs):
         body = {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z", "mergedBy": {"login": "joana", "is_bot": False},
                 "headRefName": "fix/FF-009-r2", "headRefOid": head, "baseRefName": "main",
                 "isCrossRepository": False, "commits": [{"oid": c} for c in commits],
                 "mergeCommit": {"oid": merge or self.second}}
-        card = {"id": "FF-009", "delivery": [{"kind": "pr", "url": PR}]}
+        card = {"id": "FF-009", "delivery": [{"kind": "pr", "url": PR}],
+                "verified": F.card_branch_sha("FF-009")}  # como o move review grava
         with mock.patch.object(F, "pr_on_github", return_value=body):
-            return F.require_merged(card)["commit"]
+            return F.require_merged(card, **kwargs)["commit"]
 
     def test_local_branch_is_the_pr_head(self):
         self.git("branch", "factory/FF-009", self.second)
@@ -422,7 +431,7 @@ class TestCardCodeInPr(unittest.TestCase):
     def test_local_branch_wins_over_the_remote_one(self):
         self.git("update-ref", "refs/remotes/origin/factory/FF-009", self.first)
         self.git("branch", "factory/FF-009", self.second)
-        with self.assertRaisesRegex(F.FactoryError, "nao contem o codigo atual"):
+        with self.assertRaisesRegex(F.FactoryError, "difere do codigo verificado"):
             self.proof(self.first, [self.first])
 
     def test_only_remote_branch_is_enough(self):
@@ -432,6 +441,8 @@ class TestCardCodeInPr(unittest.TestCase):
     def test_no_branch_refuses(self):
         self.git("tag", "factory/FF-009", self.first)  # tag homonima nao e a branch
         with self.assertRaisesRegex(F.FactoryError, "git fetch origin pull/1/head:factory/FF-009"):
+            self.proof(self.first, [self.first], exact=True)
+        with self.assertRaisesRegex(F.FactoryError, "sem a versao verificada"):
             self.proof(self.first, [self.first])
 
 

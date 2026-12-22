@@ -1,5 +1,5 @@
 """GitHub simulado para os testes: install troca pr_on_github e as leituras da branch e do worktree do
-card; require_merged roda de verdade."""
+card (so estas: `branch`); require_merged roda de verdade."""
 import re
 from unittest import mock
 
@@ -15,6 +15,21 @@ def origin(testcase, repo="o/r"):
     testcase.addCleanup(patcher.stop)
 
 
+def branch(testcase, local=SHA):
+    """Simula a branch do card em `local` (None: nao existe) e o worktree dela limpo. O clone que roda os
+    testes pode ter worktree real de FF-001, o id dos testes."""
+    real = F.branch_sha
+
+    def sha(name):  # so as branches de card sao simuladas; o resto vai ao git
+        return local if re.fullmatch(r"(origin/)?factory/FF-\d+", name) else real(name)
+
+    for name, fake in (("branch_sha", {"side_effect": sha}), ("worktree_changes", {"return_value": []}),
+                       ("off_branch_worktree", {"return_value": None})):
+        patcher = mock.patch.object(F, name, **fake)
+        patcher.start()
+        testcase.addCleanup(patcher.stop)
+
+
 def install(testcase, by="joana", local=SHA, **campos):
     """PR mesclado por `by`, na branch do ultimo card aberto, com a branch do card em `local` (None: nao
     existe). `campos` sobrescreve a resposta. Os SHAs sao falsos, logo SHA diferente conta como outro conteudo
@@ -22,18 +37,7 @@ def install(testcase, by="joana", local=SHA, **campos):
     content = mock.patch.object(F, "same_change", return_value=False)
     content.start()
     testcase.addCleanup(content.stop)
-    real = F.branch_sha
-
-    def branch(name):  # so as branches de card sao simuladas; o resto vai ao git
-        return local if re.fullmatch(r"(origin/)?factory/FF-\d+", name) else real(name)
-
-    sha = mock.patch.object(F, "branch_sha", side_effect=branch)
-    sha.start()
-    testcase.addCleanup(sha.stop)
-    # o clone pode ter um worktree real em factory/FF-001, o id dos testes
-    clean = mock.patch.object(F, "worktree_changes", return_value=[])
-    clean.start()
-    testcase.addCleanup(clean.stop)
+    branch(testcase, local)
 
     def answer(url):
         card = max((p.stem for p in F.CARDS.glob("*.json")), default="")

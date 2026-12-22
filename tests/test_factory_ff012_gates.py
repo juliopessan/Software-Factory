@@ -123,7 +123,7 @@ class TestDoneRechecks(Review):
     def test_new_local_commit_asks_for_a_new_proof(self):
         cid = self.approved()
         fake = fake_github.install(self, local="b" * 40)
-        self.assertIn("nao contem o codigo atual", self.err("move", cid, "done"))
+        self.assertIn("codigo posterior a versao verificada", self.err("move", cid, "done"))
         fake.assert_called_once()
         self.assertEqual(F.load(cid)["column"], "review")
 
@@ -138,10 +138,14 @@ class TestDoneRechecks(Review):
 class TestDivergedMessage(Review):
     def test_message_covers_both_ways_out(self):
         cid = self.waiting_merge()
-        fake_github.install(self, local="b" * 40)
+        card = F.load(cid)
+        sha = F._git("rev-parse", "HEAD").stdout.decode().strip()  # a versao verificada precisa existir no clone
+        card["verified"] = sha
+        F.save(card)
+        fake_github.install(self, local=sha)
         msg = self.err("gate", cid, "merge", "approve", "--by", "joana")
-        for part in ("git diff bbbbbbbbbbbb aaaaaaaaaaaa", f"factory.py rework {cid}",
-                     f"git branch -m factory/{cid} backup/{cid}-bbbbbbbbbbbb",
+        for part in (f"git diff {sha[:12]} aaaaaaaaaaaa", f"factory.py rework {cid}",
+                     f"git branch -m factory/{cid} backup/{cid}-{sha[:12]}",
                      f"git fetch origin pull/1/head:factory/{cid}", "abra outro PR"):
             self.assertIn(part, msg)
 

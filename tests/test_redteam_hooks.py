@@ -8,6 +8,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from cli_repo import cli_repo  # noqa: E402
+
 HOOKS = ROOT / ".claude" / "hooks"
 FACTORY_PY = ROOT / "factory" / "factory.py"
 
@@ -250,6 +253,7 @@ class TestScopeGuardHardened(HookCase):
         super().setUp()
         self.fh = Path(tempfile.mkdtemp()) / "factory"
         self.env = {**os.environ, "FACTORY_HOME": str(self.fh), "CLAUDE_PROJECT_DIR": str(ROOT)}
+        self.factory_py = FACTORY_PY  # quem faz move qa usa cli_repo (precisa da branch do card)
         self.cli("open", "--title", "t", "--request", "r", "--criterion", "c")
         self.cli("triage", "FF-001")
         self.cli("gate", "FF-001", "implementation", "suspend")
@@ -259,7 +263,7 @@ class TestScopeGuardHardened(HookCase):
         self.work = git_repo("factory/FF-001")
 
     def cli(self, *a):
-        r = subprocess.run([sys.executable, str(FACTORY_PY), *a], capture_output=True, text=True, env=self.env)
+        r = subprocess.run([sys.executable, str(self.factory_py), *a], capture_output=True, text=True, env=self.env)
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def write(self, rel, tool="Write", cwd=None, payload=None):
@@ -272,6 +276,7 @@ class TestScopeGuardHardened(HookCase):
         self.assertEqual(self.write("src/ui/a.js")[0], 2)
 
     def test_qa_column_allows_only_docs_slice(self):
+        self.factory_py = cli_repo(self)
         self.cli("move", "FF-001", "qa")
         self.assertEqual(self.write("openwiki/architecture/orders.md")[0], 0)
         self.assertEqual(self.write("src/api/a.py")[0], 2)  # builder nao escreve mais
