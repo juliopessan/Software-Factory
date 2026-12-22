@@ -32,6 +32,8 @@ class Review(Base):
 
     def waiting_merge(self, url=PR):
         cid = self.in_review()
+        for check in ("ci-pr", "cross-platform"):  # o gate merge exige CI tambem para draft-pr
+            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", url), 0)
         self.run_cli("gate", cid, "merge", "suspend")
         return cid
@@ -144,8 +146,8 @@ class TestMergeProof(Review):
                 cid = self.waiting_merge()
                 self.assertEqual(self.approve(cid), 0)
                 self.redo_review(cid)
-                if kind == "pr":
-                    self.assertEqual(self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS",
+                for check in ("ci-pr", "cross-platform"):  # rodada nova pede CI de novo
+                    self.assertEqual(self.run_cli("evidence", cid, "--check", check, "--status", "PASS",
                                                   "--kind", "ci", "--ref", RUN), 0)
                 self.assertEqual(self.run_cli("delivery", cid, "--kind", kind, "--url", PR), 0)
                 fake_github.install(self, local="b" * 40)
@@ -160,6 +162,8 @@ class TestMergeProof(Review):
         self.assertEqual(self.approve(cid), 0)
         self.redo_review(cid)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
+        for check in ("ci-pr", "cross-platform"):
+            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.assertEqual(self.approve(cid), 0)
         self.assertEqual(F.load(cid)["merge_proof"]["url"], PR)
 
@@ -289,6 +293,7 @@ class TestCiBeforeDelivery(Review):
         cid = self.in_review()
         self.run_cli("evidence", cid, "--check", "product-tests", "--status", "NOT_RUN")
         self.ci(cid)
+        self.ci(cid, check="cross-platform")
         self.assertEqual(self.deliver(cid), 0)
 
     def test_product_tests_alone_does_not_count(self):
@@ -305,6 +310,7 @@ class TestCiBeforeDelivery(Review):
         self.assertEqual(self.run_cli("move", cid, "review"), 0)
         self.assertEqual(self.deliver(cid), 1)
         self.ci(cid)
+        self.ci(cid, check="cross-platform")
         self.assertEqual(self.deliver(cid), 0)
 
     def test_draft_pr_does_not_need_ci(self):

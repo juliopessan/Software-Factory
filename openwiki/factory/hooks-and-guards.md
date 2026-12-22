@@ -27,8 +27,8 @@ sources:
     resource: repo://factory/branch_wall.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T11:24:11.043Z
-generated: { by: "claude-code", at: "2026-12-22T11:24:11.043Z" }
+    at: 2026-12-22T12:43:44.313Z
+generated: { by: "claude-code", at: "2026-12-22T12:43:44.313Z" }
 ---
 
 # Hooks e travas de segurança
@@ -119,7 +119,7 @@ A negação de leitura de `.env` cobre só a ferramenta `Read` em `./.env` e `./
 ## Outros hooks
 
 - `prompt_guard` recusa um pedido que contenha algo com formato de segredo.
-- `session_start` entrega ao modelo o estado do quadro, os gates suspensos (só o `merge` aguarda uma pessoa), bloqueios, retentativas e alerta de trilha adulterada. Se falhar, a sessão segue.
+- `session_start` entrega ao modelo o estado do quadro, os gates suspensos (só o `merge` aguarda uma pessoa), bloqueios (cada um com o comando de [desbloqueio](gates-and-state.md#desbloqueio) da sua origem), retentativas e alerta de trilha adulterada. Se falhar, a sessão segue.
 - `dispatch_log` registra início e fim de cada subagente em `dispatch.jsonl`, usado por `factory.py stats`.
 
 ## Cursor

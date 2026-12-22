@@ -1,4 +1,5 @@
-"""GitHub simulado para os testes: install troca so pr_on_github, entao require_merged roda de verdade."""
+"""GitHub simulado para os testes: install troca pr_on_github e as leituras da branch e do worktree do
+card; require_merged roda de verdade."""
 import re
 from unittest import mock
 
@@ -25,6 +26,10 @@ def install(testcase, by="joana", local=SHA, **campos):
     sha = mock.patch.object(F, "branch_sha", side_effect=branch)
     sha.start()
     testcase.addCleanup(sha.stop)
+    # o clone pode ter um worktree real em factory/FF-001, o id dos testes
+    clean = mock.patch.object(F, "worktree_changes", return_value=[])
+    clean.start()
+    testcase.addCleanup(clean.stop)
 
     def answer(url):
         card = max((p.stem for p in F.CARDS.glob("*.json")), default="")

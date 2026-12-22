@@ -20,19 +20,41 @@ stateDiagram-v2
     review --> build: rework (max 2)
     qa --> blocked: 3a retentativa
     review --> done: gates merge+release aprovados + entrega registrada + sem FAIL vigente
-    review --> blocked: gate recusado
+    review --> blocked: gate recusado / 3a retentativa
+    blocked --> backlog: unblock (pedido corrigido)
+    blocked --> ready: unblock (fatias sobrepostas / gate implementation recusado)
+    blocked --> build: unblock --by (limite de rework / gate merge ou release recusado)
+    blocked --> qa: unblock --pr (PR ja mesclado)
     done --> [*]
 ```
 
 Gates: `implementation` (antes de build; o orquestrador registra), `merge` (representa a decisao humana de merge no GitHub: suspenso ao entregar o PR pronto em `review`, aprovado com `--by <login do GitHub>` apos o merge real; **nunca** executa merge pela Factory), `release` (fecha o card; o orquestrador registra depois do merge real).
 
-**Prova de merge.** `gate merge approve` consulta o GitHub e exige que o PR entregue (`delivery`) esteja mesclado por uma pessoa e que `--by` seja o login de quem mesclou. O PR tem de ser do repositorio do `origin` (nao de fork), ter o id do card como segmento da branch (`factory/FF-009` ou `fix/FF-009-r2`; titulo nao conta) e conter o commit atual da branch local `factory/<id>`. A entrega so vale na rodada em que foi registrada. Depois de `rework`/`replan`, com o PR ainda aberto, registre `delivery` de novo com o mesmo PR; com o PR ja mesclado e codigo novo, o antigo nao vale: abra outro PR com o codigo novo e entregue esse. Sem resposta do GitHub recusa; basta repetir. `refuse` nao consulta. `done` exige essa prova: card sem PR nao chega a `done`.
+**Prova de merge.** `gate merge approve` consulta o GitHub e exige que o PR entregue (`delivery`) esteja mesclado por uma pessoa e que `--by` seja o login de quem mesclou. O PR tem de ser do repositorio do `origin` (nao de fork), ter o id do card como segmento da branch (`factory/FF-009` ou `fix/FF-009-r2`; titulo nao conta) e conter o commit atual da branch local `factory/<id>`. A entrega so vale na rodada em que foi registrada. Depois de `rework`/`replan`, com o PR ainda aberto, registre `delivery` de novo com o mesmo PR; com o PR ja mesclado e codigo novo, o antigo nao vale: abra outro PR com o codigo novo e entregue esse. Sem resposta do GitHub recusa; basta repetir. `refuse` nao consulta. `done` exige essa prova: card sem PR nao chega a `done`. Antes de consultar o GitHub, `gate merge approve` com PR entregue (inclusive `draft-pr`) exige `ci-pr` e `cross-platform` como o `delivery --kind pr`.
+
+**Worktree limpo.** `gate merge approve` recusa worktree do card com mudanca pendente, rastreada ou nova (ignorada pelo `.gitignore` nao conta; efeito do OpenWiki conta e sai com `wiki-clean`). `done` tambem recusa worktree com mudanca pendente e reconfere a branch local `factory/<id>`: se ela divergir do commit provado, exige a prova de novo. Branch local apagada: vale a prova gravada.
+
+**Desbloqueio.** Card em `blocked` so sai por `unblock <id> --reason "..."` (so o chief-of-staff). O destino vem da origem do bloqueio; o historico fica em `unblocks` e na trilha, e nenhuma evidencia e apagada.
+
+| Origem | Destino | Quem decide | Exige |
+|---|---|---|---|
+| Pedido vago, com segredo ou force-push | `backlog` | orquestrador | texto corrigido que passe na triagem |
+| Fatias sobrepostas | `ready` | orquestrador ate 2 vezes; depois pessoa | motivo (`--by` depois das 2) |
+| Gate implementation recusado, ou motivo desconhecido | `ready` | pessoa | `--by` |
+| Gate merge ou release recusado; limite de rework | `build` | pessoa | `--by` |
+| As duas origens acima, com PR ja mesclado | `qa` | quem mesclou | `--pr` e `--by <login>`, conferidos no GitHub |
+
+Ha no maximo 2 voltas a `build` por card e `attempts` nao zera; o caminho `--pr` nao conta. No limite de rework cada ida a `build` da uma tentativa; gate recusado antes do limite mantem as tentativas que restavam. Apos o limite, `replan` em `qa` recusa sempre, com ou sem FAIL: so `rework`.
+
+Apos gate `merge` ou `release` recusado, o card guarda a data (`refused_at`, nunca limpa por `unblock`, `rework` ou `replan`) e so vale merge (`mergedAt`) posterior a ela, no `unblock --pr` de qualquer origem, no `gate merge approve` e no `done`; bloqueado por recusa sem essa data, `--pr` recusa. `--by` e recusado nas origens que nao exigem pessoa e tem segredo mascarado em todo comando. `--criterion` substitui a lista inteira de criterios.
+
+**cross-platform.** Um check para macOS e Windows, lido de **cada job** (nunca da run, que fica verde pelo `continue-on-error`): PASS com os dois verdes; FAIL se um falhou; NOT_RUN, com nota, se nenhum falhou e um nao rodou (inclusive job ainda na fila depois dos obrigatorios ou encerrado pelo GitHub sem runner, que aparece como `fail` mas sem nenhum passo). E registrado em `qa` e de novo em `review` para o SHA final. `delivery --kind pr` e `gate merge approve` exigem o de `review`: PASS `ci` ou NOT_RUN com nota; depois de um FAIL em `qa` ou `review` na rodada, so um PASS `ci` posterior libera. Um FAIL de `review` segue vigente apos o `rework`: o do commit novo e registrado ainda em `qa`.
 
 **Aviso de despacho.** Relatorio de um papel sem despacho registrado desde a ultima rodada entra com `AVISO:` no stderr, `warnings` no retorno e evento `dispatch_missing`. Nunca bloqueia; o driver headless pode avisar mesmo sendo legitimo.
 
 **Rodadas.** `rework` e `replan` abrem uma rodada nova: os gates `merge` e `release` voltam a pendente e todo PASS anterior vale `NOT_RUN` ate ser refeito (excecao: PASS do `integrations`, que so prova a issue e o PR abertos; teste do produto vence sempre). Entrar em `qa` tambem vence o PASS de verificacao feito antes. FAIL anterior continua vigente ate o mesmo papel refazer a checagem. Um FAIL de escopo so vira PASS quando a Factory confere no git a branch inteira do card (nao a lista declarada); sem resposta do git, o FAIL fica. Em card empilhado o diff inclui o pai: o chief-of-staff registra a substituicao. `escopo-do-*` e reservado a Factory. O replan so perdoa o que o plano novo permite; um PASS do `docs` so perdoa a pagina que ele declarou. Verificacao registrada fora de `qa`/`review` nao substitui um FAIL. Card que entrou em `qa` antes desta regra pede QA e Security de novo no primeiro `move review`. O gate `merge` so existe com o card em `review`: a pessoa aprova o que foi verificado.
 
-O ciclo executavel esta em `docs/specs/factory-map.json`. `tests.test_factory_map` roda cada passo no CLI, do `open` ao `done`, mais os bloqueios (vago, segredo, force-push, fatia sobreposta, recusa, replan, rework na terceira, review sem docs). Todo comando publicado em `factory.py` tem um passo. Comando novo sem passo falha o teste.
+O ciclo executavel esta em `docs/specs/factory-map.json`. `tests.test_factory_map` roda cada passo no CLI, do `open` ao `done`, mais os bloqueios (vago, segredo, force-push, fatia sobreposta, recusa, replan, rework na terceira, review sem docs) e os desbloqueios. Todo comando publicado em `factory.py` tem um passo. Comando novo sem passo falha o teste.
 
 ### Ordem do fluxo: PR em rascunho logo apos o build (FF-007)
 
@@ -43,7 +65,7 @@ Nenhuma coluna, gate ou comando de card muda; muda so o momento em que issue e P
 3. O CI roda sobre o PR.
 4. `qa` e `security` leem os check-runs do PR (somente leitura) e registram `kind=ci` com a URL do job. `PASS` so com `conclusion=success` da execucao valida; execucao `cancelled` nao conta; o log diz se o teste rodou ou foi pulado (pulado = `NOT_RUN`). Quando necessario, o `chief-of-staff` tambem aciona o `client-agent` (sob demanda, caixa-preta) para analisar **somente screenshots** (sem videos) publicados como artefato `client-agent-screenshots`; `FAIL` segue o mesmo loop de `rework` (max 2).
 5. `docs` (OpenWiki) roda **depois do QA**; as paginas entram no mesmo PR (push na branch do card).
-6. `review`, entrega e promocao do PR: sem parar no terminal, apos o push final das paginas do `docs` o orquestrador espera o CI do SHA final, registra `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`, registra `delivery` (`--kind pr`), promove o PR de rascunho a pronto para revisao (`gh pr ready`) e suspende o **gate 2** (`merge`). A pessoa revisa e mescla apenas no GitHub (a Factory nao tem merge).
+6. `review`, entrega e promocao do PR: sem parar no terminal, apos o push final das paginas do `docs` o orquestrador espera o CI do SHA final, registra `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>` e `cross-platform`, registra `delivery` (`--kind pr`), promove o PR de rascunho a pronto para revisao (`gh pr ready`) e suspende o **gate 2** (`merge`). A pessoa revisa e mescla apenas no GitHub (a Factory nao tem merge).
 7. Apos o merge real no GitHub, o orquestrador registra o **gate 2** (`merge`, com `--by` = login do GitHub de quem mesclou) e o **gate 3** (`release`), fechando o card em `done`.
 
 Riscos desta ordem:
@@ -51,7 +73,7 @@ Riscos desta ordem:
 - Um FAIL gera push extra na mesma branch e um novo CI; o QA le o check-run da nova execucao.
 - As paginas do `docs` entram no PR depois do QA; se o QA rodar de novo depois de um push, o `docs` roda de novo (`docs_after_qa`).
 - Um `rework` volta o card a `build` com o PR aberto; o PR segue o mesmo.
-- PR em conflito com a base: sem merge e sem force-push. Em rodada nova (`replan` em `qa`, sem gastar tentativa; `rework` em `review`), a branch do card e recriada a partir de `origin/<base>` com as mudancas reaplicadas por `git apply --3way`, e um PR em rascunho novo de `fix/<id>-rN` substitui o anterior; CI, QA e Security valem para o commit novo (passos na etapa 7 do `chief-of-staff.md`).
+- PR em conflito com a base: sem merge e sem force-push. Em rodada nova (`replan` em `qa`, sem gastar tentativa; `rework` em `review`), a branch do card e recriada a partir de `origin/<base>` com as mudancas reaplicadas por `git apply --3way`, e um PR em rascunho novo de `fix/<id>-rN` substitui o anterior; CI, QA e Security valem para o commit novo. Todo push seguinte usa o refspec `factory/<id>:refs/heads/fix/<id>-rN`; o PR antigo fica aberto e recebe comentario com o link do novo. Arquivo apagado na base pode fazer o `apply` recusar o patch inteiro: repete-se com `--exclude=<arquivo>` e o dono da fatia decide (passos na etapa 7 do `chief-of-staff.md`).
 - Issue e PR existem antes de o card chegar a `review` (o `delivery` so entra em `review`, antes do gate 2); ate la o PR e rascunho sem entrega registrada.
 
 ### Ajustes da retrospectiva de 07/12/2026 (68 cards num projeto real)
@@ -75,7 +97,7 @@ Riscos desta ordem:
 | Estado so muda pelo CLI | escrita atomica + lock + trilha encadeada | `scope_guard` nega Write/Edit em cards/specs/reports/trilha; `bash_guard` nega `>`/`sed -i`/`rm`/`cp` neles (inclusive com alvo dinamico) | | somente leitura (+`ingest`) |
 | Builder so escreve na propria fatia | `scope-check`, `ingest` (files_changed fora = FAIL); `FORBIDDEN_WRITE` blinda `.git` e o estado `factory/{cards,specs,reports,trail,dispatch,.lock}`, permitindo cards com fatia explicita em `factory/`, `.claude/` e `.github/` | `scope_guard`: em branch `factory/FF-NNN`, so dentro das fatias e so com card em `build` | | `factory_scope_check` |
 | Nao existe merge / approve de PR / force-push | `delivery --kind merge` recusado | `bash_guard`: `git merge`, `gh pr merge/close/review --approve`, endpoints `/merge`, `/reviews`, `auto_merge`, mutations GraphQL, `push --force/-f/+ref`, refspec dinamico, push em main/master | `deny` | |
-| PR nasce em rascunho e sai em review | `delivery` exige coluna `review`; `--kind pr` exige `ci-pr` em PASS `ci`, registrado com o card em `review` (`product-tests` sozinho nao libera); `draft-pr` nao exige | `bash_guard`: `gh pr create` exige `--draft`; `gh pr ready` permitido ao orquestrador e ao `integrations` | | |
+| PR nasce em rascunho e sai em review | `delivery` exige coluna `review`; `--kind pr` exige `ci-pr` em PASS `ci` (`product-tests` sozinho nao libera) e `cross-platform` (PASS `ci` ou NOT_RUN com nota), ambos registrados com o card em `review`; `draft-pr` nao exige, mas o `gate merge approve` exige | `bash_guard`: `gh pr create` exige `--draft`; `gh pr ready` permitido ao orquestrador e ao `integrations` | | |
 | Teste do produto = NOT_RUN | `product-tests` nunca vira PASS por leitura/operador; `aceito` exige `product-tests` em PASS com execucao observada (ci/observed) | | | |
 | Review so com verificacao da rodada | `move review` exige relatorio de `qa` **e** `security` posterior ao ultimo `rework`/`replan` e a entrada em `qa`, e nenhum FAIL vigente | | | |
 | Aprovacao vale para o codigo visto | `rework`/`replan` devolvem `merge` e `release` a pendente; `replan` tambem limpa as fatias (o plano antigo fica em `replans`) | | | |
@@ -84,7 +106,7 @@ Riscos desta ordem:
 | Fatias disjuntas; onda <= 5 | `plan` bloqueia sobreposicao; `wave` tambem desconta os caminhos de cards em `build`, `qa` e `review` | | | `factory_wave` |
 | Sem segredo | `open` troca o campo inteiro antes de gravar e `triage` bloqueia; os outros comandos e o `ingest` recusam formato forte sem gravar e mascaram atribuicao com cara de senha; credencial em URL (`usuario:senha@host` e parametros, inclusive de assinatura `sig`/`signature`) e recusada; hook com entrada ilegivel recusa | `prompt_guard` (pedido), `bash_guard` (comando) | | |
 | Trilha confiavel | hash encadeado; `verify-trail` | `session_start` alerta se quebrada | | `factory_verify_trail` |
-| Falha nao gira em loop | `rework` max 2, depois `blocked` | | | |
+| Falha nao gira em loop | `rework` max 2, depois `blocked`; `unblock` para `build` exige `--by`, max 2 voltas por card | | | |
 | Workflows nao furam os gates | cards com fatia `.github/` passam pelo mesmo ciclo e revisao no merge | `scope_guard`: em branch de card, `.github/` so quando declarado na fatia do card | | `workflow-lint` (CI, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
 | Execucao real de testes | `evidence --kind ci --ref <URL da execucao>` | | | CI: `product-tests`/`factory-tests` (ver `ci-cd.md`) |
 | Docs (OpenWiki) atuam DEPOIS do QA | `docs_after_qa`: `plan` exige a fatia `docs:openwiki/`; `move review` exige `openwiki-update` do papel `docs`, mais novo que o ultimo QA/Security/Client-Agent; `ingest` do docs so com o card em `qa` | `scope_guard`: com o card em `qa` so se escreve na fatia de dono `docs`; em `build` so nas fatias de codigo | | `openwiki_*` (MCP) so no agente `docs` |
@@ -133,6 +155,8 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 ## Riscos residuais (honestidade)
 
 - A parede da `main` o job `branch-protection` consulta. Lista vazia ou regra faltando falha o CI. Com um operador so, 0 aprovacoes vale: o ato humano e o merge do PR verde, e uma segunda conta nao seria revisao. A Factory nao cria nem edita o ruleset. Scanning de codigo continua sem consulta (`NOT_RUN`).
+- O `--by` do desbloqueio por pessoa e declarativo (o CLI so confere o nome); exigir a resposta dela na sessao e regra de prompt. So o caminho `--pr` e conferido no GitHub.
+- A triagem recusa texto que apenas cita uma operacao proibida. A saida e reescrever o texto e desbloquear.
 - A prova de merge confia no `gh` do host e na conta autenticada nele. `FACTORY_HUMANS` (logins do GitHub) e allowlist opcional.
 - Guard de chave `sk-` partida entre argumentos: `sk-refactor configuration` ainda e recusado; chave que comeca como nome comum e segue so com letras passa; inicio curto e comum (ex.: `sk-fix`) seguido de pedacos com menos de 8 caracteres passa, mesmo com digitos.
 - `sk-` sozinho seguido de pedacos curtos so com letras passa no guard.

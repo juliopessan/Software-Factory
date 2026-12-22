@@ -107,6 +107,9 @@ class Core(unittest.TestCase):
         self.assertEqual(self.cli("move", cid, "review"), 0)
         c = F.load(cid); F.add_evidence(c, "x", "FAIL", "achado ja em review"); F.save(c)
         self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
+        for check in ("ci-pr", "cross-platform"):
+            self.cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci",
+                     "--ref", "https://github.com/o/r/actions/runs/1")
         for g in ("merge", "release"):
             self.cli("gate", cid, g, "suspend"); self.cli("gate", cid, g, "approve", "--by", "joana")
         err = io.StringIO()
@@ -128,6 +131,9 @@ class Core(unittest.TestCase):
         self.cli("move", "FF-001", "review")
         self.cli("delivery", "FF-001", "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", "FF-001", "merge", "suspend")
+        for check in ("ci-pr", "cross-platform"):
+            self.cli("evidence", "FF-001", "--check", check, "--status", "PASS", "--kind", "ci",
+                     "--ref", "https://github.com/o/r/actions/runs/1")
         for role in ("qa", "chief-of-staff", "Builder"):
             self.assertEqual(self.cli("gate", "FF-001", "merge", "approve", "--by", role), 1)
         self.assertEqual(self.cli("gate", "FF-001", "merge", "approve", "--by", "joana"), 0)

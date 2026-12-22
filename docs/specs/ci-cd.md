@@ -16,7 +16,7 @@ Tres workflows em `.github/workflows/`. Nenhum deles mescla, aprova ou tira PR d
 - **Deriva da wiki**: se codigo/agentes/fabrica mudaram desde o `gitHead` de `openwiki/.last-update.json`, o `openwiki-update` entra em acao.
 - **Seguranca das saidas**: titulo e branch do PR sao entrada nao confiavel. Chegam por `env:` (nunca interpolados em `run:`) e so saem como valores de dominio fechado (card validado por regex, categorias fixas, booleanos). O `workflow-lint` impede regressao dessa regra.
 
-O job `cross-platform` (macOS e Windows) e **informativo**: `continue-on-error`, fora dos checks obrigatorios.
+O job `cross-platform` (macOS e Windows) e **informativo** para o GitHub: `continue-on-error`, fora dos checks obrigatorios. A Factory o le antes da entrega, pela conclusao de cada job (a da run fica verde mesmo com falha).
 
 ## Checks para a protecao de branch (nomes exatos)
 
@@ -31,6 +31,8 @@ python3 factory/factory.py evidence FF-004 --check product-tests --status PASS -
 ```
 
 A entrega `pr` exige antes o check `ci-pr` do SHA final, registrado pelo chief-of-staff com o card em `review` (`product-tests` sozinho nao libera): `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`. Vale PASS so com todos os checks obrigatorios em `success`; `product-tests` pulado so quando o `identify` o dispensou; `cancelled` nao conta.
+
+A entrega `pr` exige tambem o check `cross-platform`, registrado em `review` para o mesmo SHA: PASS `ci`, ou NOT_RUN com `--note`; FAIL bloqueia (regra em `factory-spec.md`).
 
 So `kind` `ci`/`observed` com URL valida contam como execucao: com isso o desfecho de um card pode deixar de ser `aceito-com-ressalvas`. O QA pode obter a mesma URL por `gh api repos/<o>/<r>/commits/<sha>/check-runs` (somente leitura). **Atencao:** `kind: ci` prova que a referencia e uma URL valida, nao que o CI existe: confira o link.
 

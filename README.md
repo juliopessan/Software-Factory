@@ -41,7 +41,7 @@ O ciclo, por papel (11 agentes em `.claude/agents/`):
 | Entrega (abertura) | **Integrations** | Logo após o build: issue / work item e PR **em rascunho**, para o CI rodar antes do QA; nunca merge, nunca approve |
 | Verificação | **QA** · **Security** · **PR Review** · **Client Agent** *(sob demanda)* | Só leem; leem os check-runs do PR (`kind=ci` com a URL do job); `client-agent` é acionado pelo Chief of Staff apenas quando necessário e analisa **somente screenshots** (sem vídeos); `PASS` exige referência; teste do produto sem CI é `NOT_RUN` |
 | Docs | **Docs** + [OpenWiki](https://github.com/juliopessan/openwiki) | Entra **depois do QA**; só escreve em `openwiki/`; sem ele, o card não vai a `review` |
-| Entrega e promoção (`review`) | **Chief of Staff** + **Integrations** | Com o card em `review` e o CI do SHA final verde, registra `ci-pr` e `delivery` e tira o PR do rascunho (`gh pr ready`) sem parar no terminal; a Factory não tem merge |
+| Entrega e promoção (`review`) | **Chief of Staff** + **Integrations** | Com o card em `review` e o CI do SHA final verde, registra `ci-pr`, `cross-platform` e `delivery` e tira o PR do rascunho (`gh pr ready`) sem parar no terminal; a Factory não tem merge |
 | Revisão e Merge no GitHub | **Você** | A única parada humana: revisar e mesclar o PR já pronto e com CI verde no GitHub |
 | Fechamento (`merge` + `release`) | **Chief of Staff** | Depois do merge real no GitHub, registra `merge` (`--by` = login de quem mesclou, conferido no GitHub) e `release`, fechando em `done` |
 
@@ -216,7 +216,7 @@ Cole o conteúdo de [`docs/pedido-joana.md`](docs/pedido-joana.md) (ou use `/fac
 4. **Plano e construção** — fatias `backend:src/api/`, `frontend:src/ui/` e `docs:openwiki/`; builders em paralelo.
 5. **Abertura do PR** — logo após o build, issue e **PR em rascunho** no GitHub (PR empilhado: base = branch do pai); o CI roda.
 6. **QA + Security** (+ PR Review) em paralelo, lendo os check-runs do PR (`kind=ci` com a URL do job), e **só depois o Docs/OpenWiki** (as páginas entram no mesmo PR). Um FAIL gera push extra e novo CI na mesma branch; um `rework` volta a `build` com o mesmo PR aberto.
-7. **Entrega e PR pronto (`review`)** — sem parada no terminal: o CI do SHA final é registrado (`ci-pr`), as URLs da issue e do PR entram no card (`delivery`), o PR sai do rascunho (`gh pr ready`) e o gate `merge` fica suspenso aguardando o seu merge no GitHub.
+7. **Entrega e PR pronto (`review`)** — sem parada no terminal: o CI do SHA final é registrado (`ci-pr` e `cross-platform`), as URLs da issue e do PR entram no card (`delivery`), o PR sai do rascunho (`gh pr ready`) e o gate `merge` fica suspenso aguardando o seu merge no GitHub.
 8. **Revisão e Merge no GitHub** — a única ação humana: você revisa o PR pronto com CI verde e clica em Merge.
 9. **Fechamento (`merge` + `release`)** — depois que você mescla o PR no GitHub, o orquestrador registra `merge` (o CLI confere o merge no GitHub) e `release` e move o card para `done`. Sem nova pergunta. Card sem PR mesclado não chega a `done`.
 10. **Relatório** em `factory/reports/FF-001.md`, com contexto, critérios, donos, evidência, gates e o próximo passo.
@@ -243,6 +243,7 @@ python3 factory/factory.py verify-trail    # confere a cadeia; use --anchor <has
 | `python3 factory/factory.py wiki-clean <id>` | desfaz o que o OpenWiki escreveu fora de `openwiki/` (antes do commit das páginas) |
 | `python3 factory/factory.py followups` | pendências que só se verificam fora da Factory (stg, chave real) |
 | `python3 factory/factory.py replan <id> --reason "..."` | fatia faltando depois do gate implementation: volta a `ready`; o orquestrador aprova de novo, sem pergunta |
+| `python3 factory/factory.py unblock <id> --reason "..."` | tira o card de `blocked`; limite de rework e gate recusado exigem decisão de pessoa (`--by`) |
 | `gh pr list --state merged --json number,title,headRefName,headRefOid,baseRefName,mergeCommit,mergedAt \| python3 factory/audit_merged.py --target origin/<branch>` | acha PR mesclado que nunca chegou à branch de integração |
 
 ### Usar no seu próprio produto (ex.: `FIND-Tax/marketplace-platform` em `develop`)
