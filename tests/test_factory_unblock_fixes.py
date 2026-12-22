@@ -34,6 +34,7 @@ class TestRefusalIsNotUndone(Blocked):
                 self.assertEqual(self.unblock(cid, "--pr", PR, "--by", "joana"), 0)
                 c = self.assert_out(cid, "qa", f"gate-{name}", "joana")
                 self.assertTrue(c["refused_at"])  # o unblock nao apaga a recusa
+                F.save({**c, "column": "done"})  # libera o caminho para a proxima volta
 
     def test_old_card_without_date_refuses(self):
         cid = self.refused_gate("merge")

@@ -17,7 +17,11 @@ def origin(testcase, repo="o/r"):
 
 def install(testcase, by="joana", local=SHA, **campos):
     """PR mesclado por `by`, na branch do ultimo card aberto, com a branch do card em `local` (None: nao
-    existe). `campos` sobrescreve a resposta."""
+    existe). `campos` sobrescreve a resposta. Os SHAs sao falsos, logo SHA diferente conta como outro conteudo
+    (a comparacao real esta em test_merged_content_ff014)."""
+    content = mock.patch.object(F, "same_change", return_value=False)
+    content.start()
+    testcase.addCleanup(content.stop)
     real = F.branch_sha
 
     def branch(name):  # so as branches de card sao simuladas; o resto vai ao git
@@ -36,7 +40,7 @@ def install(testcase, by="joana", local=SHA, **campos):
         return {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z",
                 "mergedBy": {"login": by, "is_bot": False},
                 "headRefName": f"factory/{card}", "baseRefName": "main",
-                "headRefOid": SHA, "isCrossRepository": False, "commits": [{"oid": SHA}], **campos}
+                "headRefOid": SHA, "isCrossRepository": False, "commits": [{"oid": SHA}], "mergeCommit": {"oid": "c" * 40}, **campos}
 
     patcher = mock.patch.object(F, "pr_on_github", side_effect=answer)
     fake = patcher.start()

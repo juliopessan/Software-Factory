@@ -141,6 +141,7 @@ class TestOrigins(Blocked):
                                  ("pending", "pending", "approved"))
                 self.assertEqual((c["evidence"], c["evidence_since"]), (evidence, len(evidence)))
                 self.assertTrue(c["slices"])
+                F.save({**c, "column": "done"})  # libera o caminho para a proxima volta
 
     def test_unknown_reason_of_old_card_goes_to_ready_by_person(self):
         cid = self.open_card()

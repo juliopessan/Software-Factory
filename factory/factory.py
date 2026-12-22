@@ -17,6 +17,7 @@ import json
 import os
 import posixpath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -507,7 +508,7 @@ def require_ci(card, what="entrega pr"):
             if any(x["status"] == "FAIL" and x.get("column") in ("qa", "review") and check_key(x["check"]) == check_key(name)
                    for x in card["evidence"][round_start(card):]):
                 raise FactoryError(f"{what} bloqueada: {name} teve FAIL em qa ou review nesta rodada; "
-                                   "so um PASS ci posterior libera (ou use rework)")
+                                   "so um PASS ci registrado em review libera (ou use rework)")
             if e.get("status") == "NOT_RUN" and e.get("note", "").strip():
                 continue
         extra = ' (se um sistema nao rodou: --status NOT_RUN --note "qual e por que")' if name == PLATFORM_CHECK else ""
@@ -525,6 +526,9 @@ def round_delivery(card):
 def delivered_pr(card):
     """URL do ultimo PR entregue nesta rodada; None se so houve issue/comentario/branch."""
     return next((d["url"] for d in reversed(round_delivery(card)) if d["kind"] in PR_KINDS), None)
+
+
+SHA_RE = re.compile(r"[0-9a-f]{40,64}")
 
 
 def origin_repo():
@@ -548,7 +552,7 @@ def pr_on_github(url):
         raise FactoryError("gh ausente: sem consultar o GitHub nao ha como provar o merge")
     try:
         r = subprocess.run([gh, "pr", "view", url, "--json", 
-                            "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits"],
+                            "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits,mergeCommit"],
                            capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
     except (subprocess.TimeoutExpired, OSError) as e:
         raise FactoryError(f"gh nao respondeu ({type(e).__name__}): tente de novo")
@@ -564,15 +568,66 @@ def pr_on_github(url):
     return data
 
 
-def require_merged(card, by=None, url=None):
+def card_patch(base, sha):
+    """Diff do card em `sha`, desde onde saiu de `base`, sem as linhas 'index' e '@@' (mudam quando a base
+    anda). None se vazio ou se o git nao calcular. Nao usa patch-id: ele ignora espaco, que importa em Python."""
+    fork = _git("merge-base", base, sha, timeout=60)
+    if fork.returncode:
+        return None
+    r = _git("-c", "core.quotepath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false",
+             "diff", "--binary", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+             "--ignore-submodules=none", "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/",
+             fork.stdout.decode().strip(), sha)
+    if r.returncode or not r.stdout:
+        return None
+    return [line for line in r.stdout.split(b"\n") if not line.startswith((b"index ", b"@@ "))]
+
+
+def same_change(sha, oid, merge_oid, number):
+    """True se o card muda o mesmo em `sha` (local) e em `oid` (head mesclado). A base e o primeiro pai do
+    merge commit, que serve a merge, squash e rebase-merge; a base atual ja contem o PR."""
+    base = merge_oid + "^1"
+    if any(_git("cat-file", "-e", x + "^{commit}", timeout=30).returncode for x in (oid, merge_oid, base)):
+        raise FactoryError("faltam neste clone commits para comparar a branch do card com o PR mesclado: rode "
+                           f"`git fetch origin` e `git fetch origin pull/{number}/head` e repita")
+    mine = card_patch(base, sha)
+    return mine is not None and mine == card_patch(base, oid)
+
+
+def diverged_message(card_id, url, number, sha, oid, exact):
+    """Recusa de codigo divergente, so com os comandos que se aplicam a este clone."""
+    branch = f"factory/{card_id}"
+    steps = []
+    if branch_sha(branch):
+        steps.append(f"`git branch -m {branch} backup/{card_id}-{sha[:12]}`")
+    steps.append(f"`git fetch origin pull/{number}/head:{branch}`")
+    tree = card_worktree(card_id)
+    if tree and Path(tree).is_dir():
+        steps.append(f"`git -C {shell_path(tree)} switch {branch}`")
+    align = ", ".join(steps)
+    head = (f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}, "
+            f"head mesclado {oid[:12]})")
+    if exact:
+        return f"{head}. Alinhe a branch com o PR: {align}; e repita o unblock"
+    return (f"{head}. Compare: `git diff {sha[:12]} {oid[:12]}`. Se o PR mesclado esta certo: "
+            f'`python3 factory/factory.py rework {card_id} --reason "conteudo do PR mesclado difere"`, '
+            f"alinhe a branch ({align}), verifique de novo (move qa, QA/Security, docs so leitura, move review, "
+            "CI) e registre `delivery` do mesmo PR. Se falta codigo do card no PR: abra outro PR com ele e "
+            "registre a entrega")
+
+
+def require_merged(card, by=None, url=None, exact=False):
     """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado).
-    `url` dispensa a entrega registrada (card bloqueado); as demais conferencias ficam."""
+    `url` dispensa a entrega registrada (card bloqueado); as demais conferencias ficam.
+    `exact`: a branch local precisa estar no head mesclado; sem ele vale tambem o mesmo conteudo."""
     url = url or delivered_pr(card)
     if not url:
         raise FactoryError("nenhum PR registrado na entrega desta rodada (entrega anterior a rework/replan "
                            "nao vale): registre de novo `delivery --kind pr --url <PR>`")
     repo, m = origin_repo(), PR_URL_RE.fullmatch(url)
-    if not m or f"{m[1]}/{m[2]}".casefold() != repo.casefold():
+    if not m:  # sem repetir a URL: pode trazer credencial
+        raise FactoryError("o PR nao e uma URL https://github.com/<dono>/<repo>/pull/<n>")
+    if f"{m[1]}/{m[2]}".casefold() != repo.casefold():
         raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
     pr = pr_on_github(url)
     merged_by = pr.get("mergedBy")
@@ -598,35 +653,45 @@ def require_merged(card, by=None, url=None):
     if not sha:
         raise FactoryError(f"sem a branch factory/{cid} neste clone: rode "
                            f"`git fetch origin pull/{m[3]}/head:factory/{cid}`")
-    if sha != oid and sha not in [c["oid"] for c in commits]:
-        n, branch = m[3], f"factory/{cid}"
-        raise FactoryError(
-            f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}). "
-            f"Se o PR foi atualizado com 'Update with rebase': `git fetch origin pull/{n}/head:refs/remotes/origin/pr-{n}` "
-            f"e `git cherry origin/pr-{n} {branch}`; sem nenhuma linha com '+': `git branch -m {branch} "
-            f"backup/{cid}-rebase`, `git fetch origin pull/{n}/head:{branch}`, `git -C <worktree do card> switch {branch}` "
-            "(o `branch -m` leva o worktree junto para o backup) e repita o approve. "
-            "Com '+' e codigo novo: abra outro PR com ele e registre a entrega")
+    if sha != oid:
+        merge = pr.get("mergeCommit")
+        merge_oid = merge.get("oid") if isinstance(merge, dict) else None
+        if not exact and not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in (oid, merge_oid)):
+            raise FactoryError(f"resposta do gh sem os campos esperados sobre o PR {url}: tente de novo")
+        if exact or not same_change(sha, oid, merge_oid, m[3]):
+            raise FactoryError(diverged_message(cid, url, m[3], sha, oid, exact))
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
     if merge_before_refusal(card, pr["mergedAt"]):
-        fix = (f"; para corrigir, desbloqueie sem --pr: {unblock_hint(card, with_pr=False)}"
-               if card["column"] == "blocked" else "")
+        fix = ""
+        if card["column"] == "blocked":
+            # no teto nao ha desbloqueio sem --pr: a dica ja diz card novo ou --pr com merge posterior
+            fix = (f"; {unblock_hint(card)}" if unblocks_of(card, to="build") >= MAX_UNBLOCKS else
+                   f"; para corrigir, desbloqueie sem --pr: {unblock_hint(card, with_pr=False)}")
         raise FactoryError(f"o merge do PR {url} e anterior a recusa e nao a desfaz: faca a correcao, "
                            f"abra PR novo e mescle, ou abra card novo{fix}")
     return {"url": url, "by": login, "merged_at": pr["mergedAt"], "base": pr["baseRefName"], "commit": sha}
 
 
-def require_clean_worktree(card_id):
-    """Gate merge e done: nada pendente no worktree do card."""
+def shell_path(path, windows=os.name == "nt"):
+    """Caminho como argumento de comando sugerido. Aspas duplas no Windows: valem em cmd, PowerShell e Git Bash."""
+    return f'"{path}"' if windows else shlex.quote(path)
+
+
+def require_clean_worktree(card_id, blocked=False):
+    """Gate merge, done e unblock --pr (blocked=True): nada pendente no worktree do card."""
     pending = worktree_changes(card_id)
     if not pending:
         return
     more = f" e mais {len(pending) - 5}" if len(pending) > 5 else ""
-    raise FactoryError(
-        f"worktree do card com mudanca pendente: {', '.join(pending[:5])}{more}. Efeito do OpenWiki: "
-        f"`python3 factory/factory.py wiki-clean {card_id}`; o resto: "
-        f"`git -C {card_worktree(card_id)} stash push -u`, ou `rework` se for codigo do card")
+    names = ", ".join(SECRET_REMOVED if has_strong_secret(n) else mask_secrets(n) for n in pending[:5])
+    stash = f"`git -C {shell_path(card_worktree(card_id))} stash push -u`"
+    if blocked:  # wiki-clean e rework nao valem em 'blocked'
+        fix = f"Guarde com {stash} e repita o unblock"
+    else:
+        fix = (f"Efeito do OpenWiki: `python3 factory/factory.py wiki-clean {card_id}`; o resto: "
+               f"{stash}, ou `rework` se for codigo do card")
+    raise FactoryError(f"worktree do card com mudanca pendente: {names}{more}. {fix}")
 
 
 def outcome(c):
@@ -1249,12 +1314,22 @@ def cmd_unblock(a):
         if origin in ("gate-merge", "gate-release") and not c.get("refused_at"):
             raise FactoryError("card sem a data da recusa: --pr nao vale; a saida e a decisao da pessoa, "
                                f"sem --pr: {unblock_hint(c)}")
-        proof = require_merged(c, a.by, a.pr)
+        require_clean_worktree(c["id"], blocked=True)  # antes de consultar o GitHub
+        proof = require_merged(c, a.by, a.pr, exact=True)
         by, dst = proof["by"], "qa"
     elif needs_person(c) and not (a.by and is_human(a.by)):
         raise FactoryError(f"origem '{origin}' exige decisao de pessoa (--by), agente nao conta: {unblock_hint(c)}")
     if dst == "build" and unblocks_of(c, to="build") >= MAX_UNBLOCKS:
-        raise FactoryError(f"teto de {MAX_UNBLOCKS} desbloqueios para build atingido: abra um card novo")
+        raise FactoryError(unblock_hint(c))
+    if dst in ("build", "qa"):
+        mine = [p for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+        for other, column, path in busy_paths(skip=c["id"]):
+            if any(overlaps(p, path) for p in mine):
+                raise FactoryError(f"caminho {path} ocupado por {other} (em {column}): espere esse card sair de "
+                                   "build/qa/review e repita o unblock")
+    # recusa antiga sem data: a decisao da pessoa data a recusa, e o merge passa a ter de ser posterior
+    if origin in ("gate-merge", "gate-release") and not c.get("refused_at"):
+        c["refused_at"] = now()
     if dst == "backlog":
         previous = rewrite_request(c, a)
     elif dst == "ready":
@@ -1605,12 +1680,18 @@ def docs_gate(c):
             raise FactoryError("o QA/Security/Client-Agent rodou depois do agente de docs: rode o docs de novo antes de ir para review")
 
 
+def busy_paths(skip=None):
+    """(card, coluna, caminho) ocupado por card em andamento, ate o merge; a fatia docs nao conta."""
+    return [(c["id"], c["column"], p) for c in all_cards()
+            if c["id"] != skip and c["column"] in ("build", "qa", "review")
+            for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+
+
 def compute_wave():
     cards = all_cards()
     # cards ja em andamento ocupam seus caminhos ate o merge: a onda nova nao pode pisar neles
     chosen = []
-    used = [p for c in cards if c["column"] in ("build", "qa", "review")
-            for s in c["slices"] if s["owner"] != "docs" for p in s["paths"]]
+    used = [p for _, _, p in busy_paths()]
     for c in cards:
         if c["column"] != "ready" or c["gates"]["implementation"] != "approved":
             continue

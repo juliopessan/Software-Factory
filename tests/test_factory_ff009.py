@@ -227,7 +227,7 @@ class TestPrOnGithub(Review):
         self.assertEqual(self.call(PR + "/", return_value=self.done(out=json.dumps(body).encode())), body)
         self.fake_run.assert_called_once_with(
             ["/usr/bin/gh", "pr", "view", PR, "--json", 
-             "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits"],
+             "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits,mergeCommit"],
             capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
 
     def test_failures_refuse(self):
@@ -389,10 +389,11 @@ class TestCardCodeInPr(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", msg)
         return self.git("rev-parse", "HEAD")
 
-    def proof(self, head, commits):
+    def proof(self, head, commits, merge=None):
         body = {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z", "mergedBy": {"login": "joana", "is_bot": False},
                 "headRefName": "fix/FF-009-r2", "headRefOid": head, "baseRefName": "main",
-                "isCrossRepository": False, "commits": [{"oid": c} for c in commits]}
+                "isCrossRepository": False, "commits": [{"oid": c} for c in commits],
+                "mergeCommit": {"oid": merge or self.second}}
         card = {"id": "FF-009", "delivery": [{"kind": "pr", "url": PR}]}
         with mock.patch.object(F, "pr_on_github", return_value=body):
             return F.require_merged(card)["commit"]
@@ -401,9 +402,22 @@ class TestCardCodeInPr(unittest.TestCase):
         self.git("branch", "factory/FF-009", self.second)
         self.assertEqual(self.proof(self.second, [self.first, self.second]), self.second)
 
-    def test_update_branch_keeps_the_local_commit_in_the_list(self):
-        self.git("branch", "factory/FF-009", self.first)
-        self.assertEqual(self.proof("c" * 40, [self.first, "c" * 40]), self.first)
+    def change(self, name):
+        (self.repo / name).write_text(name + "\n")
+        self.git("add", name)
+        return self.commit(name)
+
+    def test_update_branch_with_the_same_content_is_accepted(self):
+        self.git("switch", "-q", "-c", "factory/FF-009")
+        local = self.change("card.txt")
+        self.git("switch", "-q", "main")
+        self.change("base.txt")
+        self.git("switch", "-q", "-c", "pr", local)
+        self.git("merge", "-q", "--no-ff", "main", "-m", "update branch")
+        head = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "pr", "-m", "merge do PR")
+        self.assertEqual(self.proof(head, [local, head], self.git("rev-parse", "HEAD")), local)
 
     def test_local_branch_wins_over_the_remote_one(self):
         self.git("update-ref", "refs/remotes/origin/factory/FF-009", self.first)
