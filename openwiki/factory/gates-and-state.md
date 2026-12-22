@@ -7,16 +7,14 @@ sources:
   - resource: repo://factory/factory.py
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
-  - id: openwiki-source-44bf4523262a46fe886d83c6
-    resource: repo://.cursor/hooks/adapt.py
   - id: openwiki-source-1b82c0f101fa113faf1a9049
     resource: repo://factory/config.json
   - id: openwiki-source-18b95adb85a2a4d9ee345dc5
     resource: repo://factory/wt.sh
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:41:27.862Z
-generated: { by: "claude-code", at: "2026-12-21T23:41:27.862Z" }
+    at: 2026-12-22T01:01:21.711Z
+generated: { by: "claude-code", at: "2026-12-22T01:01:21.711Z" }
 ---
 
 # Estados, gates e retentativas
@@ -36,7 +34,7 @@ A triagem leva o card de `backlog` para `ready`, ou o bloqueia (segredo, pedido 
 
 Há três gates: `implementation`, `merge` (libera o acompanhamento e a entrega, não um merge) e `release`. Cada um só se aplica a uma coluna (`GATE_COLUMNS`): `implementation` em `ready`; `merge` e `release` em `review`. Só se suspende um gate pendente, e só se aprova ou recusa um gate suspenso. Um gate recusado bloqueia o card.
 
-**Só o gate `merge` é humano.** Para aprová-lo ou recusá-lo, `--by` precisa ser um humano identificado: `is_human` normaliza o nome (unicode, caixa, invisíveis) e recusa o que se parece com um papel de agente; se `FACTORY_HUMANS` estiver definida, só os nomes dessa lista passam. É uma heurística sobre o nome, não autenticação: `factory.py` não verifica quem digitou o comando. No Claude Code, o `.claude/settings.json` também pede confirmação (`ask`) para os comandos `gate merge approve` e `gate merge refuse`; o adaptador do Cursor não reproduz esse `ask`. Nos gates `implementation` e `release` o orquestrador registra a decisão: sem `--by`, vale o ator do comando.
+**Só o gate `merge` é humano.** Para aprová-lo ou recusá-lo, `--by` precisa ser um humano identificado: `is_human` normaliza o nome (unicode, caixa, invisíveis) e recusa o que se parece com um papel de agente; se `FACTORY_HUMANS` estiver definida, só os nomes dessa lista passam. É uma heurística sobre o nome, não autenticação: `factory.py` não verifica quem digitou o comando. No `.claude/settings.json` não há `ask` no terminal (`ask: []`): em `review`, `cmd_delivery` registra a entrega antes do merge e o PR sai do rascunho (`gh pr ready`), ficando o merge no GitHub como única ação humana. Nos gates `implementation` e `release` o orquestrador registra a decisão: sem `--by`, vale o ator do comando.
 
 ## Retentativas e rodada nova
 
@@ -54,8 +52,8 @@ O `review_gate` só procura os relatórios de QA e Security na evidência regist
 
 Limites:
 
-- um card que já estava em `qa` quando essa regra passou a existir não tem `qa_since` (vale 0), então nada vence por esse motivo até uma nova entrada na coluna;
-- um `PASS` vencido, registrado depois de um `FAIL` do mesmo papel, ainda substitui esse `FAIL`. A checagem vira `NOT_RUN` e deixa de barrar o `review`.
+- um card que já estava em `qa` sem `qa_since` precisa registrar de novo os relatórios de QA e Security antes do primeiro `move review`;
+- uma verificação registrada fora de `qa`/`review` ou um `NOT_RUN` não apagam um `FAIL` vigente.
 
 ## Docs depois do QA
 

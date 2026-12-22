@@ -27,8 +27,8 @@ sources:
     resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:47:15.222Z
-generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
+    at: 2026-12-22T01:01:21.711Z
+generated: { by: "claude-code", at: "2026-12-22T01:01:21.711Z" }
 ---
 
 # Hooks e travas de segurança
@@ -57,7 +57,7 @@ Analisa o comando por **tokens** (`shlex`), não por regex sobre texto: aspas, e
 Todos os papéis podem usar comandos de leitura de uma lista (nos leitores de arquivo, com um conjunto fechado de opções em `strict_allowlist.json`), `git` e `gh` de consulta e `python3 factory/factory.py` com `show`, `board`, `stats`, `verify-trail` ou `scope-check`. Além disso:
 
 - `pr-review` comenta no PR e roda `ocr delegate preview|rule`;
-- `integrations` abre e edita issues, mexe em labels e assignees, comenta em issues e PRs, cria e consulta work item e abre PR em rascunho;
+- `integrations` abre e edita issues, mexe em labels e assignees, comenta em issues e PRs, cria e consulta work item, abre PR em rascunho e promove o PR a pronto (`gh pr ready`);
 - `builder` roda verificação local, sem watch: `tsc --noEmit`, `vitest run` e `jest` via `npx` ou `pnpm exec`, e `pytest` e `unittest` via `python3 -m`. Opções de instalação como `-y` e `--package` são recusadas, mas `npx` sem `--no-install` é aceito, então o guard não impede que o `npx` busque um pacote ausente.
 
 Os demais papéis ficam só com a leitura.
@@ -70,12 +70,12 @@ O guard olha o **texto literal** dos argumentos, antes de o shell expandi-los:
 - nos leitores de arquivo, o argumento que aponta um caminho (tem `/`, começa com `.` ou existe no diretório corrente) precisa resolver, já seguidos os links simbólicos, para dentro do projeto, de `../wt`, de `/tmp` ou de `/var/tmp`. Padrões com glob são expandidos e conferidos;
 - caminho que começa com `~` é recusado.
 
-Isso não limita a leitura a essas raízes nem a afasta de arquivos sensíveis:
+Além do texto literal, o modo estrito fecha os contornos de expansão e varredura:
 
-- uma variável de ambiente no argumento (`$NOME`) não é expandida nem recusada. O guard confere o texto, e o shell lê o que a variável apontar; `echo $NOME` mostra o valor dela. A forma `${...}` é recusada;
-- o `cd` aceita um caminho literal fora das raízes, e um leitor sem argumento que aponte caminho (um `ls`, um `grep -r` só com o padrão) roda lá;
-- a leitura recursiva (`grep -r`, `rg`, inclusive com `--hidden` e `--no-ignore`) não confere os arquivos que percorre, e alcança um arquivo sensível dentro do diretório varrido;
-- os comandos `git` de consulta não passam pela conferência de nomes sensíveis.
+- expansão de variável (`$VAR` e `${...}`) fora de aspas simples é recusada;
+- o `cd` exige caminho literal cujo `realpath` fique dentro das raízes permitidas (fora da raiz de `/tmp`, de `/tmp/claude-*` e de diretórios sensíveis), e leitores sem argumento posicional validam `.`;
+- a leitura recursiva (`grep -r`, `rg`, `find`, `ls -R`, sem `--hidden` nem `--no-ignore`) percorre a árvore antes de liberar e recusa links para fora das raízes ou arquivos sensíveis;
+- os comandos `git` de consulta conferem caminhos e revisões (`<rev>:<caminho>`), proíbem `:(...)` e globs em caminhos e restringem `git config` a `--get`/`--get-all` em chaves não sensíveis.
 
 ### Segredo no comando
 
@@ -93,7 +93,7 @@ Para as formas escritas literalmente no comando, `check_push` recusa:
 - destino `main` ou `master`, escrito também como `heads/main` ou `refs/heads/main`;
 - push sem refspec, ou com `HEAD`/`@`, quando a branch atual é `main`/`master` ou não pode ser determinada.
 
-No modo principal há um limite: um refspec que depende de variável ou substituição que o guard não consegue resolver (por exemplo, `git push origin "$DESTINO"` sem `DESTINO` definida no próprio comando) não é barrado. O mesmo vale para um alvo de escrita que começa com uma variável não resolvida ou contém crase. O estrito não permite `git push` e recusa substituição de comando.
+No modo principal, qualquer argumento ou refspec de `git push` e qualquer alvo de escrita (`check_write_target`) que continuem dinâmicos após expandir variáveis atribuídas no próprio comando são recusados. O estrito não permite `git push` e recusa substituição de comando.
 
 ## scope_guard (PreToolUse em Write/Edit)
 
@@ -101,13 +101,13 @@ O estado da Factory (`cards`, `specs`, `reports`, a trilha, o registro de despac
 
 No modo principal, o `bash_guard` também ignora a caixa e protege o estado nos comandos de escrita que reconhece, como redirecionamentos, `rm`, `mv` e `cp`, mas só na raiz ativa (`FACTORY_HOME` ou o `factory/` do projeto).
 
-Quando o agente está numa branch de card, o destino precisa estar dentro do próprio worktree. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree em `wt/`, com ou sem prefixo no nome (`wt/FF-007` ou `wt/projeto-FF-007`). Nesse contexto só se escreve com a branch exatamente `factory/FF-NNN` e dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada, assim como as áreas sempre proibidas (`.git`, `.github`, `.claude`, `.cursor`, `factory`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`). HEAD solto também é bloqueado.
+Quando o agente está numa branch de card, o destino precisa estar dentro do próprio worktree. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree em `wt/`, com ou sem prefixo no nome (`wt/FF-007` ou `wt/projeto-FF-007`). Nesse contexto só se escreve com a branch exatamente `factory/FF-NNN` e dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada, assim como as áreas sempre proibidas (`.git` e o estado `factory/{cards,specs,reports,trail.jsonl,dispatch.jsonl,.lock}`). Código da fábrica (`factory/`), `.claude/`, `.cursor/` e `.github/` podem ser alterados por card quando declarados explicitamente nas fatias. HEAD solto também é bloqueado.
 
 Fora de branch de card a escrita segue sem pedir confirmação, inclusive nos arquivos de hooks e de configuração. A confirmação humana fica no merge.
 
 ## Permissões do harness
 
-O `.claude/settings.json` pede confirmação (`ask`) só para `gate merge approve` e `gate merge refuse`. E nega (`deny`), entre outros, `gh pr merge`, `gh pr review`, force-push e `git merge`.
+O `.claude/settings.json` não usa `ask` (`ask: []`), permite `gh pr ready` e nega (`deny`), entre outros, `gh pr merge`, `gh pr review`, force-push e `git merge`.
 
 A negação de leitura de `.env` cobre só a ferramenta `Read` em `./.env` e `./.env.*`. No modo principal, o `bash_guard` não checa leitura de arquivos sensíveis; essa checagem existe no estrito.
 

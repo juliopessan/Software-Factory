@@ -7,7 +7,7 @@ sources:
   - resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:47:15.222Z
+    at: 2026-12-22T01:01:21.711Z
 generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
 ---
 
