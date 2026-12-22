@@ -21,14 +21,14 @@ sources:
     resource: repo://.cursor/hooks.json
   - id: openwiki-source-44bf4523262a46fe886d83c6
     resource: repo://.cursor/hooks/adapt.py
+  - id: openwiki-source-f0713b0ddc621cc598611676
+    resource: repo://docs/specs/factory-spec.md
   - id: openwiki-source-5b69920faeeea40dffc02706
     resource: repo://factory/branch_wall.py
-  - id: openwiki-source-ab08eaf3fae4a8af42806971
-    resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T01:01:21.711Z
-generated: { by: "claude-code", at: "2026-12-22T01:01:21.711Z" }
+    at: 2026-12-22T11:24:11.043Z
+generated: { by: "claude-code", at: "2026-12-22T11:24:11.043Z" }
 ---
 
 # Hooks e travas de segurança
@@ -73,15 +73,20 @@ O guard olha o **texto literal** dos argumentos, antes de o shell expandi-los:
 Além do texto literal, o modo estrito fecha os contornos de expansão e varredura:
 
 - expansão de variável (`$VAR` e `${...}`) fora de aspas simples é recusada;
-- o `cd` exige caminho literal cujo `realpath` fique dentro das raízes permitidas (fora da raiz de `/tmp`, de `/tmp/claude-*` e de diretórios sensíveis), e leitores sem argumento posicional validam `.`;
+- o `cd` exige caminho literal cujo `realpath` fique dentro das raízes permitidas (fora da raiz de `/tmp`, de `/tmp/claude-*` e de diretórios sensíveis), e leitores sem argumento posicional validam `.`. Caminho do Windows com letra de unidade (`C:/x`) é tratado como absoluto, e `..` para na raiz da unidade (`pjoin`, também usado no modo principal);
 - a leitura recursiva (`grep -r`, `rg`, `find`, `ls -R`, sem `--hidden` nem `--no-ignore`) percorre a árvore antes de liberar e recusa links para fora das raízes ou arquivos sensíveis;
 - os comandos `git` de consulta conferem caminhos e revisões (`<rev>:<caminho>`), proíbem `:(...)` e globs em caminhos e restringem `git config` a `--get`/`--get-all` em chaves não sensíveis.
 
 ### Segredo no comando
 
-O `bash_guard` recusa um comando com segredo de formato forte, procurando também sem aspas nem barras invertidas e na junção dos argumentos, para pegar uma chave partida entre eles. A detecção é por padrão: uma chave montada por variável ou por outro meio na hora da execução não é vista.
+O `bash_guard` recusa um comando com segredo de formato forte, procurando nos argumentos já sem aspas nem barras invertidas. Para pegar uma chave partida, cola todos os argumentos e procura os formatos fortes, exceto `sk-`. A chave `sk-` tem busca própria (`split_sk_key`), em que o quanto se junta depende de o início parecer chave ou nome comum; opção ou caminho encerra a junção, e o argumento vazio não separa pedaços. A detecção é por padrão: uma chave montada por variável ou por outro meio na hora da execução não é vista.
 
-Há falso positivo. Na junção, a fronteira antes do prefixo não é exigida, então um argumento comum que comece com `sk-` pode ser recusado quando, somado aos argumentos seguintes, forma depois do prefixo 20 ou mais caracteres aceitos pelo padrão.
+Limites declarados em `docs/specs/factory-spec.md`:
+
+- `sk-refactor configuration` ainda é recusado (falso positivo);
+- chave que começa como nome comum e segue só com letras passa;
+- início curto e comum (como `sk-fix`) seguido de pedaços com menos de 8 caracteres passa, mesmo com dígitos;
+- `sk-` sozinho seguido de pedaços curtos só com letras passa.
 
 ### Push na main
 

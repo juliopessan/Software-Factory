@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a31df2d794233f43bd9def4faefbfb5f00af63979cb5689a36eb07d6cbb5769a",
+  "pageVersion": "sha256:d1ac4509b4ddcc3156a88773b01e89094a947cec077ebece4a0e4496ee539be5",
   "claims": [
     {
       "id": "claim_add7a15f79bc4f4b8ac3a3e634ec45c4",
       "statement": "O bash_guard analisa por tokens (shlex) em dois modos (principal e estrito); bash_guard e scope_guard bloqueiam em erro interno.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1196-L1204",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1233-L1241",
           "version": "repo-lines-v1:sha256:c4901ed55c1f513ca54cf9f1f569076e4b3b7a25c290e799dfb2f551e89b0a05:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ4NmZmNWNmOTM2M2I0NDI5MzM2ODAzYjJjOTYwZTczZGE4YzQ3ZmEwYzZmNjc2NThkMTRiMzIzY2QyMmQzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JkMTYyMDE4YzY4ODM5NDA5ZWE3YjAxODVjZTdjODUyOGMwYWNlZTU5ZTM3MzVlMjMwMWE3NjI0YTIzMWJkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQ2Mjg0ZWUwNmJmYmFiZWUzMzQxNmU3YTUwNGMxY2NmMzQ5MDFkMWNmMjQwYmI0Yjg4Zjk3NWEyMjY2OTZiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
@@ -25,7 +25,7 @@
       "statement": "O modo estrito vale quando o payload traz agent_id de um agente que não é o chief-of-staff, ou FACTORY_BASH_MODE=strict.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1189-L1193",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1226-L1230",
           "version": "repo-lines-v1:sha256:38f63cea164a63dfd6963ceceab190df6e68b684a46d696c3f390da7c1b43f37:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVjZGVjN2ZlZTc5ZGIxMjc1NzQ0YTAyNzFjMzFiODNkNmJmOThlNTU3NjU0YzJlMWRiMDhhNWM0MzgwMzFhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDliYmI0MjA4M2YwZTA1MWEyYTQyYTFlNmI0YmRjMzBmOTI5N2ExYjc3OTVhNDZhMWM0NmEwYWVmZjc4NGRkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUzMmZhZWZhYTJjYjY0OTU3ZDU0ZjM5OWFmNzQ1YjRlODI3YzJmODRlNDRkZGUzN2I5NGFiYTdmYjg0ZDBmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         }
       ]
@@ -35,7 +35,7 @@
       "statement": "Para formas literais, check_push recusa force-push, deleção, mirror, prune, --all/--branches (inclusive abreviados), flags curtas com f/d, refspec com +, glob ou deleção, destino main/master (também como heads/ ou refs/heads/) e push sem refspec ou com HEAD/@ em branch protegida ou desconhecida.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L271-L306",
+          "resource": "repo://.claude/hooks/bash_guard.py#L275-L310",
           "version": "repo-lines-v1:sha256:737ef45df564c8bd78c912c916969dc79212feab27276c6c1f7ad12b29254aee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NzQ0ODZlNzQ1NGQxZjQ3MWZmNjk1MTZlN2QwNGQ0YjBjNzIxZTA0NWVlNGQ5ZDZkN2E3OTc5YmE0ZGEyMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYzI0ZDFmYzIxOTdkYzFmMjEwNjU4OGNkNDUzOTRjZjM4NmQ2ZjA3YmU5NmU4N2VkOTlkZDYwYzI5MjFiY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTc0MWM3OGU2NjBhMWZkY2JjZWYwNzkyMjQ0YTZlYWIyYzQzNjU4ZjJiMjQxMGM0YjZlMGRkOWQwN2M4MGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0Y2FkMzdlN2FmNGZlOWYxNDQ4MGZkMGM0ZGNkMGYxNDAxNjEwZGU4NTM0ZjVkMzgxMjM3ZjI1MzUxOTQ3MzUifQ"
         }
       ]
@@ -59,7 +59,7 @@
       "statement": "settings.json mantém ask vazio, permite gh pr ready e nega gh pr merge, gh pr review, force-push, git merge e a leitura por Read de ./.env e ./.env.*; o bash_guard só checa leitura sensível no modo estrito.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L960-L960",
+          "resource": "repo://.claude/hooks/bash_guard.py#L964-L964",
           "version": "repo-lines-v1:sha256:5bf917bb723815eec83abe0c6b558726d1ff9b072333108e7b51ca745111c2d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJmOTE3YmI3MjM4MTVlZWM4M2FiZTBjNmI1NTg3MjZkMWZmOWIwNzIzMzMxMDhlN2I1MWNhNzQ1MTExYzJkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJmOTE3YmI3MjM4MTVlZWM4M2FiZTBjNmI1NTg3MjZkMWZmOWIwNzIzMzMxMDhlN2I1MWNhNzQ1MTExYzJkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzc0YjZlOGEwMWUxNDk0MzVjMjM1Nzc3NzhmYWE3MDJmZTkwNDhmOWE5MDcwNzVkNWJjY2UxY2Y1MzNiNzdlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYzNmUyMTllNmMzODg4YjIyNDI4MDJjMTAyMWE3YTQwNTMwMjQ0NGZhNDE1ZDgyYzk0ODlhYWIzN2NhNmJiNSJ9"
         },
         {
@@ -101,7 +101,7 @@
           "version": "repo-lines-v1:sha256:fcee3ab672da349a0fd5e9d847e1852be7434280b34873ed6f1eaacfcb429d32:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxYzVhZWI1YmMwNjg0MDRhYTVmNGI1NTAxNzQ0YzMxYmUyMmQ4NWY2NTQ4ZGFmMGJiNzVlNjkxMDgzMjJjNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YWM4NjllMDJlNmI4MjE5Njg4NzJiODEwYTA4M2Q4NTlkODZjNzY5YWJjMTgzZjcyNTA5MGJiMDg5ZDk3ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhMjgxMmRkMmM3ZTUwYjU0MTIyYzAxMWUzM2JkZGZhMTgyNzJhNDc4ZTJhZmRjOTU5ZDcyZjljM2RlZjNjNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNjg1ZDgyZWI1ODZlODEwYTQ1MjIyMGE2YTExZjVhNTQzM2Q0OGRjODBhYzQ2YzI2YmY0YWM5YTA5NDJiZTMifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1182-L1186",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1219-L1223",
           "version": "repo-lines-v1:sha256:05688ee3cee40054c46057246b4f468007409b77c46a4c88044afc3b3eda9a52:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI1YzgyNjMyZmM4MmQ0YjJjMzQwZjQyNTU4YmEzZGZhMzFjNzY1NWRmNmZjYzE2OGI0ZmRjZTU3ZmFjNjA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk0YTcwZWRlZTdhZTAzOWExZWIyNGMwMjhjNmNhNTU2ZWZjMTI4NjBlNzAzN2NkYjAzYjIwYWIyMGU3MWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4ZWVjY2ZlNTg3N2I0ZTE4MTVmNzIyNmY1NmIwMzRkNWJkNWNhNGVlMWI3YzcwOWI1NjExZjlkYTMwYzY5ZiJ9"
         },
         {
@@ -131,7 +131,7 @@
           "version": "repo-lines-v1:sha256:d4edadc0b82bc0399c976520c9696a6250865f99f1b9f67e4434c9c0cb7246f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFmZWY1YjllOGRlYzcyZjhlMTlmZjg3ZGNkOTQ5YzM0ZTFjMGFhNjcwYjRkNTI3MzgwMGIzYWMxMTkwNjljNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMxNjBlMmNkOTY2ZDNjYWU0ZGQ1N2E2NzY2NzE2MWJmNGZkOTUxNzkwODUwMmViMGUwZGFlZWM0ZTY1MDU1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTkwMjFiYjQyNDRiNDYxZmE4NzE3MjA2NTAxMjA2NTAzZTQ2NWM5NTE1ZjI1ZDYxMWNkODAxNWQ4ZDRkZGViOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRmNDQ0YmNlOTRkMTE3NTFhYTE1NTgyYTdlZWExMmMwY2EzNGE2MTRkZjBiYmVhZGI5M2M1YjI5MWY2YzZiNyJ9"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L181-L210",
+          "resource": "repo://.claude/hooks/bash_guard.py#L185-L214",
           "version": "repo-lines-v1:sha256:1cc089ab218e99af981cf42b8c1c60fe4bcaa08b83a61c10a71b74332eb89123:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0Y2ZkNDg5NTExZmM1ZTJjYzJlNDhmNTU2NzRmMjI0MWI4ZTVkMzczZGM3ZDkwMDlmYjc5N2FjMGU3ZDE4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmM0NzExZWNjYTA0NTBhZmM4MzI3NzlhODg2NzZhN2M2OTYwZmEzZGE1YWY0MTBlZTAyZDFlMDE1MTU5MWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2ZDEwMTYxMTM3YWMyMzA4ZTlkYzU2MmI4ZmE0ZjQwMWMzYjM5ZWFmM2QzY2MwMmZjYTJjZmM4MDBjMjJiOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4YTVmMTljNzc1ZTYwOGM2ZjIzYzRkNWQwZTYzNmQ3MmE3YTY2ZGVkZDNlNDU0NjBmYmU5YjUxNWU3YmIzOWYifQ"
         },
         {
@@ -155,15 +155,15 @@
       "statement": "No modo estrito todos os papéis usam comandos de leitura de uma lista (leitores de arquivo com opções fechadas), git e gh de consulta e factory.py de leitura; pr-review comenta e usa ocr delegate; integrations abre e edita issues, mexe em labels e assignees, comenta em issues e PRs, cria e consulta work item, abre PR em rascunho e promove PR com gh pr ready; builder roda verificação local.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L396-L400",
+          "resource": "repo://.claude/hooks/bash_guard.py#L400-L404",
           "version": "repo-lines-v1:sha256:41f6bdda98bff02829c5cd8af382d12f6c3d43c6bf44b8395817686ead9e51db:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0MDRjZWU0YWE3OTE3MjgwMmRmYzYwZmQxMTIzN2ViZTZjNWMyMzhkZjBiNWIyOWFjYmZlZmE4NDNiNjY0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzViOWU0YjkxZTRlOWFmZmMwNjI5ZjI0NmU2Y2Q2ZDlhNDcxYWM2YzYyNTY1NzBiYzYyYzA1NTVlZDgzOTIzNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY3MDYwNjExZWRiMTk3MWM4NTk4ZmZjM2MzOWZhYWEwMjcwOGQzNWY0MDBlZDcyMzE2MjRhMzU4ODIzOTVjNCJ9"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L615-L618",
+          "resource": "repo://.claude/hooks/bash_guard.py#L619-L622",
           "version": "repo-lines-v1:sha256:f29ab22808f0bc186cd55071b12325567077af4a3dee9cc2bd3b780728ab4e8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FmNjIxMmQyM2ZjNTk3NmU5YzMxMTM3Y2ExYmFjZjlhZDQxMTZjYTQ3NWU0NjdhYzQ4YTAwYjlkNTI4NDIzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFlZjJkODcxYzI3MWRiYWU5MDAxMjZmNDM2YzEzMTZiOWM1YmNlYzcyYTZiNjUwZDhlYjM1YzJhODc0YjM1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFlMjcyZWY1NWNhNGQ4MDczODc3YmMxMDViMGE5ODM4YTQxMGYwNGVmYzAwY2ZlNDRlMzQwMWY0YWU4Y2Q5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTMxZjVlM2VmNTgxZjg5MDhiOWUxNDZjMGYxNWIyOTZmZWQ1ZDEwYTY2YzVjMDRiMjZkMWUxMzBmZjMwNzBmMyJ9"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L839-L869",
+          "resource": "repo://.claude/hooks/bash_guard.py#L843-L873",
           "version": "repo-lines-v1:sha256:5beabcb22e3b481e1f07433dd2bc7340d5fe461b5d30165107f9ceb3fec1ceb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NGYyYmJiMzAyZTQwZmU3ZGY5ZGY5ZDM3NmJhMjg0YjJkOWI5MjE4ZjRiMGMwMTE1NGRiYTFjZDRhNjU4MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyZDAyYTA4M2JjNzJkNGJhYjZmOTI0MTA5YzRiZWM3NzVmZjk1YjQ0ZDhkYzRjNTM0ZTc2ZDI3NzZmZDBjNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZTI5ZjJkNjk5ZWNkMDA4ODhjODhjYzljMWM1OGQ0N2Q0YjIzZmU1N2Y0ZTRhYjE4ODIxOWU2MjYxOGQ4YTAifQ"
         }
       ]
@@ -205,7 +205,7 @@
       "statement": "bash_guard e prompt_guard usam o padrão de segredo do factory.py; o scope_guard usa o factory.py para conferir as fatias e não lê o conteúdo escrito.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1187-L1188",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1224-L1225",
           "version": "repo-lines-v1:sha256:f28545acbb6be4ebbbff268b5528ee2b6e5e13c53c61fa90a447464c5807b68d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMwYjA1ZDkzMzY2YmI3ZDA3NzhjMjZlMjQwNGVlMjk3YmNlY2Q4YTk1NzI2OWIzY2UwMGU2ZWQxOWZiODY3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcwZTNlN2UzM2U3YWY0ZDUyYTg2OWIzMjU0ZDI0NGQ4ZDBjOWZlNGZiODFkMTMxZTJkNjkyM2MzMGJiZTBhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkwYmQ3MzgyZTgwMDBhN2UyZTYyOTZmOTI4YmVkYmM3MGY5MTEzYThmYzEzNDQ4M2M0YzE0NmE4NjEwMTI4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA0ZTc3ZGI4NGNjNTM3ZTE1N2JlYTZkMjBkMTVhZmYyMzI4YjUyZDg4ZTE3YWViOTgxZGZmZGI5N2MzNjViNSJ9"
         },
         {
@@ -233,7 +233,7 @@
       "statement": "O builder só roda tsc, vitest e jest via npx ou pnpm exec e pytest e unittest via python3 -m; npx com -y ou --package é recusado, mas npx sem --no-install é aceito.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L839-L869",
+          "resource": "repo://.claude/hooks/bash_guard.py#L843-L873",
           "version": "repo-lines-v1:sha256:5beabcb22e3b481e1f07433dd2bc7340d5fe461b5d30165107f9ceb3fec1ceb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NGYyYmJiMzAyZTQwZmU3ZGY5ZGY5ZDM3NmJhMjg0YjJkOWI5MjE4ZjRiMGMwMTE1NGRiYTFjZDRhNjU4MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyZDAyYTA4M2JjNzJkNGJhYjZmOTI0MTA5YzRiZWM3NzVmZjk1YjQ0ZDhkYzRjNTM0ZTc2ZDI3NzZmZDBjNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZTI5ZjJkNjk5ZWNkMDA4ODhjODhjYzljMWM1OGQ0N2Q0YjIzZmU1N2Y0ZTRhYjE4ODIxOWU2MjYxOGQ4YTAifQ"
         }
       ]
@@ -243,44 +243,40 @@
       "statement": "No modo principal, argumentos/refspecs dinâmicos não resolvidos em git push e alvos dinâmicos em check_write_target são barrados; o estrito não permite git push nem substituição de comando.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L226-L232",
+          "resource": "repo://.claude/hooks/bash_guard.py#L230-L236",
           "version": "repo-lines-v1:sha256:833192026dd4ac2f605c4436cb6c83b6260d068996a7c455368ac3e3ffdd4aef:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdlNDJkZWRlYzM2OWJkMjYwYTJkY2RmMDBmZjNjZDdlNWQ5MWFjYzU5MDdiNjUzNzAxZDA4YzQ5MDYzYTY5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTU1MDBiYjI5MGM5NTQ4OTQ3MWU3Mzc4MDQwNjM3ODdmMTU1NTFmZTJjNmZlOTZhM2FkMjhkMTFjMzk5YmViZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBiMjFiZjg5NWZhZTJkNzM5MjBkOTMxNzhjZmQ1ODQxY2RmOGY5NTI0NTE2YzhhNTY1ODQzNmE0YWM0OGYzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjZiZDkzMTVjZmFjZjI5MDY1NmE1NzYwNjZmM2Y3NWU0YTA4NDY3MDY1OWI5Y2M5YjA4ODIxNzQxN2FhOTUyMyJ9"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L271-L306",
+          "resource": "repo://.claude/hooks/bash_guard.py#L275-L310",
           "version": "repo-lines-v1:sha256:737ef45df564c8bd78c912c916969dc79212feab27276c6c1f7ad12b29254aee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NzQ0ODZlNzQ1NGQxZjQ3MWZmNjk1MTZlN2QwNGQ0YjBjNzIxZTA0NWVlNGQ5ZDZkN2E3OTc5YmE0ZGEyMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYzI0ZDFmYzIxOTdkYzFmMjEwNjU4OGNkNDUzOTRjZjM4NmQ2ZjA3YmU5NmU4N2VkOTlkZDYwYzI5MjFiY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTc0MWM3OGU2NjBhMWZkY2JjZWYwNzkyMjQ0YTZlYWIyYzQzNjU4ZjJiMjQxMGM0YjZlMGRkOWQwN2M4MGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0Y2FkMzdlN2FmNGZlOWYxNDQ4MGZkMGM0ZGNkMGYxNDAxNjEwZGU4NTM0ZjVkMzgxMjM3ZjI1MzUxOTQ3MzUifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L933-L933",
+          "resource": "repo://.claude/hooks/bash_guard.py#L937-L937",
           "version": "repo-lines-v1:sha256:eee36d1194674fd54ab5975a99849ddf6c662b220c2623e5d5be196473e410b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlMzZkMTE5NDY3NGZkNTRhYjU5NzVhOTk4NDlkZGY2YzY2MmIyMjBjMjYyM2U1ZDViZTE5NjQ3M2U0MTBiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlMzZkMTE5NDY3NGZkNTRhYjU5NzVhOTk4NDlkZGY2YzY2MmIyMjBjMjYyM2U1ZDViZTE5NjQ3M2U0MTBiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg5ODQ1OWJmOWIyNDVlYWMzMzdmZDA0NDFlMGUwMTYxYTJmYTIxYWEyOTc4OGRlN2RmMmJiNDVjYWRjMGZlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI5NDNjYmIzYTdjZWU4ZTIwNmVhMDg1MGYyZmVjNzgwMDcwOWNhODUyMGExZmQwZGU5ZTc0MWYyZGZlODFmNiJ9"
         }
       ]
     },
     {
       "id": "claim_de7faec7b6b445bfad1078ffc5242957",
-      "statement": "O bash_guard recusa segredo de formato forte no comando, inclusive sem aspas e barras invertidas e partido entre argumentos.",
+      "statement": "O bash_guard recusa segredo de formato forte no comando, inclusive sem aspas e barras invertidas e partido entre argumentos (sk- por split_sk_key, os demais pela junção de todos os argumentos).",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1144-L1169",
-          "version": "repo-lines-v1:sha256:f103c9e43d0a43f01861c5397af7a6001ea575454923948cc7d9af2ccd37e846:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMTc0YTVlMmUyNTMzYzEzMDBmNWZlZjIyNzI2NGMyY2I4MGJjMGIzMzIwZmVlYTkwOTBiZmEzYTAwZGJhZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNzg1OGEyMTU3OGYxYzQ3OTY2M2U4NDIwZjZmNjRlOWUwY2U4YjcxNGU5MmIwMTc3NDJmNzU1NDUzZTFmMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWI1MjNjMTFlMmIzZWU0NzdjMDQyZDgzMTUxNDRjNTJlNWU3NzM5OThhYzI0ZWZiMTVhZDEzOWU1ZWVmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0Mzc4NmE5MWYwNWNkZGZlYTljMzJkOGEyMzY5ODE4MDVhY2NhOWQyMDY4NGE1ZTM1NDljZGNhOTNlMDk0ZjAifQ"
-        },
-        {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1187-L1188",
-          "version": "repo-lines-v1:sha256:f28545acbb6be4ebbbff268b5528ee2b6e5e13c53c61fa90a447464c5807b68d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMwYjA1ZDkzMzY2YmI3ZDA3NzhjMjZlMjQwNGVlMjk3YmNlY2Q4YTk1NzI2OWIzY2UwMGU2ZWQxOWZiODY3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcwZTNlN2UzM2U3YWY0ZDUyYTg2OWIzMjU0ZDI0NGQ4ZDBjOWZlNGZiODFkMTMxZTJkNjkyM2MzMGJiZTBhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkwYmQ3MzgyZTgwMDBhN2UyZTYyOTZmOTI4YmVkYmM3MGY5MTEzYThmYzEzNDQ4M2M0YzE0NmE4NjEwMTI4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA0ZTc3ZGI4NGNjNTM3ZTE1N2JlYTZkMjBkMTVhZmYyMzI4YjUyZDg4ZTE3YWViOTgxZGZmZGI5N2MzNjViNSJ9"
+          "resource": "repo://.claude/hooks/bash_guard.py#L1148-L1206",
+          "version": "repo-lines-v1:sha256:0ceed92956c78db72ee0fd2bce49eb9d5d9f003040e5718a114aed5aba1e60b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3YTBjM2UzY2ZhN2YzZWU5YjEyZDE5OGI1MmE2NzQ5ZGUyZmUzY2IzNWI5OWRjY2I1MjY1NWE2YjZmMDk1MzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MGUzZTdlMzNlN2FmNGQ1MmE4NjliMzI1NGQyNDRkOGQwYzlmZTRmYjgxZDEzMWUyZDY5MjNjMzBiYmUwYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWI1MjNjMTFlMmIzZWU0NzdjMDQyZDgzMTUxNDRjNTJlNWU3NzM5OThhYzI0ZWZiMTVhZDEzOWU1ZWVmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0Mzc4NmE5MWYwNWNkZGZlYTljMzJkOGEyMzY5ODE4MDVhY2NhOWQyMDY4NGE1ZTM1NDljZGNhOTNlMDk0ZjAifQ"
         }
       ]
     },
     {
       "id": "claim_d866c126b242440b8b16fb55959e737e",
-      "statement": "A busca na junção dos argumentos não exige fronteira antes do prefixo, então um argumento comum começado por sk- pode ser recusado quando, com os seguintes, forma 20 ou mais caracteres aceitos depois do prefixo.",
+      "statement": "A busca de chave sk- partida tem falso positivo e falso negativo declarados: sk-refactor configuration é recusado, e chave que começa como nome comum e segue só com letras, ou início curto com pedaços de menos de 8 caracteres, passa.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1144-L1169",
-          "version": "repo-lines-v1:sha256:f103c9e43d0a43f01861c5397af7a6001ea575454923948cc7d9af2ccd37e846:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMTc0YTVlMmUyNTMzYzEzMDBmNWZlZjIyNzI2NGMyY2I4MGJjMGIzMzIwZmVlYTkwOTBiZmEzYTAwZGJhZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNzg1OGEyMTU3OGYxYzQ3OTY2M2U4NDIwZjZmNjRlOWUwY2U4YjcxNGU5MmIwMTc3NDJmNzU1NDUzZTFmMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWI1MjNjMTFlMmIzZWU0NzdjMDQyZDgzMTUxNDRjNTJlNWU3NzM5OThhYzI0ZWZiMTVhZDEzOWU1ZWVmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0Mzc4NmE5MWYwNWNkZGZlYTljMzJkOGEyMzY5ODE4MDVhY2NhOWQyMDY4NGE1ZTM1NDljZGNhOTNlMDk0ZjAifQ"
+          "resource": "repo://.claude/hooks/bash_guard.py#L1151-L1191",
+          "version": "repo-lines-v1:sha256:9b70d47950cf203f5d38be15f6061d088a45095fc2ca7942c00deea37cd5eaf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YmY1OTFjYzMyMGJiODVlMjNiYWJkZDY1YmM2NzFiMTZkNDFmNzRkOTgxNWYyYjIzZDhhNTViMTBiOTQ0ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmM0NzExZWNjYTA0NTBhZmM4MzI3NzlhODg2NzZhN2M2OTYwZmEzZGE1YWY0MTBlZTAyZDFlMDE1MTU5MWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1MjVhZDI3ODAxM2ZjMmNkYmE0ZjZkNTA2Y2NjY2RhNmU1M2FmODMxOTNkM2I3ZjIzMjA0NjFiZmI1NjFkODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMmI1NmRlNWJjODFjOThkZWM2YWVlOGVmYjcxZDg3ODAwNWE4YzQ3NGJjNWE5N2Q0ZDg5OTg2ZmQyOTEyYTcifQ"
         },
         {
-          "resource": "repo://factory/factory.py#L72-L79",
-          "version": "repo-lines-v1:sha256:10cfcf53c7b97d85ba393b05aba6c4e16da66b447acd29a4ea91c044a62a462e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc1MTMyYmRiOGRkOTM0YTBmMWNlYzBhNTBiM2U4OTU3YWY1NDBiODU1ZDc0OGI1N2YxMjY3NmJhOTQ1NTVjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIxNzhhZmNjZjNmNmU0NDgzMDQzMjNhYzdmNmEyZjE1MDI0Y2UxZTY0ZmYxYWQ1ZWNkYjk2MzNkYTBlN2I0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQ5MWQxZGNlNGJiMzc5MDZjNDQ4MTJlZjBiZGNmMTQ1OGUwOTcxZmQ3Y2ZkNzU0ZGFiYTMxOGY3NzdlNTI1MyJ9"
+          "resource": "repo://docs/specs/factory-spec.md#L137-L138",
+          "version": "repo-lines-v1:sha256:bfcfbd6d1545b1eff20bc89d516bca6436da8f2ba8570fdcc63eda5f7510e90c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyMTY4NTA5MjgzOWZlM2NhY2QwMDk2ODA5NzJkMDQ1M2M3MmYxYWE4MzlhMGZiOWI5YzExNTdhMTJmNGVhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdjYjc5MmZlYTYyY2ZmYzJjMzA3NWFlYmMyODk0NTMyNTU1ZWFjNjQ2NmQxMWU1NTYwODNkNjI4ZWJlN2UxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRjZmMwMDE5NDhjMzkwNDE0MjQwOWQxNTZhYjVkOWI5Y2YzOWNhYzliM2ZkZWZkZDhjYjllZjFhOTIzNmZmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I5YzZjMTIzYjAzM2EyMzEzMTY0NDM4ZjIzMDI5NjlmNWZlZmVhOTJiYzBlMjA3ZDM4YmNkMGU1ZWU4OGEzOSJ9"
         }
       ]
     },
@@ -303,11 +299,11 @@
       "statement": "A leitura no estrito confere o texto literal dos argumentos: recusa nomes com cara de arquivo sensível e '~', e exige que argumento de leitor de arquivo que aponte caminho resolva, com links e globs, para o projeto, ../wt, /tmp ou /var/tmp.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L622-L679",
+          "resource": "repo://.claude/hooks/bash_guard.py#L626-L683",
           "version": "repo-lines-v1:sha256:a3bcae15548e76e0d98a2ea0067ea8b2a09da7a4234f67df68d4c3fbbc652113:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZTYyNTYxMmQ5NThmODQ5ZDQ5ZWFhOTI4YTUyMTRkZjhlZmQ2NThjMjk4ZmNlNzQ0NTIyOWU4OTkzMWIwM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4YzQ4N2MxYWUzMGY1OWQ1OTNhODQxODU2NzZiMjdiMDEwNGVjNGQ5NmVjNzRmNDk3NzA3YmQ1ZjEzNmRlODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMWY1ZTNlZjU4MWY4OTA4YjllMTQ2YzBmMTViMjk2ZmVkNWQxMGE2NmM1YzA0YjI2ZDFlMTMwZmYzMDcwZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MDk3NGVhMzcyM2RjZGUzYjk2MTUxZjg2YzI0MzU5Y2U1YzJlY2VlNGFmMzM2MGZlOTU2M2E5YTBmZDEyYmYifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L960-L961",
+          "resource": "repo://.claude/hooks/bash_guard.py#L964-L965",
           "version": "repo-lines-v1:sha256:cff9240d0625205763d53325e264a8e975b767f1b3f3e42f06a17cf4e27d9af0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJmOTE3YmI3MjM4MTVlZWM4M2FiZTBjNmI1NTg3MjZkMWZmOWIwNzIzMzMxMDhlN2I1MWNhNzQ1MTExYzJkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJjZjJiMTdkOTM0OTdmNTY4MzRkZGU3OTI1ZjZjY2QxMDhjZTRiNzk5YjRiNmMwZjNjMWQ0Nzg4YjhjZjE5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzc0YjZlOGEwMWUxNDk0MzVjMjM1Nzc3NzhmYWE3MDJmZTkwNDhmOWE5MDcwNzVkNWJjY2UxY2Y1MzNiNzdlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODU2OTMyYmZmMmFmZmYxYmVkNjdkOWFjMGU3MzJmMWJkNzk0MDFlYzRhMGZiYWNkMDg4ODNmMzdmYzJlOTBiOSJ9"
         }
       ]
@@ -317,7 +313,7 @@
       "statement": "No estrito, expansão de variável ($VAR e ${...}) fora de aspas simples é recusada pelo _strict_syntax_check.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L880-L927",
+          "resource": "repo://.claude/hooks/bash_guard.py#L884-L931",
           "version": "repo-lines-v1:sha256:29a74140bc9be24f710af1074946af64545932930393939d10e7ef4638ac272b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNDM0ZGY5NzNmMjlkYWQ4NjEzMGFlNGJmYmU3MmZiZTRmMjFkOGI4YWIxMTdhNDExYzRiYzQyMzIxMGUwM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZmJhNDZmMzgxNmQ1Yzc1YWM3ZTVhMTE0ZmUzOGFmZWM2NDNlYTg5ODdkYWQ4MDZiYzg4ZTI5ZDk3OTc2ZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNTAyZWQ1OGRhMWY4ZTFiMDM1NGYxNzVlODU5NjE4ODUwM2NiZThlMmZmYzVlZDRjMmQzZDZiOTQwMjhkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NGEzNGQ2Mzc0NGQyNGIzZjJiZGM3Mzk0NDY4Y2ZhMmY3NjZhY2JhMGJmOGIyYTc0Y2VhZTkyNzQ1MzgzOTMifQ"
         }
       ]
@@ -327,11 +323,11 @@
       "statement": "No estrito, cd exige caminho literal cujo realpath fique dentro das raízes permitidas (fora da raiz de /tmp, sessões claude-* e diretórios sensíveis), e leitores sem caminho posicional validam o diretório corrente.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L725-L800",
+          "resource": "repo://.claude/hooks/bash_guard.py#L729-L804",
           "version": "repo-lines-v1:sha256:51c1d2befdd4e72636869e01c6bef172cee05cf42fb61b8c978dac9ecedf3bf1:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZTlkNDI0ODk5MjZmOGU3OGNkOGI2ZGNmZWJiM2ZjMmQyODFlNzI3ZjY1NzJkNTlmYzBkM2FhNTUxMzU3NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzNhNzZkNjI4Mjc0YTkzNzgwYmUzZmEyYzIxM2UzZDRhOWRlMjg1Njk0N2UwNWRiZTZiOGMzMjE2MzEwYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzYzg1OTk4Y2Y2OTI0ZmZmMDI2N2Q1Mjg4NDhiNjFkNjEzMGQ0N2RiMTJlYTIzOWUyOTQzMWNkNmEyZDBhODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkZWZhNWU5Y2EyMjdhOWIxZWQ4N2JlMTc5OWM2ODlhOGFhMDZlMmNhN2QyN2ZmODM0NDJkNWJkOTU4NDkxY2EifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L962-L974",
+          "resource": "repo://.claude/hooks/bash_guard.py#L966-L978",
           "version": "repo-lines-v1:sha256:b61d9175acf618f13a4167ac0ca72f3be19051d8bad50092a44a7a10d249d3f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNDFmMDgyYWVmZjZjOTk0ZTU3ZmU3MmFlMGFjMTA4YTQzZDI5OTdkYzQ1NjcyYmFkNjc1Yjg3YWM2MTViOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMzExYmQzYjA1ZGEzMmIzMzBkNDk4MjcwMGY0NTBiYTNmYTJkZTkwZjVmZjA5ODk0ZDIxODIwYzYxNzAzNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NzhkNDYxYzAyNTM1MGI2YTFhNTFlNWRiNzUxMWY4NzBkMDhkYWU1OGY2NDFkMTI2YmYwZjgxNWY5YTQ0OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiNzk1MGRmMjdiOTRjMjdlYzhjNzllNmU0ZWQ4NGM3ODhlMTQ4MTJlY2YxNzlhMjk3ODYyZGJkODIyNmI2ZDgifQ"
         }
       ]
@@ -341,11 +337,11 @@
       "statement": "A leitura recursiva (grep -r, rg sem --hidden/--no-ignore, find e ls -R) percorre a árvore conferindo links e arquivos sensíveis, e strict_git confere caminhos e revisões contra SENSITIVE_READ_RE.",
       "evidence": [
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L1049-L1072",
+          "resource": "repo://.claude/hooks/bash_guard.py#L1053-L1076",
           "version": "repo-lines-v1:sha256:fe23258ca7b5d23d363f916341eb316963f5881c3c5a83d812d016febed07633:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzMjE1YTQyZGZmYWZhZGFmYTllYmRkODQ4NDg4ZWZhZjJjODY4Mzg2YzU4MzU4MGYwYWMzYWE2Yzc2NjFiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZGQ3MWU1ZGZlNTU5M2IyODc1MmMxNGJhOTY5OGFkMWY4NTU0ODc5MjgwOWJiNmVkZTJhOGIwZTg1OWFjN2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTYzNzg2ZmRmNzJjM2VjYmEwYTg3OWIxZDNlMzA0OTNkNjU2MDg3ZjVmM2M2YTZjODBhZjgzNTM2NzQ4ZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NDIxZjczNzMzYWFiM2E3NTE3ZTRjYzVhN2VjMDAzNzU4ZGJiNWRjZjMwYTc0ODBjM2JmYzFlNzlkNTFiNmEifQ"
         },
         {
-          "resource": "repo://.claude/hooks/bash_guard.py#L685-L722",
+          "resource": "repo://.claude/hooks/bash_guard.py#L689-L726",
           "version": "repo-lines-v1:sha256:9d281df29a9750ef80338e67ad426e1cbd0a3761ad819cd5387f8e6ea6aad741:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMjlkZjk1YmU3ZGIwMWJjZjMyZTVlNDYwNjIyYjgxN2ZiOTU4ZGY0NjVkZGYxYWI0M2QyNDc2OGEyNWFjZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNzFmM2QzOTNhNTk5MzYxOTg1Y2YyYWU1NDE3ZjE0YTVkYTYzMzQ4MTRkM2EzZGExNWU2YzNiOGUwZDEyZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZjk4NjMyNDJiMTM0YjUxZTU0M2Q0MjI2ODVhYzM4NDZkMGNiYmMxMzBkN2RjYTIwODBiOTZhYTgwYWI1OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MDk3NGVhMzcyM2RjZGUzYjk2MTUxZjg2YzI0MzU5Y2U1YzJlY2VlNGFmMzM2MGZlOTU2M2E5YTBmZDEyYmYifQ"
         },
         {
@@ -353,10 +349,24 @@
           "version": "repo-lines-v1:sha256:4ff9a59ba3a8f6e92ff1cc1c95358111a5acb5d5c8004dfc1adc24dd6627bad2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MzU4YTI2Y2IyY2Y2Y2ZmYTU1MmUyZmY2MGYxOGNiMzAxYjIyZTYzMTY3MGMxZDk5OTQ4MzljN2ZhMThiYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NDE5MTE5Nzk5YTUwNDVmOWY5OTkxY2YxZjkxMGE0OGZjYmNlNDU4MmRlMDE3NmM4MzJhNjRhYmM3ZmYzNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNWI4M2Q4NzYxYTc5M2I4MThkZGQ2MDI5NmJiNzIzNGIzMzQ5Nzg1NjBlMmI3MWY4MjFiZmJmMjIyMzg0ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YjRkY2QzMWNlN2QyYTZhOThkYTQwYTg0MjVjZjM3NGRkNGRmZjUzMGUzNTY3NTgwZWUxMDUxNjEwM2MzZTAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ec1544a5792749528f2108e1b07c94db",
+      "statement": "O cd é resolvido por pjoin, que trata caminho com letra de unidade do Windows como absoluto e faz .. parar na raiz da unidade.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/hooks/bash_guard.py#L38-L48",
+          "version": "repo-lines-v1:sha256:4286a62c6a842a0add70952e8d353eb952d51837fb7d4f97593d07df649ecc2e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZmViYzMyODkyNGZiMmZiYzk3YjlhYTQyMmM3NGMzNWU2OTQ5Yjg0M2EyNzE3OThiNWM3ODY2NWVjNWQ2NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNThjMWRmMzY3ZTRmOTE0YmUyMmEwOWY0NDljNzJkMDMxM2FhNTlkYzhlMzMzY2I4ZjkyMWNkMGU5ZmI0ODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYzJkZTA5ZjViNTIzYzUwZDA5NWVlMTNkNzM4YjdkNjc4NmJmYzU1ZjdjMDAzM2E1MGM4YjRiZWJiY2M5YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MjNhZDdiZDNmYzc4OTk5OGIwNGRhMDQ4NTI2MjI3YTA1NWIwNGQ2MTdmMWFlNGNiNDZkNzcwYTE2MmZjYjAifQ"
+        },
+        {
+          "resource": "repo://.claude/hooks/bash_guard.py#L966-L978",
+          "version": "repo-lines-v1:sha256:b61d9175acf618f13a4167ac0ca72f3be19051d8bad50092a44a7a10d249d3f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNDFmMDgyYWVmZjZjOTk0ZTU3ZmU3MmFlMGFjMTA4YTQzZDI5OTdkYzQ1NjcyYmFkNjc1Yjg3YWM2MTViOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMzExYmQzYjA1ZGEzMmIzMzBkNDk4MjcwMGY0NTBiYTNmYTJkZTkwZjVmZjA5ODk0ZDIxODIwYzYxNzAzNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NzhkNDYxYzAyNTM1MGI2YTFhNTFlNWRiNzUxMWY4NzBkMDhkYWU1OGY2NDFkMTI2YmYwZjgxNWY5YTQ0OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiNzk1MGRmMjdiOTRjMjdlYzhjNzllNmU0ZWQ4NGM3ODhlMTQ4MTJlY2YxNzlhMjk3ODYyZGJkODIyNmI2ZDgifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T01:01:21.711Z"
+    "at": "2026-12-22T11:24:11.043Z"
   }
 }

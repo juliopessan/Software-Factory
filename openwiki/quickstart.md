@@ -12,15 +12,17 @@ sources:
     resource: repo://docs/specs/factory-spec.md
   - id: openwiki-source-5dee345929f96fd5370340ec
     resource: repo://factory/ci_identify.py
+  - id: openwiki-source-ab08eaf3fae4a8af42806971
+    resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T01:01:21.711Z
-generated: { by: "claude-code", at: "2026-12-22T01:01:21.711Z" }
+    at: 2026-12-22T11:24:11.043Z
+generated: { by: "claude-code", at: "2026-12-22T11:24:11.043Z" }
 ---
 
 # Quickstart
 
-O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request pronto para revisão e merge no GitHub (sem paradas no terminal). A única ação humana é revisar e mesclar o PR no GitHub.
+O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request pronto para revisão e merge no GitHub (sem paradas no terminal). A única ação humana é revisar e mesclar o PR no GitHub. Antes de entregar o PR, a fábrica exige o `ci-pr` (CI do push final) em `PASS`; depois do merge, o gate `merge` só é aprovado com a [prova de merge](factory/gates-and-state.md#entrega-e-prova-de-merge) consultada no GitHub.
 
 ## Para onde ir
 

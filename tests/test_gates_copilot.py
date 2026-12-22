@@ -206,9 +206,12 @@ class TestWorktreeRemote(TestWorktreeAndIds):
     def test_unreachable_origin_creates_nothing(self):
         cid = self.open()
         self.git("remote", "set-url", "origin", str(self.top / "nao-existe.git"))
-        r = self.wt("add", cid)
-        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
-        self.assertEqual(self.git("branch", "--list", "factory/*"), "")
+        # base explicita nao passa pelo fetch: so o ls-remote barra
+        for args in (("main",), ()):
+            with self.subTest(base=args):
+                r = self.wt("add", cid, *args)
+                self.nothing_created(r, cid)
+                self.assertIn("nao foi possivel consultar o origin", r.stderr)
 
     def config_base(self, base):
         path = self.repo / "factory/config.json"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:745cd9f99525d69a4ec03b7ade0250eb5867b073c740c5c7ed8877160720f426",
+  "pageVersion": "sha256:76971912c182fbeb7e7e44a4c95eb373aa05b4df0d761b61e6b59714990abdaa",
   "claims": [
     {
       "id": "claim_ddbfd25d30d64f04910ca0915f3135bb",
@@ -53,18 +53,32 @@
       "statement": "A fábrica roda sem paradas no terminal até promover o PR (gh pr ready) em review; o gate merge só aceita --by humano após o merge real no GitHub, que é feito por uma pessoa.",
       "evidence": [
         {
-          "resource": "repo://README.md#L219-L219",
-          "version": "repo-lines-v1:sha256:d71584959e5b18dacb36bf68d826ee90c6f2752ea6344c212ca76f61b668d901:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcxNTg0OTU5ZTViMThkYWNiMzZiZjY4ZDgyNmVlOTBjNmYyNzUyZWE2MzQ0YzIxMmNhNzZmNjFiNjY4ZDkwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcxNTg0OTU5ZTViMThkYWNiMzZiZjY4ZDgyNmVlOTBjNmYyNzUyZWE2MzQ0YzIxMmNhNzZmNjFiNjY4ZDkwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc4NzA4MTVjZDNjZGQ3ZjM5NTlmZmFkZWJjYWYwNmE1MDYxZTNhZDFlMjIyNDA5NTJhNDVmOTc1OWI4ZGI1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGI1NTJmY2IwNmVjZGJjZTFjZDIyMzVkYTRkMTBiOTU3YWNhZmYxNzdiMTJiNThjM2MyMjdjNjZhYTY0ZjA3NyJ9"
+          "resource": "repo://README.md#L219-L221",
+          "version": "repo-lines-v1:sha256:89b1f6c7695a79f3ce297c5ee33e643710cca0f8fddc1b3cb946c828e0cbe229:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRlMjAzMDgzNzM2MjlhY2JkNmMyZGE4OWJhNWJlYWUzNmQ1ZDFjOWY3N2U2NTg2ZTEyOWNmZjMyNTA4YWFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M2ZWI3NjE3ZjE5YmEwYzhlYjQ1NzRkNjE3NzhkNmJjOWUyNDFhODZhYTRjMGZjZjcxNWM3NzUwYzM2OGQ5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc4NzA4MTVjZDNjZGQ3ZjM5NTlmZmFkZWJjYWYwNmE1MDYxZTNhZDFlMjIyNDA5NTJhNDVmOTc1OWI4ZGI1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQyZTIyMWUxZTIwMzJhZmY1NTMwN2M4YjllNDQwNTIzMThkNGQ4NjJkZDAxOTkxMjRkZjE1YTVmZDkyMzZiMSJ9"
         },
         {
-          "resource": "repo://docs/specs/factory-spec.md#L27-L27",
-          "version": "repo-lines-v1:sha256:41dfae84959df0463cfc916c492270c35232087f3820ec4fdf2fe2bc7919fc78:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkZmFlODQ5NTlkZjA0NjNjZmM5MTZjNDkyMjcwYzM1MjMyMDg3ZjM4MjBlYzRmZGYyZmUyYmM3OTE5ZmM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkZmFlODQ5NTlkZjA0NjNjZmM5MTZjNDkyMjcwYzM1MjMyMDg3ZjM4MjBlYzRmZGYyZmUyYmM3OTE5ZmM3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQxNmU1ZTZjMWMwMDdiMThjNmJiZDYxNmJlODRhNjE2YTBkZWFlNGMxZDk4YzUzYTQ4MDUyYTUxNDY1MDYxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjNkMjU5M2Y3OTJjMmEzMzFkOGZlMjhhZjEyZDc0OGFhYjM3NDM0NWY0YzAxNGUwMDVmMzg4ZjdmMWFlNWIzMCJ9"
+          "resource": "repo://docs/specs/factory-spec.md#L27-L29",
+          "version": "repo-lines-v1:sha256:43322f1d960030cecdf4e8c24c9466ac72cd1e7b16056684ca8d2b2ea4e43845:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNhN2ExMWY3ODQ4ZmQ5N2I4NjVlZGZjMTA4MDUwYWMwYWMxMzgxMGE0ZjkxYzA0OTFmN2EyYjBkNzIzNTY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJmNmI0NTFiOWFmNzU5YjMxZTc0NzUzYjdjOGE0ZGRkNTY2YTYwYTA2MjIzMTk5ZGM5ZjU3OTY4NWM5ZjljNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQxNmU1ZTZjMWMwMDdiMThjNmJiZDYxNmJlODRhNjE2YTBkZWFlNGMxZDk4YzUzYTQ4MDUyYTUxNDY1MDYxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQ3YjQ3OGFmZDMyZWQ4MjFjMWEzMGNiMjM4MGViNTI2ZmNkOTRhOWY1OGQxYjQ3MzQ4ZGE2ZDFkNzhkNTZlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a4e97ede2e947adba136eeb6c92f113",
+      "statement": "A entrega do PR exige ci-pr em PASS e a aprovação do gate merge exige a prova de merge consultada no GitHub.",
+      "evidence": [
+        {
+          "resource": "repo://factory/factory.py#L1098-L1102",
+          "version": "repo-lines-v1:sha256:7d61f7b2a9c938950641e556a7197a85abd6f01a87e497b60ae863b202ace73a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M0ZDZmODJhYWM4NmE4NzJlYjBmODNlNDQ2YjAxZjVjYmZhYWZkMjc1M2EzODAyZTFjMTBlMjViMjE4Yzk2MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQzZTY3NjVhNGY2OWVlZjkwNDlhOTI4MWI3MTNlNGQ1YmNiOTE1NmFmMDhmYjFmNGY2YjQyMTk5ZWEyZjU1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTVmMTdjOTRkMjBhYjkxMzYyMzNiMGNkNjg3N2U4YmUxYTE0YWY0OTAzMmRiNTk4NmQ3MWNhYmQ0NjEzZDY5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZlNDQxZWVkZDMyNWEzNmFhMmU3ODVmMGJmNzEwOWRjZWYwNTliZDU1MTIxNjQyZGZiM2Y4ODQ1NGZjZjc2OSJ9"
+        },
+        {
+          "resource": "repo://factory/factory.py#L1252-L1255",
+          "version": "repo-lines-v1:sha256:9bcd92684d0cb47559bdd555a3ae01dddafb1e8328cb504760fb043a8a642a90:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk5ZGZlMTA2MzM1NTQwMzdhNTRkMjIyMzJjYmU1MTMxNjQwOTlkZTUzZmM2ZGM2MDExODk5YzAyZjQ0ZWFkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY2NDVhNzQ1OTEwMTNkZjJlNDEwMWY4ODhlYTVkMDYzY2Q0NmNkOTQ0NTA1YTBmYWU4MTAyMGFkYzQ2NjI0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjdjNjgzNmIzYjMwNTY4ZTY4NDk1YTE4ZTY2NWFmNzUzYWUyYzM5NGI2YjQwZmQ2OTlhM2M1NzI0MzJlODU5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk4MmVlODNlY2Q5NjFmNTdkZjZmZWNhYmNhNWJmZGVmYmRjM2U3NzAzODg0MDdjYWFmNWY0ZWZhNTA2ZTYxMyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T01:01:21.711Z"
+    "at": "2026-12-22T11:24:11.043Z"
   }
 }
