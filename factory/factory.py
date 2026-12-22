@@ -17,12 +17,13 @@ import json
 import os
 import posixpath
 import re
+import shutil
 import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 try:
     import fcntl
@@ -68,6 +69,14 @@ DEFAULT_CONFIG = {"docs_after_qa": False, "wiki_dir": "openwiki",
                   "review_diff_from_branch": False, "base_branch": "origin/main", "id_from_git": False}
 REPO = Path(__file__).resolve().parent.parent  # raiz do repositorio (git)
 DOCS_CHECK = "openwiki-update"
+# instrucoes que o OpenWiki altera ao iniciar, e o bloco que ele insere nelas
+WIKI_DOCS = ("CLAUDE.md", "AGENTS.md")
+WIKI_WORKFLOW = ".github/workflows/openwiki-update.yml"
+WIKI_BLOCK_RE = re.compile(rb"\n?<!-- OPENWIKI:START -->.*?<!-- OPENWIKI:END -->\n?", re.S)
+CI_CHECK = "ci-pr"  # todos os checks obrigatorios do PR com success (vale tambem em card so de docs)
+PR_KINDS = ("pr", "draft-pr")
+PR_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100})"
+                       r"/pull/([1-9][0-9]{0,9})/?")
 
 STRONG_SECRET_RE = re.compile(
     r"(AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}"
@@ -87,6 +96,10 @@ CARD_ID_RE = re.compile(r"FF-\d{3,}")
 ASSIGN_SECRET_RE = re.compile(
     r"(?i)((?:password|passwd|senha|secret|token|api[_-]?key)['\"]?\s*[:=]\s*['\"]?)"
     r"(?![$<{*%\[])(?=[^\s'\",;]*[a-z])(?=[^\s'\",;]*\d)[^\s'\",;]{6,}")
+# em URL o nome do parametro basta: o valor e credencial mesmo so com letras ou codificado
+SECRET_NAME_RE = re.compile(r"(?i)password|passwd|senha|secret|token|api[_-]?key")
+URL_PARAM_RE = re.compile(r"([?&#]([^=&#?\s]+)=)([^&#\s\"'<>]+)")
+URL_NAME_RE = re.compile(r"[?&#]([^=&#?\s]+)=(?=[^&#\s\"'<>])")  # sem consumir o valor: acha os aninhados
 
 
 class FactoryError(Exception):
@@ -139,10 +152,28 @@ def slug(text):
     return re.sub(r"[\W_]+", "-", unicodedata.normalize("NFKC", str(text)).casefold()).strip("-")
 
 
+def secret_name(name):
+    return bool(SECRET_NAME_RE.search(unquote(unquote(name))))
+
+
+def _mask_param(m):
+    head, name, value = m.groups()
+    # parametro dentro do valor (next=...): o valor inteiro sai
+    nested = any(secret_name(n) for v in (value, unquote(value), unquote(unquote(value)))
+                 for n in URL_NAME_RE.findall(v))
+    return head + "[removido]" if nested or secret_name(name) else m.group(0)
+
+
+def credential_in_ref(ref):
+    """Referencia com credencial, mesmo codificada com %: recusada (mascarar quebraria a referencia)."""
+    return any(ASSIGN_SECRET_RE.search(t) or any(secret_name(n) for n in URL_NAME_RE.findall(t))
+               for t in (ref, unquote(ref), unquote(unquote(ref))))
+
+
 def mask_secrets(value):
-    """Troca o valor de atribuicoes com cara de senha por [removido], em qualquer profundidade."""
+    """Troca o valor com cara de senha (atribuicao ou parametro de URL) por [removido], em qualquer profundidade."""
     if isinstance(value, str):
-        return ASSIGN_SECRET_RE.sub(r"\1[removido]", value)
+        return URL_PARAM_RE.sub(_mask_param, ASSIGN_SECRET_RE.sub(r"\1[removido]", value))
     if isinstance(value, list):
         return [mask_secrets(v) for v in value]
     if isinstance(value, dict):
@@ -391,6 +422,7 @@ def new_round(card):
     card["evidence_since"] = len(card["evidence"])
     for g in ("merge", "release"):
         card["gates"][g] = "pending"
+    card.pop("merge_proof", None)
 
 
 def round_start(card):
@@ -425,10 +457,71 @@ def effective(card):
                 continue  # nao conseguir conferir de novo nao desfaz a falha
             # verificacao registrada fora de qa/review nao viu o codigo entregue: nao substitui a falha
             verifier = product or e["by"] in REVIEW_ROLES + ("client-agent", "pr-review")
-            if e["status"] != "FAIL" and verifier and e.get("column") not in (None, "qa", "review"):
+            col = e.get("column")  # registro antigo sem coluna so vale se ainda nao venceu
+            if e["status"] != "FAIL" and verifier and col not in ("qa", "review") and (col is not None or stale):
                 continue
         d[k] = e
     return d.values()
+
+
+def ci_passed(card):
+    """PASS de CI desta rodada: o check ci-pr ou o teste do produto. Lint isolado ou client-agent nao contam."""
+    fresh = card["evidence"][round_start(card):]
+    return any(e["status"] == "PASS" and e.get("kind") == "ci" and e in fresh
+               and (check_key(e["check"]) == check_key(CI_CHECK) or is_product_tests(e["check"]))
+               for e in effective(card))
+
+
+# ------------------------------------------------------------- prova de merge
+def delivered_pr(card):
+    """URL do ultimo PR entregue; None se so houve issue/comentario/branch."""
+    return next((d["url"] for d in reversed(card["delivery"]) if d["kind"] in PR_KINDS), None)
+
+
+def pr_on_github(url):
+    """Estado do PR segundo o GitHub. Unica funcao que toca a rede; sem resposta, recusa."""
+    m = PR_URL_RE.fullmatch(url)
+    if not m or m.group(2) in (".", ".."):  # so a URL remontada dos grupos chega ao gh
+        raise FactoryError("o PR entregue nao e uma URL https://github.com/<dono>/<repo>/pull/<n>")
+    url = "https://github.com/{}/{}/pull/{}".format(*m.groups())
+    gh = shutil.which("gh")
+    if not gh:
+        raise FactoryError("gh ausente: sem consultar o GitHub nao ha como provar o merge")
+    try:
+        r = subprocess.run([gh, "pr", "view", url, "--json", "state,mergedAt,mergedBy,headRefName,title"],
+                           capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+    except (subprocess.TimeoutExpired, OSError) as e:
+        raise FactoryError(f"gh nao respondeu ({type(e).__name__}): tente de novo")
+    if r.returncode:
+        err = mask_secrets(r.stderr.decode("utf-8", "replace").strip())[:200]
+        raise FactoryError(f"gh pr view falhou (codigo {r.returncode}): {err}")
+    try:
+        data = json.loads(r.stdout.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError
+    except ValueError:
+        raise FactoryError("resposta do gh ilegivel (esperado um objeto JSON)")
+    return data
+
+
+def require_merged(card, by=None):
+    """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado)."""
+    url = delivered_pr(card)
+    if not url:
+        raise FactoryError("nenhum PR registrado na entrega: registre `delivery --kind pr --url <PR>`")
+    pr = pr_on_github(url)
+    merged_by = pr.get("mergedBy") or {}
+    login = merged_by.get("login")
+    if pr.get("state") != "MERGED" or not login:
+        raise FactoryError(f"o PR {url} nao esta mesclado no GitHub (estado: {pr.get('state')})")
+    if merged_by.get("is_bot") is not False or not is_human(login):
+        raise FactoryError(f"o PR foi mesclado por '{login}', que nao conta como pessoa (bot, agente ou fora de FACTORY_HUMANS)")
+    # o PR mesclado de outro card nao aprova este
+    if not re.search(rf"\b{card['id']}\b", f"{pr.get('headRefName')} {pr.get('title')}"):
+        raise FactoryError(f"o PR {url} nao e deste card: {card['id']} nao aparece na branch nem no titulo")
+    if by is not None and by.lstrip("@").casefold() != login.casefold():
+        raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
+    return {"url": url, "by": login, "merged_at": pr.get("mergedAt")}
 
 
 def outcome(c):
@@ -447,7 +540,7 @@ def make_evidence(check, status, note="", ref="", kind="read", actor="chief-of-s
         if not isinstance(v, str):
             raise FactoryError(f"{name} deve ser texto")
     check, note, ref = mask_secrets(check.strip()), note.strip(), ref.strip()
-    if ASSIGN_SECRET_RE.search(ref):
+    if credential_in_ref(ref):
         raise FactoryError("ref com cara de credencial (ex.: token na URL): use a URL sem o parametro")
     if not check:
         raise FactoryError("check vazio")
@@ -496,7 +589,7 @@ def validate_report(card_id, report):
     for ch in checks if isinstance(checks, list) else []:
         if isinstance(ch, dict):
             need(not (isinstance(ch.get("check"), str) and is_scope_check(ch["check"])), "escopo-do-* e checagem da Factory, nao do agente")
-            need(not (isinstance(ch.get("ref"), str) and ASSIGN_SECRET_RE.search(ch["ref"])), "ref com cara de credencial")
+            need(not (isinstance(ch.get("ref"), str) and credential_in_ref(ch["ref"])), "ref com cara de credencial")
     need(isinstance(checks, list) and all(isinstance(c, dict) for c in checks), "checks deve ser lista de objetos")
     for c in checks:
         need(isinstance(c.get("check"), str) and isinstance(c.get("status"), str), "check/status devem ser texto")
@@ -666,13 +759,26 @@ def check_review_against_diff(report, diff, names=None):
             raise FactoryError(f"relatorio invalido: achado aponta para linha fora dos hunks do diff: {where}")
 
 
+def card_worktree(card_id):
+    """Pasta onde a branch factory/<id> esta em checkout; None se nao houver."""
+    r = _git("worktree", "list", "--porcelain", timeout=60)
+    if r.returncode:
+        raise FactoryError("git falhou")
+    path = None
+    for line in r.stdout.decode("utf-8", "surrogateescape").splitlines():
+        if line.startswith("worktree "):
+            path = line[len("worktree "):]
+        elif line == f"branch refs/heads/factory/{card_id}":
+            return path
+    return None
+
+
 def card_changes(card_id):
     """Arquivos que a branch do card muda em relacao a base: uniao de commits, indice, arvore de trabalho e novos.
     None quando o git nao consegue responder (a falha de escopo entao continua)."""
     base = config()["base_branch"]
     if not CARD_ID_RE.fullmatch(card_id) or not isinstance(base, str) or not _REF_RE.fullmatch(base) or ".." in base:
         return None
-    branch = f"refs/heads/factory/{card_id}"
 
     def out(*args):
         r = _git(*args, timeout=60)
@@ -681,12 +787,7 @@ def card_changes(card_id):
         return r.stdout.decode("utf-8", "surrogateescape")
 
     try:
-        tree, path = None, None
-        for line in out("worktree", "list", "--porcelain").splitlines():
-            if line.startswith("worktree "):
-                path = line[len("worktree "):]
-            elif line == f"branch {branch}":
-                tree = path
+        tree = card_worktree(card_id)
         base_sha, head = branch_sha(base), branch_sha(f"factory/{card_id}")
         if not base_sha or not head:
             return None
@@ -700,6 +801,101 @@ def card_changes(card_id):
     except FactoryError:
         return None
     return sorted({n for n in names.split("\0") if n})
+
+
+def path_key(path):
+    """Chave de comparacao de caminho, igual antes e depois de mascarar (canon recusa o '[removido]')."""
+    return mask_secrets(canon(path) or str(path)).casefold()
+
+
+def stored_keys(row):
+    paths = row.get("paths") or [x.rsplit(" (", 1)[0] for x in row["note"].split("; ")]
+    return {canon(v) or v.casefold() for v in paths}
+
+
+def old_violations(card, scope):
+    """Caminhos que ja violaram o escopo. So saem por substituicao do chief-of-staff ou por um docs PASS
+    posterior que declarou a mesma pagina."""
+    old = set()
+    for i, e in enumerate(card["evidence"]):
+        if check_key(e["check"]) != scope:
+            continue
+        if e["by"] == "chief-of-staff":
+            old.clear()
+        if e["status"] != "FAIL":
+            continue
+        forgiven = {f for x in card["evidence"][i + 1:]
+                    if x["by"] == "docs" and x["status"] == "PASS" and check_key(x["check"]) == check_key(DOCS_CHECK)
+                    for f in x.get("files", [])}
+        old |= stored_keys(e) - forgiven
+    return old
+
+
+def wiki_block_action(tree, name):
+    """'revert' (so o OpenWiki mexeu), 'block-removed' (havia edicao propria) ou 'kept' (nao tocar)."""
+    target = Path(tree, name)
+    if target.is_symlink() or not target.is_file():
+        return "kept"
+    r = _git("-C", tree, "cat-file", "blob", f"HEAD:{name}", timeout=60)
+    head = r.stdout if r.returncode == 0 else b""
+    text = target.read_bytes()
+    if r.returncode == 0 and text == head:
+        return "revert"  # sujo so no indice
+    if not WIKI_BLOCK_RE.search(text) or WIKI_BLOCK_RE.search(head):
+        return "kept"
+    rest = WIKI_BLOCK_RE.sub(b"", text)
+    if rest.rstrip() == head.rstrip():
+        return "revert"
+    target.write_bytes(rest)
+    _git("-C", tree, "reset", "-q", "--", name, timeout=60)  # o bloco em stage iria no commit
+    return "block-removed"
+
+
+def wiki_clean(card):
+    """Desfaz o que o OpenWiki escreveu fora de openwiki/ no worktree do card. Devolve {caminho: acao}."""
+    import openwiki_driver as D  # aqui: driver quebrado nao pode derrubar os guards, que importam factory
+    tree = card_worktree(card["id"])
+    if not tree:
+        raise FactoryError(f"sem worktree em factory/{card['id']}: nada a limpar")
+    try:
+        status = D.git_status(tree)
+        actions = {n: wiki_block_action(tree, n) for n in WIKI_DOCS if n in status}
+        if WIKI_WORKFLOW in status:  # declarado em fatia pode ser trabalho do card: so a pessoa decide
+            actions[WIKI_WORKFLOW] = "revert" if scope_violations(card, [WIKI_WORKFLOW]) else "conflict"
+        # o driver nao toca no que estava sujo "antes": tudo que nao for para reverter entra ai
+        before = {p: x for p, x in status.items() if actions.get(p) != "revert"}
+        for e in D.revert_side_effects(tree, before):
+            if e["action"] == "reverted":
+                actions[e["path"]] = "reverted"
+    except (D.DriverError, subprocess.CalledProcessError, OSError) as e:
+        raise FactoryError(f"wiki-clean falhou: {mask_secrets(str(e))[:200]}")
+    return actions
+
+
+def dispatch_warning(card_id, role):
+    """Aviso quando entra relatorio de um papel sem despacho desde a ultima rodada. Nunca bloqueia."""
+    try:
+        since = None
+        for line in _trail_lines():
+            e = json.loads(line)
+            if e.get("card") == card_id and e.get("event") in ("opened", "rework", "replan"):
+                since = datetime.fromisoformat(e["ts"])
+        if not DISPATCH.exists():
+            text = f"sem registro de despachos neste host: relatorio de {role} nao conferido"
+        else:
+            for line in DISPATCH.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    d = json.loads(line)
+                    if d["agent_type"] == role and d["event"] in ("start", "stop") \
+                            and (since is None or datetime.fromisoformat(d["ts"]) >= since):
+                        return None
+                except (ValueError, TypeError, KeyError):
+                    continue  # linha corrompida nao esconde as outras
+            text = f"relatorio de {role} sem despacho registrado desde a ultima rodada"
+        trail(card_id, "factory", "dispatch_missing", text)
+        return text
+    except Exception:  # aviso nunca muda o resultado do ingest
+        return None
 
 
 def ingest(card_id, report, actor=None, diff=None):
@@ -723,6 +919,9 @@ def ingest(card_id, report, actor=None, diff=None):
     rows = [make_evidence(ch["check"], ch["status"], ch.get("note", ""), ch.get("ref", ""),
                           ch.get("kind", "read"), role) for ch in report.get("checks", [])]
     files = report.get("files_changed")
+    if role == "docs" and files:  # as paginas que o docs refez: so elas perdoam violacao anterior
+        pages = [path_key(p) for p in files if not scope_violations(c, [p], owner="docs")]
+        rows = [dict(r, files=pages) if check_key(r["check"]) == check_key(DOCS_CHECK) else r for r in rows]
     violations = []
     if role == "builder":
         violations = scope_violations(c, files, not_owner="docs")
@@ -732,9 +931,10 @@ def ingest(card_id, report, actor=None, diff=None):
     prior = next((e["status"] for e in effective(c) if check_key(e["check"]) == scope), None)
 
     def scope_fail(found):
+        keys = [path_key(v.rsplit(" (", 1)[0]) for v in found]  # do caminho original, antes de mascarar
         found = mask_secrets(found)
         row = make_evidence(scope, "FAIL", "; ".join(found), "", "read", role)
-        return found, dict(row, paths=[v.rsplit(" (", 1)[0] for v in found], plan=len(c.get("replans", [])))
+        return found, dict(row, paths=keys)
 
     if violations:
         violations, row = scope_fail(violations)
@@ -744,18 +944,12 @@ def ingest(card_id, report, actor=None, diff=None):
         changed = card_changes(card_id)
         if changed:  # diff vazio com arquivos declarados: o git nao esta olhando onde o builder escreveu
             left = scope_violations(c, changed)
-            # o que ja violou continua violando enquanto estiver na branch, mesmo sendo fatia de outro dono
-            old = set()
-            docs_slices = [canon(p) for s in c["slices"] if s["owner"] == "docs" for p in s["paths"]]
-            for i, e in enumerate(c["evidence"]):
-                if check_key(e["check"]) != scope or e["status"] != "FAIL" or e.get("plan", 0) != len(c.get("replans", [])):
-                    continue  # replan muda o que e permitido: vale o plano novo
-                found = {canon(v) for v in (e.get("paths") or [x.rsplit(" (", 1)[0] for x in e["note"].split("; ")])}
-                if any(x["by"] == "docs" and check_key(x["check"]) == check_key(DOCS_CHECK) for x in c["evidence"][i + 1:]):
-                    found = {p for p in found if p and not any(within(p, d) for d in docs_slices if d)}
-                old |= found
+            # o que ja violou continua violando enquanto estiver na branch e o plano atual nao permitir ao papel
+            mine = {"owner": "docs"} if role == "docs" else {"not_owner": "docs"}
+            old = old_violations(c, scope)
             left += [f"{n} (continua na branch)" for n in changed
-                     if canon(n) in old and not any(x.startswith(n + " (") for x in left)]
+                     if path_key(n) in old and scope_violations(c, [n], **mine)
+                     and not any(x.startswith(n + " (") for x in left)]
             if left:
                 violations, row = scope_fail(left)
                 rows.append(row)
@@ -772,7 +966,11 @@ def ingest(card_id, report, actor=None, diff=None):
         trail(card_id, actor, "finding", f'[{f.get("severity", "info")}] {f.get("where", "")} {f.get("text", "")}'.strip())
     if files and not violations and not any(e["status"] == "FAIL" and check_key(e["check"]) == scope for e in effective(c)):
         trail(card_id, actor, "scope_ok", f"{len(files)} arquivo(s) dentro das fatias de {role}")
-    return {"recorded": [{"check": r["check"], "status": r["status"]} for r in rows], "scope_violations": violations}
+    result = {"recorded": [{"check": r["check"], "status": r["status"]} for r in rows], "scope_violations": violations}
+    warning = dispatch_warning(card_id, role)
+    if warning:
+        result["warnings"] = [warning]
+    return result
 
 
 # ---------------------------------------------------------------- comandos
@@ -843,6 +1041,8 @@ def cmd_gate(a):
         if a.name == "merge":
             if not a.by or not is_human(a.by):
                 raise FactoryError("gate merge so e decidido por humano identificado (--by); agente nao pode aprovar nem recusar")
+            if a.action == "approve":  # recusar nao consulta o GitHub e funciona offline
+                c["merge_proof"] = require_merged(c, a.by)
         else:
             a.by = a.by or a.actor
         c["gates"][a.name] = "approved" if a.action == "approve" else "refused"
@@ -936,8 +1136,23 @@ def cmd_ingest(a):
         diff = Path(a.diff).read_text(encoding="utf-8") if a.diff else None
     except (OSError, UnicodeDecodeError) as e:
         raise FactoryError(f"diff ilegivel: {e}")
-    print(json.dumps(ingest(a.id, report, a.actor if a.actor != "chief-of-staff" else None, diff=diff),
-                     ensure_ascii=False))
+    result = ingest(a.id, report, a.actor if a.actor != "chief-of-staff" else None, diff=diff)
+    for warning in result.get("warnings", []):
+        print(f"AVISO: {warning}", file=sys.stderr)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def cmd_wiki_clean(a):
+    c = load(a.id)
+    if c["column"] not in ("qa", "review"):
+        raise FactoryError(f"wiki-clean so com o card em 'qa' ou 'review' (esta em '{c['column']}')")
+    actions = wiki_clean(c)
+    detail = "; ".join(f"{p}={x}" for p, x in sorted(actions.items())) or "nada a limpar"
+    trail(c["id"], a.actor, "wiki_clean", detail)
+    print(detail)
+    conflicts = sorted(p for p, x in actions.items() if x == "conflict")
+    if conflicts:
+        raise FactoryError(f"conflito, resolva a mao (arquivo declarado em fatia): {', '.join(conflicts)}")
 
 
 def cmd_scope_check(a):
@@ -975,8 +1190,12 @@ def cmd_delivery(a):
         raise FactoryError(f"kind de entrega invalido: {a.kind!r} (permitidos: {sorted(DELIVERY_KINDS)}; a Factory nao tem merge)")
     if not is_url(a.url):
         raise FactoryError("entrega exige URL valida (devolvida pela ferramenta, nunca inventada)")
-    if ASSIGN_SECRET_RE.search(a.url):
+    if credential_in_ref(a.url):
         raise FactoryError("URL com cara de credencial (ex.: token na URL): use a URL sem o parametro")
+    if kind == "pr" and not ci_passed(c):
+        raise FactoryError("entrega pr exige PASS de CI desta rodada (ci-pr ou product-tests): "
+                           f"python3 factory/factory.py evidence {a.id} --check {CI_CHECK} --status PASS "
+                           "--kind ci --ref <URL da execucao>")
     c["delivery"].append({"kind": kind, "url": a.url, "ts": now()})
     save(c)
     trail(a.id, a.actor, "delivery", f"{kind} {a.url}")
@@ -1009,6 +1228,10 @@ def cmd_move(a):
         c["outcome"] = outcome(c)
         if c["outcome"] == "reprovado":
             raise FactoryError("ha evidencia FAIL vigente: use rework ou bloqueie o card")
+        # gate aprovado antes desta regra, ou PR trocado depois: confere agora
+        pr = delivered_pr(c)
+        if not pr or (c.get("merge_proof") or {}).get("url") != pr:
+            c["merge_proof"] = require_merged(c)
     c["column"] = dst
     if dst == "qa":
         c["qa_since"] = len(c["evidence"])  # o que foi verificado antes disto nao viu o codigo entregue
@@ -1259,6 +1482,7 @@ def build_parser():
     add("evidence", cmd_evidence, idarg, (("--check",), {"required": True}), (("--status",), {"required": True}),
         (("--note",), {}), (("--ref",), {}), (("--kind",), {"default": "read"}))
     add("ingest", cmd_ingest, idarg, (("--file",), {"default": "-"}), (("--json",), {}), (("--diff",), {}))
+    add("wiki-clean", cmd_wiki_clean, idarg)
     add("scope-check", cmd_scope_check, idarg, (("--owner",), {}), (("--not-owner",), {}), (("paths",), {"nargs": "+"}))
     add("rework", cmd_rework, idarg, (("--reason",), {"required": True}))
     add("delivery", cmd_delivery, idarg, (("--kind",), {"required": True}), (("--url",), {"required": True}))

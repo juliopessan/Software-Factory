@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MCP_PY = ROOT / "factory" / "mcp_server.py"
 sys.path.insert(0, str(ROOT / "factory"))
 import factory as F  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fake_github  # noqa: E402
 
 
 class Base(unittest.TestCase):
@@ -52,13 +54,15 @@ class Base(unittest.TestCase):
 
 class TestGates(Base):
     def test_1_agent_names_in_disguise_cannot_approve_merge(self):  # achado 1
+        fake_github.install(self, by="juliopessan")
         cid = self.new_card("review")
+        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", cid, "merge", "suspend")
         for by in ("Chief_of_Staff", "Ｑａ", "qa​", "chief‑of‑staff", "architect-",
                    " ", "​", "qa-bot", "Security", "PR Review", "pr_review", "BUILDER"):
             self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", by), 1, repr(by))
         self.assertEqual(F.load(cid)["gates"]["merge"], "suspended")
-        self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "Julio Pessan"), 0)
+        self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "juliopessan"), 0)
 
     def test_1b_allowlist_of_humans_applies_to_merge(self):
         os.environ["FACTORY_HUMANS"] = "julio, joana"
@@ -66,8 +70,11 @@ class TestGates(Base):
         self.cli("gate", ready, "implementation", "suspend")
         self.assertEqual(self.cli("gate", ready, "implementation", "approve", "--by", "chief-of-staff"), 0)
         cid = self.new_card("review")
+        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", cid, "merge", "suspend")
+        fake_github.install(self, by="maria")  # mesclou de verdade, mas nao esta na allowlist
         self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "maria"), 1)
+        fake_github.install(self, by="julio")
         self.assertEqual(self.cli("gate", cid, "merge", "approve", "--by", "Julio"), 0)
 
     def test_10_gate_column_rules(self):  # achado 10
@@ -82,10 +89,11 @@ class TestGates(Base):
         self.assertEqual(self.cli("gate", "FF-002", "implementation", "suspend"), 1)  # backlog
 
     def test_10b_done_is_immutable(self):
+        fake_github.install(self)
         cid = self.new_card("review")
+        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         for g in ("merge", "release"):
             self.cli("gate", cid, g, "suspend"); self.cli("gate", cid, g, "approve", "--by", "joana")
-        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.assertEqual(self.cli("move", cid, "done"), 0)
         self.assertEqual(self.cli("evidence", cid, "--check", "x", "--status", "FAIL"), 1)
         self.assertEqual(self.cli("rework", cid, "--reason", "x"), 1)
@@ -126,6 +134,9 @@ class TestEvidence(Base):
         for url in ("https://", "http://", "https:///x", "javascript:alert(1)", "x", "https://a b"):
             self.assertEqual(self.cli("delivery", cid, "--kind", "draft-pr", "--url", url), 1, url)
         self.assertEqual(self.cli("delivery", cid, "--kind", "Draft-PR", "--url", "https://github.com/o/r/pull/9"), 0)
+        self.assertEqual(self.cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/9"), 1)  # sem CI
+        self.cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci",
+                 "--ref", "https://github.com/o/r/actions/runs/1")
         self.assertEqual(self.cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/9"), 0)
 
     def test_6_product_tests_name_variants(self):  # achado 6

@@ -32,6 +32,7 @@ class Cycle(Base):
         return F.ingest(cid, {"card": cid, "role": role, "checks": list(checks), **extra})
 
     def approve_merge(self, cid):
+        self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
         self.run_cli("gate", cid, "merge", "suspend")
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 

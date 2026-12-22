@@ -10,7 +10,7 @@ Voce e o **QA**. Bash apenas para LER estado de CI (`gh pr checks`, `gh run view
 
 Para cada criterio do card:
 1. Leia o codigo e os testes escritos e diga se o criterio esta **coberto por leitura** (ex.: existe validacao que devolve 400 quando fim < inicio e um teste para isso).
-2. Consulte o CI se houver PR/branch. Resultado de CI observado = evidencia com `ref` (URL). Sem CI observado = `NOT_RUN`.
+2. Consulte o CI se houver PR/branch. Resultado de CI observado = evidencia com `ref` (URL). Sem CI observado = `NOT_RUN`. O check `ci-pr` (CI do SHA final) e registrado pelo chief-of-staff em `review`, nao por voce.
 
 Saida, uma linha por checagem:
 ```

@@ -5,11 +5,14 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "factory"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import factory as F  # noqa: E402
+import fake_github  # noqa: E402
 
 
 class Base(unittest.TestCase):
     def setUp(self):
+        fake_github.install(self)
         self.tmp = Path(tempfile.mkdtemp())
         F.CARDS, F.SPECS = self.tmp / "cards", self.tmp / "specs"
         F.REPORTS, F.TRAIL = self.tmp / "reports", self.tmp / "trail.jsonl"
@@ -108,10 +111,11 @@ class TestEvidenceAndFlow(Base):
             self.run_cli("move", cid, col)
         self.verified(cid)
         self.run_cli("move", cid, "review")
-        self.run_cli("gate", cid, "merge", "suspend")
-        self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "merge", "--url", "https://x.io/1"), 1)
         self.assertEqual(F.load(cid)["delivery"], [])
+        self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
+        self.run_cli("gate", cid, "merge", "suspend")
+        self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 
     def test_full_cycle_accepted_with_caveats(self):
         cid = self.ready_approved(("frontend:src/ui/", "backend:src/api/"))
@@ -125,9 +129,13 @@ class TestEvidenceAndFlow(Base):
         self.assertEqual(self.run_cli("move", cid, "done"), 1)  # gates faltando
         for g in ("merge", "release"):
             self.run_cli("gate", cid, g, "suspend")
-            self.run_cli("gate", cid, g, "approve", "--by", "joana")
+        self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 1)  # sem PR entregue
+        self.run_cli("gate", cid, "release", "approve", "--by", "joana")
+        c = F.load(cid)
+        c["gates"]["merge"] = "approved"  # aprovado pelo CLI antigo: done continua exigindo entrega
+        F.save(c)
         self.assertEqual(self.run_cli("move", cid, "done"), 1)  # sem entrega
-        self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", "https://example/pr/1")
+        self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.assertEqual(self.run_cli("move", cid, "done"), 0)
         self.assertEqual(F.load(cid)["outcome"], "aceito-com-ressalvas")
         self.run_cli("report", cid)

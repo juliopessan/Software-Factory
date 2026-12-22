@@ -37,7 +37,7 @@ Ao iniciar o ciclo (`openwiki_begin`), o OpenWiki 0.9.0 escreve **fora** da fati
 | `AGENTS.md` | novo arquivo com regras de uso da wiki | instrucoes de agentes | reverter; so entra com decisao humana |
 | `.github/workflows/openwiki-update.yml` | workflow **diario** com `contents: write`, `pull-requests: write` e segredo de provedor; abre PR **nao-rascunho** (`peter-evans/create-pull-request`) cujo `add-paths` inclui o proprio workflow e o `CLAUDE.md` | canal de automacao paralelo fora dos gates; nao faz auto-merge, mas e superficie de escrita | **nunca** versionar sem decisao humana explicita |
 
-Nao encontrei opcao para desligar essa instalacao. Por isso o chief-of-staff confere o escopo **real** (`git status --porcelain` -> `factory.py scope-check <id> --owner docs -`), reverte esses arquivos antes do commit e pergunta ao humano no gate 2. Uma execucao `update` posterior os recria: repita a limpeza.
+Nao encontrei opcao para desligar essa instalacao. Por isso o chief-of-staff confere o escopo **real** (`git status --porcelain` -> `factory.py scope-check <id> --owner docs -`), desfaz esses arquivos com `python3 factory/factory.py wiki-clean <id>` (permitido em `qa` e `review`; depois do docs e antes do commit das paginas). O comando preserva edicao propria, sai com rc 1 so em conflito e nao desfaz o que ja foi commitado. Uma execucao `update` posterior os recria: repita a limpeza.
 
 Dentro de `openwiki/` o finalizador tambem escreve metadados (`.claims/`, `.page-manifest.json`, `.last-update.json`, `index.md` e `product/index.md` gerados) alem das paginas do agente: fazem parte da fatia e sao versionados.
 

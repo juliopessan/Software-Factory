@@ -30,6 +30,8 @@ A Factory nao executa nada; o CI executa. O comentario do `post-merge` (e o resu
 python3 factory/factory.py evidence FF-004 --check product-tests --status PASS --kind ci --ref https://github.com/<o>/<r>/actions/runs/<id>
 ```
 
+A entrega `pr` exige antes o check `ci-pr` do SHA final, registrado pelo chief-of-staff (ou `product-tests` em PASS `ci`): `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`. Vale PASS so com todos os checks obrigatorios em `success`; `product-tests` pulado so quando o `identify` o dispensou; `cancelled` nao conta.
+
 So `kind` `ci`/`observed` com URL valida contam como execucao: com isso o desfecho de um card pode deixar de ser `aceito-com-ressalvas`. O QA pode obter a mesma URL por `gh api repos/<o>/<r>/commits/<sha>/check-runs` (somente leitura). **Atencao:** `kind: ci` prova que a referencia e uma URL valida, nao que o CI existe: confira o link.
 
 ## Configuracao (uma vez)

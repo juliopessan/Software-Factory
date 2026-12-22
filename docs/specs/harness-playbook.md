@@ -35,7 +35,7 @@ Teto: **5 agentes de construcao por onda** (`MAX_WAVE`). Telemetria: hooks `Suba
 
 Pronto = card em `done` com **desfecho calculado**, gates registrados, entrega com URL real e trilha integra (`verify-trail`). Nunca "o agente disse que funcionou".
 
-Fechamento: o PR ja existe (em rascunho) desde o build. O gate 2 autoriza o **registro da entrega** (`delivery`, com o card em `review`) e a promocao do PR a pronto para revisao (acao humana); **nao e merge** e a Factory nao tem merge. O gate 3 exige confirmar o merge real no GitHub antes de aprovar. Riscos: um FAIL gera push extra e novo CI na mesma branch; o `docs` entra no PR depois do QA e roda de novo se o QA rodar de novo; um `rework` volta a `build` com o mesmo PR aberto.
+Fechamento: o PR ja existe (em rascunho) desde o build. Em `review`: push final das paginas, CI do SHA final, `evidence --check ci-pr`, `delivery --kind pr`, `gh pr ready` e gate 2 suspenso. O gate 2 so e aprovado depois do merge humano, conferido no GitHub (`--by` = login de quem mesclou); **nao e merge** e a Factory nao tem merge. O gate 3 vem em seguida. Riscos: um FAIL gera push extra e novo CI na mesma branch; o `docs` entra no PR depois do QA e roda de novo se o QA rodar de novo; um `rework` volta a `build` com o mesmo PR aberto.
 
 ## 5. Falha: tentar de novo com limite
 
