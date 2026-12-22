@@ -422,7 +422,6 @@ def block(card, actor, reason):
     require_mutable(card)
     card["column"] = "blocked"
     card["blocked_reason"] = reason
-    card["blocked_at"] = now()
     save(card)
     trail(card["id"], actor, "blocked", reason)
     return reason
@@ -496,7 +495,7 @@ def review_check(card, name):
 
 def require_ci(card, what="entrega pr"):
     """Entrega pr e gate merge: ci-pr em PASS ci (product-tests nao basta: passa mesmo com factory-tests
-    vermelho) e cross-platform em PASS ci ou em NOT_RUN com nota; apos um FAIL em review na rodada, so PASS ci."""
+    vermelho) e cross-platform em PASS ci ou em NOT_RUN com nota; apos um FAIL em qa ou review na rodada, so PASS ci."""
     for name in (CI_CHECK, PLATFORM_CHECK):
         e = review_check(card, name) or {}
         if e.get("status") == "PASS" and e.get("kind") == "ci":
@@ -505,9 +504,9 @@ def require_ci(card, what="entrega pr"):
             if e.get("status") == "FAIL":
                 raise FactoryError(f"{what} bloqueada: {name} em FAIL; use rework para corrigir")
             # o historico da rodada, nao so a vigente: um NOT_RUN posterior nao desfaz a falha
-            if any(x["status"] == "FAIL" and x.get("column") == "review" and check_key(x["check"]) == check_key(name)
+            if any(x["status"] == "FAIL" and x.get("column") in ("qa", "review") and check_key(x["check"]) == check_key(name)
                    for x in card["evidence"][round_start(card):]):
-                raise FactoryError(f"{what} bloqueada: {name} teve FAIL em review nesta rodada; "
+                raise FactoryError(f"{what} bloqueada: {name} teve FAIL em qa ou review nesta rodada; "
                                    "so um PASS ci posterior libera (ou use rework)")
             if e.get("status") == "NOT_RUN" and e.get("note", "").strip():
                 continue
@@ -605,10 +604,16 @@ def require_merged(card, by=None, url=None):
             f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}). "
             f"Se o PR foi atualizado com 'Update with rebase': `git fetch origin pull/{n}/head:refs/remotes/origin/pr-{n}` "
             f"e `git cherry origin/pr-{n} {branch}`; sem nenhuma linha com '+': `git branch -m {branch} "
-            f"backup/{cid}-rebase`, `git fetch origin pull/{n}/head:{branch}` e repita o approve. "
+            f"backup/{cid}-rebase`, `git fetch origin pull/{n}/head:{branch}`, `git -C <worktree do card> switch {branch}` "
+            "(o `branch -m` leva o worktree junto para o backup) e repita o approve. "
             "Com '+' e codigo novo: abra outro PR com ele e registre a entrega")
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
+    if merge_before_refusal(card, pr["mergedAt"]):
+        fix = (f"; para corrigir, desbloqueie sem --pr: {unblock_hint(card, with_pr=False)}"
+               if card["column"] == "blocked" else "")
+        raise FactoryError(f"o merge do PR {url} e anterior a recusa e nao a desfaz: faca a correcao, "
+                           f"abra PR novo e mescle, ou abra card novo{fix}")
     return {"url": url, "by": login, "merged_at": pr["mergedAt"], "base": pr["baseRefName"], "commit": sha}
 
 
@@ -1154,17 +1159,19 @@ def needs_person(card):
     return person or (origin == "fatias" and unblocks_of(card, origin="fatias") >= FREE_SLICE_UNBLOCKS)
 
 
-def merged_after_block(card, merged_at):
-    """True se o merge e posterior ao bloqueio; data ausente ou ilegivel nao prova nada."""
-    try:
-        merged, blocked = (datetime.fromisoformat(t.replace("Z", "+00:00"))
-                           for t in (merged_at, card.get("blocked_at")))
-        return merged > blocked
-    except (AttributeError, TypeError, ValueError):
+def merge_before_refusal(card, merged_at):
+    """True se a pessoa ja recusou um gate do card e o merge nao e posterior; data ilegivel nao prova nada."""
+    if not card.get("refused_at"):
         return False
+    try:
+        merged, refused = (datetime.fromisoformat(t.replace("Z", "+00:00"))
+                           for t in (merged_at, card["refused_at"]))
+        return merged <= refused
+    except (AttributeError, TypeError, ValueError):
+        return True
 
 
-def unblock_hint(card):
+def unblock_hint(card, with_pr=True):
     """O comando exato que tira o card do bloqueio, para a origem dele."""
     origin, dst, _ = block_origin(card)
     cmd = f'python3 factory/factory.py unblock {card["id"]} --reason "<o que mudou>"'
@@ -1186,9 +1193,11 @@ def unblock_hint(card):
     if dst != "build":
         return cmd + args + note
     pr = f"{cmd} --pr <URL do PR> --by <login de quem mesclou>"
-    when = "se o PR ja foi mesclado"
-    if origin != "limite":  # gate recusado: merge anterior a recusa nao a desfaz
-        when = "se o PR foi mesclado depois da recusa" if card.get("blocked_at") else None
+    when = "se o PR ja foi mesclado" if origin == "limite" else None
+    if card.get("refused_at"):  # merge anterior a recusa nao a desfaz
+        when = "se o PR foi mesclado depois da recusa"
+    if not with_pr:
+        when = None
     if unblocks_of(card, to="build") >= MAX_UNBLOCKS:
         full = f"teto de {MAX_UNBLOCKS} desbloqueios para build atingido: abra um card novo"
         return f"{full}; {when}: {pr}" if when else full
@@ -1234,14 +1243,13 @@ def cmd_unblock(a):
     by, proof, previous = a.by or a.actor, None, None
     if a.pr:
         if dst != "build":
-            raise FactoryError(f"--pr nao vale para a origem '{origin}'")
+            raise FactoryError(f"--pr nao vale para a origem '{origin}': {unblock_hint(c)}")
         if not a.by:
             raise FactoryError("--pr exige --by com o login de quem mesclou")
-        refused = origin in ("gate-merge", "gate-release")
-        proof = require_merged(c, a.by, a.pr) if not refused or c.get("blocked_at") else None
-        if refused and not (proof and merged_after_block(c, proof["merged_at"])):
-            raise FactoryError("o merge e anterior a recusa (ou o card nao tem a data dela) e nao a desfaz: "
-                               f"a saida e a decisao da pessoa, sem --pr: {unblock_hint(dict(c, blocked_at=None))}")
+        if origin in ("gate-merge", "gate-release") and not c.get("refused_at"):
+            raise FactoryError("card sem a data da recusa: --pr nao vale; a saida e a decisao da pessoa, "
+                               f"sem --pr: {unblock_hint(c)}")
+        proof = require_merged(c, a.by, a.pr)
         by, dst = proof["by"], "qa"
     elif needs_person(c) and not (a.by and is_human(a.by)):
         raise FactoryError(f"origem '{origin}' exige decisao de pessoa (--by), agente nao conta: {unblock_hint(c)}")
@@ -1261,7 +1269,7 @@ def cmd_unblock(a):
     c.setdefault("unblocks", []).append({
         "origin": origin, "to": dst, "reason": reason, "by": by, "blocked_reason": c["blocked_reason"],
         "previous": previous, "pr": proof and proof["url"], "ts": now()})
-    c["column"], c["blocked_reason"], c["blocked_at"] = dst, None, None
+    c["column"], c["blocked_reason"] = dst, None
     save(c)
     trail(c["id"], by, "unblocked", f"{origin}->{dst}: {reason}")
     print(dst)
@@ -1316,6 +1324,8 @@ def cmd_gate(a):
         else:
             a.by = a.by or a.actor
         c["gates"][a.name] = "approved" if a.action == "approve" else "refused"
+        if a.action != "approve" and a.name in ("merge", "release"):
+            c["refused_at"] = now()  # nunca limpo: so um merge posterior desfaz a recusa
     save(c)
     trail(a.id, a.by or a.actor, f"gate_{a.name}_{a.action}")
     if c["gates"][a.name] == "refused":
@@ -1505,7 +1515,8 @@ def cmd_move(a):
         # So a local: origin/factory/<id> pode guardar commits antigos; apagada a local, vale a prova gravada
         pr, proof = delivered_pr(c), c.get("merge_proof") or {}
         local = branch_sha(f"factory/{c['id']}")
-        if not pr or proof.get("url") != pr or (local and local != proof.get("commit")):
+        if (not pr or proof.get("url") != pr or (local and local != proof.get("commit"))
+                or merge_before_refusal(c, proof.get("merged_at"))):
             c["merge_proof"] = require_merged(c)
     c["column"] = dst
     if dst == "qa":

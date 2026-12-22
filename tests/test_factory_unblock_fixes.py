@@ -22,7 +22,7 @@ class TestRefusalIsNotUndone(Blocked):
         for name in ("merge", "release"):
             with self.subTest(gate=name):
                 cid = self.refused_gate(name)
-                self.assertTrue(F.load(cid)["blocked_at"])
+                self.assertTrue(F.load(cid)["refused_at"])
                 fake_github.install(self, mergedAt=BEFORE)
                 before = self.stored(cid)
                 msg = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
@@ -33,23 +33,65 @@ class TestRefusalIsNotUndone(Blocked):
                 fake_github.install(self, mergedAt=AFTER)
                 self.assertEqual(self.unblock(cid, "--pr", PR, "--by", "joana"), 0)
                 c = self.assert_out(cid, "qa", f"gate-{name}", "joana")
-                self.assertIsNone(c["blocked_at"])
+                self.assertTrue(c["refused_at"])  # o unblock nao apaga a recusa
 
     def test_old_card_without_date_refuses(self):
         cid = self.refused_gate("merge")
         c = F.load(cid)
-        del c["blocked_at"]
+        del c["refused_at"]
         F.save(c)
         fake_github.install(self, mergedAt=AFTER)
         self.assert_refused(cid, "--pr", PR, "--by", "joana")
         self.assertNotIn("--pr", F.unblock_hint(F.load(cid)))
 
     def test_dates_compare_with_timezone(self):
-        card = {"blocked_at": "2026-12-22T12:00:00+00:00"}
-        self.assertFalse(F.merged_after_block(card, "2026-12-22T12:00:00Z"))
-        self.assertFalse(F.merged_after_block(card, "2026-12-22T13:00:00+02:00"))
-        self.assertTrue(F.merged_after_block(card, "2026-12-22T12:00:01Z"))
-        self.assertFalse(F.merged_after_block(card, "ontem"))
+        card = {"refused_at": "2026-12-22T12:00:00+00:00"}
+        self.assertTrue(F.merge_before_refusal(card, "2026-12-22T12:00:00Z"))
+        self.assertTrue(F.merge_before_refusal(card, "2026-12-22T13:00:00+02:00"))
+        self.assertFalse(F.merge_before_refusal(card, "2026-12-22T12:00:01Z"))
+        self.assertTrue(F.merge_before_refusal(card, "ontem"))
+        self.assertFalse(F.merge_before_refusal({}, "ontem"))
+
+    def test_refusal_is_remembered_on_every_path(self):
+        cid = self.refused_gate("merge")
+        refused = F.load(cid)["refused_at"]
+        self.assertEqual(self.unblock(cid, "--by", "joana"), 0)
+        self.run_cli("move", cid, "qa")
+        self.verified(cid)
+        for args in (("move", cid, "review"),
+                     ("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", RUN),
+                     ("evidence", cid, "--check", "cross-platform", "--status", "PASS", "--kind", "ci", "--ref", RUN),
+                     ("delivery", cid, "--kind", "pr", "--url", PR), ("gate", cid, "merge", "suspend")):
+            self.assertEqual(self.run_cli(*args), 0, args)
+        fake_github.install(self, mergedAt=BEFORE)
+        self.assertIn("anterior a recusa", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        self.run_cli("rework", cid, "--reason", "1")
+        for n in (2, 3):
+            self.run_cli("move", cid, "qa")
+            self.run_cli("rework", cid, "--reason", str(n))
+        c = F.load(cid)
+        self.assertEqual((c["column"], c["refused_at"]), ("blocked", refused))
+        self.assertIn("depois da recusa", F.unblock_hint(c))
+        self.assertIn("anterior a recusa", self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana"))
+        fake_github.install(self, mergedAt=AFTER)
+        self.assertEqual(self.unblock(cid, "--pr", PR, "--by", "joana"), 0)
+
+    def test_done_checks_the_refusal_again(self):
+        cid = self.waiting_merge()
+        fake_github.install(self, mergedAt=BEFORE)
+        for args in (("gate", cid, "merge", "approve", "--by", "joana"), ("gate", cid, "release", "suspend"),
+                     ("gate", cid, "release", "approve")):
+            self.assertEqual(self.run_cli(*args), 0, args)
+        c = F.load(cid)
+        c["refused_at"] = F.now()
+        F.save(c)
+        self.assertIn("anterior a recusa", self.err("move", cid, "done"))
+
+    def test_limit_without_refusal_accepts_an_older_merge(self):
+        cid = self.at_limit()
+        self.assertNotIn("refused_at", F.load(cid))
+        fake_github.install(self, mergedAt=BEFORE)
+        self.assertEqual(self.unblock(cid, "--pr", PR, "--by", "joana"), 0)
 
     def test_pr_after_the_build_ceiling(self):
         cid = self.at_limit()
@@ -64,6 +106,24 @@ class TestRefusalIsNotUndone(Blocked):
 
 
 class TestCiAtMergeGate(Blocked):
+    def test_platform_fail_in_qa_needs_a_later_ci_pass(self):
+        cid = self.ready_approved()
+        self.run_cli("move", cid, "build")
+        self.run_cli("move", cid, "qa")
+        check = ("evidence", cid, "--check", "cross-platform")
+        ci = ("--status", "PASS", "--kind", "ci", "--ref", RUN)
+        skipped = ("--status", "NOT_RUN", "--note", "runner nao iniciou")
+        self.run_cli(*check, "--status", "FAIL")
+        self.run_cli(*check, *skipped)  # o chief troca a vigente; o historico da rodada fica
+        self.verified(cid)
+        self.assertEqual(self.run_cli("move", cid, "review"), 0)
+        self.run_cli("evidence", cid, "--check", "ci-pr", *ci)
+        self.run_cli(*check, *skipped)
+        delivery = ("delivery", cid, "--kind", "pr", "--url", PR)
+        self.assertIn("FAIL em qa ou review", self.err(*delivery))
+        self.run_cli(*check, *ci)
+        self.assertEqual(self.run_cli(*delivery), 0)
+
     def test_draft_pr_does_not_skip_ci(self):
         cid = self.in_review()
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
@@ -102,6 +162,12 @@ class TestBy(Blocked):
 
 
 class TestHints(Blocked):
+    def test_pr_on_another_destination_shows_the_next_command(self):
+        cid = self.triaged(criteria=())
+        msg = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
+        self.assertIn(f"unblock {cid} --reason", msg)
+        self.assertIn('--criterion "<criterio observavel>"', msg)
+
     def follow(self, cid, **values):
         """Preenche os campos do comando sugerido e roda."""
         hint = F.unblock_hint(F.load(cid)).split(" (")[0]

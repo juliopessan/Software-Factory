@@ -70,6 +70,7 @@ class Blocked(Review):
         self.assertEqual((h["origin"], h["to"], h["by"], h["reason"]), (origin, column, by, "resolvido"))
         last = json.loads(F._trail_lines()[-1])
         self.assertEqual((last["event"], last["actor"]), ("unblocked", by))
+        self.assertEqual(last["detail"], f"{origin}->{column}: resolvido")
         self.assertTrue(F.verify_trail()["ok"])
         return c
 
