@@ -94,8 +94,13 @@ class TestMergeProof(Review):
     def test_without_card_branch_shows_the_fetch_command(self):
         cid = self.waiting_merge()
         fake_github.install(self, local=None)
+        card = F.load(cid)
+        verified = card.pop("verified")  # card anterior a versao verificada: so a branch prova
+        F.save(card)
         self.assertIn(f"git fetch origin pull/1/head:factory/{cid}",
                       self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        F.save({**card, "verified": verified})  # com ela, a branch apagada nao impede
+        self.assertEqual(self.approve(cid), 0)
 
     def test_missing_or_mistyped_fields_refuse_without_traceback(self):
         cid = self.waiting_merge()
@@ -150,8 +155,9 @@ class TestMergeProof(Review):
                     self.assertEqual(self.run_cli("evidence", cid, "--check", check, "--status", "PASS",
                                                   "--kind", "ci", "--ref", RUN), 0)
                 self.assertEqual(self.run_cli("delivery", cid, "--kind", kind, "--url", PR), 0)
-                fake_github.install(self, local="b" * 40)
-                self.assertIn("nao contem o codigo atual", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+                fake_github.install(self, local="b" * 40)  # commit depois da verificacao
+                self.assertIn("codigo posterior a versao verificada",
+                              self.err("gate", cid, "merge", "approve", "--by", "joana"))
                 c = F.load(cid)
                 self.assertEqual(c["gates"]["merge"], "suspended")
                 self.assertNotIn("merge_proof", c)
@@ -422,7 +428,7 @@ class TestCardCodeInPr(unittest.TestCase):
     def test_local_branch_wins_over_the_remote_one(self):
         self.git("update-ref", "refs/remotes/origin/factory/FF-009", self.first)
         self.git("branch", "factory/FF-009", self.second)
-        with self.assertRaisesRegex(F.FactoryError, "nao contem o codigo atual"):
+        with self.assertRaisesRegex(F.FactoryError, "difere do codigo verificado"):
             self.proof(self.first, [self.first])
 
     def test_only_remote_branch_is_enough(self):

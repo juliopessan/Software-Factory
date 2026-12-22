@@ -123,7 +123,7 @@ class TestDoneRechecks(Review):
     def test_new_local_commit_asks_for_a_new_proof(self):
         cid = self.approved()
         fake = fake_github.install(self, local="b" * 40)
-        self.assertIn("nao contem o codigo atual", self.err("move", cid, "done"))
+        self.assertIn("codigo posterior a versao verificada", self.err("move", cid, "done"))
         fake.assert_called_once()
         self.assertEqual(F.load(cid)["column"], "review")
 
@@ -138,6 +138,9 @@ class TestDoneRechecks(Review):
 class TestDivergedMessage(Review):
     def test_message_covers_both_ways_out(self):
         cid = self.waiting_merge()
+        card = F.load(cid)
+        card.pop("verified")  # card anterior a versao verificada
+        F.save(card)
         fake_github.install(self, local="b" * 40)
         msg = self.err("gate", cid, "merge", "approve", "--by", "joana")
         for part in ("git diff bbbbbbbbbbbb aaaaaaaaaaaa", f"factory.py rework {cid}",

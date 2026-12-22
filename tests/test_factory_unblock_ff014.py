@@ -99,9 +99,20 @@ class TestNoCredentialInMessages(Blocked):
 
 
 class TestShellPath(unittest.TestCase):
-    def test_both_systems(self):
-        self.assertEqual(F.shell_path("/tmp/a b", windows=False), "'/tmp/a b'")
-        self.assertEqual(F.shell_path("/tmp/a b", windows=True), '"/tmp/a b"')
+    def test_shell_quoting(self):
+        for path in ("/tmp/a b", "/tmp/$HOME/x", "/tmp/$(touch x)", "/tmp/o'neil"):
+            with self.subTest(path=path):
+                self.assertEqual(shlex.split(F.shell_path(path)), [path])
+        self.assertEqual(F.shell_path("/tmp/a b"), "'/tmp/a b'")
+        self.assertEqual(F.shell_path("/tmp/$(x)"), "'/tmp/$(x)'")
+
+    def test_any_assigned_value_leaves_the_file_name(self):
+        for name, shown in (("senha=supersecreta.txt", "senha=[removido]"),
+                            ("token=12345678", "token=[removido]"),
+                            ("x/api_key: ab,cd ef.py", "x/api_key: [removido]"),
+                            ("src/tokenizer.py", "src/tokenizer.py"), ("docs/senha.md", "docs/senha.md")):
+            with self.subTest(name=name):
+                self.assertEqual(F.pending_name(name), shown)
 
     def test_suggested_commands_keep_the_path_whole(self):
         for blocked in (False, True):
