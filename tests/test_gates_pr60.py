@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -101,10 +102,49 @@ class TestScope(Case):
         self.assertNotIn(WEAK, self.disk() + json.dumps(out))
 
 
+class TestNoDeadEnds(Case):
+    def test_replan_with_the_missing_slice_clears_the_scope_fail(self):
+        cid = self.build()
+        self.builder(cid, "src/db/x.py", changed=["src/db/x.py"])
+        self.run_cli("replan", cid, "--reason", "faltou a fatia do banco")
+        self.run_cli("gate", cid, "implementation", "suspend")
+        self.run_cli("gate", cid, "implementation", "approve")
+        self.run_cli("plan", cid, "--slice", "backend:src/api/,src/db/")
+        self.run_cli("move", cid, "build")
+        self.builder(cid, "src/db/x.py", changed=["src/db/x.py"])
+        self.assertEqual(self.status(cid, "escopo-do-builder"), "PASS")
+
+    def test_docs_may_legitimately_touch_the_file_afterwards(self):
+        cid = self.ready_approved(("backend:src/api/", "docs:openwiki/"))
+        self.run_cli("move", cid, "build")
+        self.builder(cid, "openwiki/a.md", changed=["openwiki/a.md"])
+        self.run_cli("move", cid, "qa")
+        self.report(cid, "docs", {"check": "openwiki-update", "status": "PASS", "kind": "read", "ref": "r"},
+                    files_changed=["openwiki/a.md"])
+        self.run_cli("rework", cid, "--reason", "x")
+        self.builder(cid, "src/api/a.py", changed=["openwiki/a.md", "src/api/a.py"])
+        self.assertEqual(self.status(cid, "escopo-do-builder"), "PASS")
+
+    def test_only_factory_scope_names_are_reserved(self):
+        cid = self.in_qa()
+        self.report(cid, "security", {"check": "escopo do diff", "status": "NOT_RUN"})
+
+    def test_not_run_does_not_erase_a_fail(self):
+        cid = self.in_qa()
+        self.report(cid, "qa", {"check": "criterio", "status": "FAIL"})
+        self.report(cid, "qa", {"check": "criterio", "status": "NOT_RUN"})
+        self.assertEqual(self.status(cid, "criterio"), "FAIL")
+
+
 class TestCardChangesAgainstGit(C.TestCardChanges):
     def test_tag_named_like_the_base_does_not_hide_commits(self):
         self.commit(self.tree, "fora.txt")
-        self.git("tag", "origin/main", "factory/FF-001")
+        self.git("-c", "tag.gpgSign=false", "tag", "origin/main", "factory/FF-001")
+        self.assertEqual(F.card_changes("FF-001"), ["fora.txt"])
+
+    def test_local_branch_named_like_the_remote_base_does_not_hide_commits(self):
+        self.commit(self.tree, "fora.txt")
+        self.git("branch", "origin/main", "factory/FF-001")
         self.assertEqual(F.card_changes("FF-001"), ["fora.txt"])
 
     def test_committed_file_restored_locally_still_counts(self):
@@ -147,6 +187,14 @@ class TestSecrets(Case):
 
 
 class TestSplitKeyNoise(C.TestSplitKey):
+    def test_short_words_after_sk_name_are_allowed(self):
+        self.assertEqual(self.guard("git add sk-fix docs src tests factory"), 0)
+
+    def test_long_command_stays_fast(self):
+        start = time.time()
+        self.guard("echo " + "a " * 20000)
+        self.assertLess(time.time() - start, 20)
+
     def test_branch_name_starting_with_sk_is_allowed(self):
         self.assertEqual(self.guard("git checkout sk-fix -b other-branch-name-long"), 0)
 

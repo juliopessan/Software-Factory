@@ -1028,7 +1028,8 @@ def analyze(cmd, ctx):
     # Opcao, caminho ou nome com hifen encerra a juncao (senao 'sk-fix -b outra-branch' vira chave)
     for i, joined in enumerate(tokens):
         for piece in tokens[i + 1:]:
-            if not re.fullmatch(r"[A-Za-z0-9_]+", piece):
+            # pedaco de chave e longo; palavra curta ('docs', 'src') encerra. O teto evita custo quadratico
+            if len(joined) >= 200 or not re.fullmatch(r"[A-Za-z0-9_]{8,}", piece):
                 break
             joined += piece
         if CONCAT_SECRET_RE.match(joined):
