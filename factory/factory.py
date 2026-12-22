@@ -415,9 +415,12 @@ def effective(card):
             e = dict(e, status="NOT_RUN", note=(e["note"] + f" [{stale}: refazer]").strip())
         k = check_key(e["check"])
         prev = d.get(k)
+        status = card["evidence"][i]["status"]  # o registrado, antes de vencer
         if prev and prev["status"] == "FAIL":
             if e["by"] != prev["by"] and e["by"] != "chief-of-staff":
                 continue
+            if status == "NOT_RUN" and e["by"] != "chief-of-staff":
+                continue  # nao conseguir conferir de novo nao desfaz a falha
             # verificacao registrada fora de qa/review nao viu o codigo entregue: nao substitui a falha
             verifier = product or e["by"] in REVIEW_ROLES + ("client-agent", "pr-review")
             if e["status"] != "FAIL" and verifier and e.get("column") not in (None, "qa", "review"):
@@ -474,7 +477,7 @@ def add_evidence(c, check, status, note="", ref="", kind="read", actor="chief-of
 
 # --------------------------------------------------------- relatorio de agente
 def is_scope_check(check):
-    return check_key(check).startswith("escopo-do-")
+    return check_key(check) in {f"escopo-do-{r}" for r in ROLES}
 
 
 def validate_report(card_id, report):
@@ -584,7 +587,8 @@ def _git(*args, timeout=120):
 
 def branch_sha(name):
     """SHA de uma branch local ou remota. Refs explicitas: uma tag homonima nao pode ganhar da branch."""
-    for ns in ("refs/heads/", "refs/remotes/"):
+    spaces = ("refs/heads/", "refs/remotes/")
+    for ns in (spaces[::-1] if name.startswith("origin/") else spaces):
         r = _git("rev-parse", "--verify", "--quiet", ns + name + "^{commit}", timeout=30)
         if r.returncode == 0:
             return r.stdout.decode().strip()
@@ -728,7 +732,7 @@ def ingest(card_id, report, actor=None, diff=None):
     def scope_fail(found):
         found = mask_secrets(found)
         row = make_evidence(scope, "FAIL", "; ".join(found), "", "read", role)
-        return found, dict(row, paths=[v.rsplit(" (", 1)[0] for v in found])
+        return found, dict(row, paths=[v.rsplit(" (", 1)[0] for v in found], plan=len(c.get("replans", [])))
 
     if violations:
         violations, row = scope_fail(violations)
@@ -739,8 +743,15 @@ def ingest(card_id, report, actor=None, diff=None):
         if changed:  # diff vazio com arquivos declarados: o git nao esta olhando onde o builder escreveu
             left = scope_violations(c, changed)
             # o que ja violou continua violando enquanto estiver na branch, mesmo sendo fatia de outro dono
-            old = {canon(v) for e in c["evidence"] if check_key(e["check"]) == scope and e["status"] == "FAIL"
-                   for v in (e.get("paths") or [x.rsplit(" (", 1)[0] for x in e["note"].split("; ")])}
+            old = set()
+            docs_slices = [canon(p) for s in c["slices"] if s["owner"] == "docs" for p in s["paths"]]
+            for i, e in enumerate(c["evidence"]):
+                if check_key(e["check"]) != scope or e["status"] != "FAIL" or e.get("plan", 0) != len(c.get("replans", [])):
+                    continue  # replan muda o que e permitido: vale o plano novo
+                found = {canon(v) for v in (e.get("paths") or [x.rsplit(" (", 1)[0] for x in e["note"].split("; ")])}
+                if any(x["by"] == "docs" and check_key(x["check"]) == check_key(DOCS_CHECK) for x in c["evidence"][i + 1:]):
+                    found = {p for p in found if p and not any(within(p, d) for d in docs_slices if d)}
+                old |= found
             left += [f"{n} (continua na branch)" for n in changed
                      if canon(n) in old and not any(x.startswith(n + " (") for x in left)]
             if left:
