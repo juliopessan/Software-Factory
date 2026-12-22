@@ -49,15 +49,17 @@ OWNERS = {"frontend", "backend", "integrations", "docs"}
 STATUSES = {"PASS", "FAIL", "NOT_RUN"}
 KINDS = {"read", "ci", "observed", "operator"}
 EXECUTED_KINDS = {"ci", "observed"}  # unicas que contam como execucao observada
-DELIVERY_KINDS = {"issue", "workitem", "draft-pr", "comment", "branch"}  # allowlist: nao existe 'merge'
+DELIVERY_KINDS = {"issue", "workitem", "draft-pr", "pr", "comment", "branch"}  # allowlist: nao existe 'merge'
 ROLES = {"chief-of-staff", "architect", "frontend", "backend", "integrations",
          "qa", "security", "docs", "builder", "pr-review", "client-agent"}
 # tipos de evidencia que cada papel pode declarar como PASS (FAIL e NOT_RUN sempre valem)
 ROLE_PASS_KINDS = {"qa": {"read", "ci"}, "security": {"read"}, "pr-review": {"read", "ci"},
                    "integrations": {"observed"}, "docs": {"read"},
                    "client-agent": {"observed", "ci"}}
-# areas que builder nunca escreve (gate furado via workflow/hook/regras de agente)
-FORBIDDEN_WRITE = (".git", ".github", ".claude", ".cursor", "factory", ".mcp.json", "claude.md", "agents.md")
+# areas sempre proibidas em fatia/escrita de card (.git e estado da Factory; codigo da fabrica/hooks/workflows pode ter fatia explicita)
+STATE_PATHS = ("factory/cards", "factory/specs", "factory/reports",
+               "factory/trail.jsonl", "factory/dispatch.jsonl", "factory/.lock")
+FORBIDDEN_WRITE = (".git",) + STATE_PATHS
 # papeis que precisam ter relatorio na rodada atual para o card ir a review (NOT_RUN explicito vale; omissao nao)
 REVIEW_ROLES = ("qa", "security")
 MAX_WAVE = 5
@@ -968,8 +970,6 @@ def cmd_delivery(a):
     c = load(a.id)
     if c["column"] != "review":
         raise FactoryError("entrega so com o card em 'review'")
-    if c["gates"]["merge"] != "approved":
-        raise FactoryError("entrega exige gate merge (acompanhamento) aprovado")
     kind = slug(a.kind)
     if "merge" in kind or kind not in DELIVERY_KINDS:
         raise FactoryError(f"kind de entrega invalido: {a.kind!r} (permitidos: {sorted(DELIVERY_KINDS)}; a Factory nao tem merge)")

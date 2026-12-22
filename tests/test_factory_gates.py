@@ -57,7 +57,8 @@ class TestRounds(Cycle):
         self.assertEqual(self.run_cli("move", cid, "review"), 1)       # falta o security desta rodada
         self.report(cid, "security", {"check": "segredos", "status": "PASS", "kind": "read", "ref": "c2"})
         self.assertEqual(self.run_cli("move", cid, "review"), 0)
-        self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 1)  # merge pendente de novo
+        self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", PR), 0)  # entrega sai antes do merge no GitHub
+        self.assertEqual(self.run_cli("move", cid, "done"), 1)                           # done continua exigindo merge humano
         self.assertEqual(F.outcome(F.load(cid)), "aceito")
 
     def test_1b_old_fail_survives_rework_until_same_role_redoes_it(self):
@@ -125,13 +126,18 @@ class TestRounds(Cycle):
         self.assertEqual(self.run_cli("move", cid, "build"), 1)
         self.assertEqual(F.load(cid)["replans"][0]["slices"][0]["paths"], ["src/api/"])   # historico preservado
 
-    def test_12_cursor_guards_are_a_forbidden_area(self):
+    def test_12_factory_code_and_hooks_allowed_only_via_explicit_slices_never_state(self):
         cid = self.open_card()
         self.run_cli("triage", cid)
         self.run_cli("gate", cid, "implementation", "suspend")
         self.run_cli("gate", cid, "implementation", "approve")
-        for bad in (".cursor/", ".cursor/hooks/adapt.py", ".Cursor/hooks.json", "AGENTS.md"):
+        for bad in ("factory/cards/", "Factory/Cards/FF-001.json", "factory/trail.jsonl", "factory/.lock", ".git/config"):
             self.assertEqual(self.run_cli("plan", cid, "--slice", f"backend:{bad}"), 1, bad)
+        self.assertEqual(self.run_cli("plan", cid, "--slice", "backend:factory/,.claude/,.cursor/,.github/"), 0)
+        c = F.load(cid)
+        self.assertEqual(F.scope_violations(c, ["factory/factory.py", ".claude/hooks/bash_guard.py", ".cursor/hooks/adapt.py", ".github/workflows/ci.yml"]), [])
+        for state_file in ("factory/cards/FF-001.json", "factory/trail.jsonl", "factory/specs/FF-001.md", "factory/reports/FF-001.md", "factory/.lock"):
+            self.assertTrue(F.scope_violations(c, [state_file]), state_file)
 
 
 class TestSecretsNeverReachDisk(Cycle):

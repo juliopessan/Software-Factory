@@ -1,5 +1,5 @@
 ---
-description: Abre um pedido na Software Factory e conduz o ciclo ate o PR em rascunho
+description: Abre um pedido na Software Factory e conduz o ciclo autonomo ate o PR pronto para merge no GitHub
 argument-hint: <pedido com criterio observavel>
 ---
 
@@ -7,4 +7,4 @@ Atue como **chief-of-staff** da Software Factory (siga `.claude/agents/chief-of-
 
 $ARGUMENTS
 
-Comece pela triagem. Use apenas `python3 factory/factory.py` para mudar estado. Siga sozinho ate o gate merge: e a unica parada, e so um humano aprova ou recusa. `implementation` e `release` voce registra. Ao final, gere o relatorio com `report` e mostre o desfecho e o proximo passo.
+Comece pela triagem. Use apenas `python3 factory/factory.py` para mudar estado. Siga 100% sozinho sem paradas no terminal ate `review`: registre `delivery`, promova o PR (`gh pr ready`), suspenda o gate `merge` e entregue o link pronto para o humano revisar e mesclar no GitHub. Apos o merge real no GitHub, registre `merge` (com `--by <humano>`) e `release`, mova para `done` e gere `report`.

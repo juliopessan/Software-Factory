@@ -127,8 +127,8 @@ class Core(unittest.TestCase):
         self.cli("triage", "FF-001")
         self.cli("gate", "FF-001", "implementation", "suspend")
         self.cli("gate", "FF-001", "implementation", "approve", "--by", "joana")
-        for bad in (".claude/", "factory/cards/", ".git/hooks"):
-            self.assertEqual(self.cli("plan", "FF-001", "--slice", f"backend:{bad}"), 1)
+        for bad in ("factory/cards/", "factory/trail.jsonl", "factory/specs/", "factory/reports/", ".git/hooks"):
+            self.assertEqual(self.cli("plan", "FF-001", "--slice", f"backend:{bad}"), 1, bad)
 
     # escopo
     def test_scope_violations(self):

@@ -157,8 +157,6 @@
         "-s",
         "-x",
         "-I",
-        "--hidden",
-        "--no-ignore",
         "--files-with-matches",
         "--count",
         "--glob",
