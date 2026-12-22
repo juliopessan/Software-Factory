@@ -224,6 +224,8 @@ def has_git_dir(tok, ctx):
 
 
 def check_write_target(tok, ctx, ancestor=False, what="escrita"):
+    if dynamic(tok):
+        deny(f"{what} com alvo dinamico ({tok}): variavel nao resolvida ou substituicao impede verificar estado/.git")
     if hits_protected(tok, ctx, ancestor):
         deny(f"{what} em estado da Factory ({tok}): so via `python3 factory/factory.py`")
     if has_git_dir(tok, ctx) and (ancestor or what == "redirecionamento"):
@@ -267,6 +269,8 @@ def parse_git(argv, ctx):
 
 
 def check_push(args, repo):
+    if any(dynamic(t) for t in args):
+        deny("git push com argumento/refspec dinamico ($VAR/substituicao nao resolvida): use branch literal")
     flags = [t for t in args if t.startswith("-")]
     pos = [t for t in args if not t.startswith("-")]
     for t in flags:
@@ -294,8 +298,8 @@ def check_push(args, repo):
         else:
             src, dst = r, r
         ref = (dst or src).removeprefix("refs/").removeprefix("heads/")  # o git aceita main, heads/main e refs/heads/main
-        if ref in PROTECTED_BRANCHES:
-            deny(f"git push para {ref}: branch protegida (use branch de trabalho e PR em rascunho)")
+        if ref.casefold() in PROTECTED_BRANCHES or ref.casefold().removeprefix("remotes/origin/") in PROTECTED_BRANCHES:
+            deny(f"git push para {ref}: branch protegida (use branch de trabalho e PR)")
         if ref in ("HEAD", "@") or src in ("HEAD", "@"):
             cb = current_branch(repo)
             if cb in PROTECTED_BRANCHES or cb == "":
@@ -326,8 +330,16 @@ def check_git_main(argv, ctx):
     if sub == "push":
         check_push(args, repo)
     if sub in ("checkout", "restore", "rm", "mv", "stash", "reset", "switch"):
-        for t in pos:
-            check_write_target(t, ctx, ancestor=True, what=f"git {sub}")
+        skip_next = False
+        for t in args:
+            if skip_next:
+                skip_next = False
+                continue
+            if sub == "stash" and t in ("-m", "--message"):
+                skip_next = True
+                continue
+            if not t.startswith("-"):
+                check_write_target(t, ctx, ancestor=True, what=f"git {sub}")
 
 
 # ------------------------------------------------------------------------ gh
@@ -432,10 +444,8 @@ def check_gh_main(argv):
     if group == "issue" and action == "delete":
         deny("gh issue delete: proibido")
     if group == "pr":
-        if action in ("merge", "ready", "close", "review"):
-            deny(f"gh pr {action}: a Factory so comenta; nunca aprova, mescla, fecha ou tira de rascunho")
-        if action == "edit" and "--ready" in rest:
-            deny("gh pr edit --ready: PR fora de rascunho")
+        if action in ("merge", "close", "review"):
+            deny(f"gh pr {action}: a Factory nunca aprova, mescla ou fecha PR (o merge e humano no GitHub)")
         if action == "create":
             if any(re.fullmatch(r"--draft=(false|0|no|f|off|n)", t, re.I) for t in rest):
                 deny("gh pr create --draft=false")
@@ -603,8 +613,8 @@ GH_READ = {("pr", "view"), ("pr", "diff"), ("pr", "checks"), ("pr", "list"), ("p
            ("issue", "list"), ("issue", "status"), ("run", "view"), ("run", "list"), ("repo", "view"),
            ("workflow", "list"), ("workflow", "view")}
 GH_ROLE_EXTRA = {"pr-review": {("pr", "comment")},
-                 "integrations": {("pr", "comment"), ("issue", "create"), ("issue", "comment"), ("issue", "edit"),
-                                  ("pr", "create")}}
+                 "integrations": {("pr", "comment"), ("pr", "create"), ("pr", "ready"),
+                                  ("issue", "create"), ("issue", "comment"), ("issue", "edit")}}
 FILE_READERS = {"cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "rg", "sort", "uniq", "cut", "diff", "stat",
                 "file", "nl", "tac", "rev", "column", "jq", "sed", "find", "ls", "base64"}
 
@@ -669,8 +679,51 @@ def _check_path_one(a, shown, ctx, role):
             strict_fail(f"leitura de arquivo sensivel (.env, chaves, credenciais): {shown}", role)
 
 
+_MAX_WALK_ENTRIES = 25000
+
+
+def _check_tree(a, ctx, role, skip_hidden=False):
+    """Varredura recursiva (grep -r, rg, find, ls -R): confere cada entrada alcancada na arvore,
+    inclusive symlinks para fora das raizes e arquivos sensiveis (.env, chaves, .git/config)."""
+    import glob as _glob
+    base = str(ctx.cwd or PROJECT)
+    raw = a if os.path.isabs(a) else os.path.join(base, a)
+    targets = (_glob.glob(raw) or [raw]) if re.search(r"[*?\[]", a) else [raw]
+    seen = 0
+    for start in targets:
+        if not os.path.lexists(start):
+            continue
+        real_start = os.path.realpath(start)
+        if not _in_roots(real_start):
+            strict_fail(f"varredura recursiva fora das raizes de trabalho: {a}", role)
+        if _is_tmp_listing(real_start):
+            strict_fail(f"varredura recursiva em {a} nao e permitida", role)
+        if SENSITIVE_READ_RE.search(start.replace(os.sep, "/")) or SENSITIVE_READ_RE.search(real_start.replace(os.sep, "/")):
+            strict_fail(f"varredura recursiva alcanca arquivo/diretorio sensivel: {a}", role)
+        if not os.path.isdir(real_start):
+            continue
+        for dirpath, dirnames, filenames in os.walk(real_start, topdown=True, followlinks=False):
+            if skip_hidden:
+                dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+                entries = list(dirnames) + [f for f in filenames if not f.startswith(".")]
+            else:
+                entries = list(dirnames) + list(filenames)
+            for entry in entries:
+                seen += 1
+                if seen > _MAX_WALK_ENTRIES:
+                    strict_fail(f"varredura recursiva excedeu {_MAX_WALK_ENTRIES} entradas: aponte um subdiretorio menor", role)
+                full = os.path.join(dirpath, entry)
+                real = os.path.realpath(full)
+                if not _in_roots(real):
+                    strict_fail(f"varredura recursiva encontra link fora das raizes ({entry}): {a}", role)
+                if _is_tmp_listing(real):
+                    strict_fail(f"varredura recursiva alcanca {entry} em /tmp: {a}", role)
+                if SENSITIVE_READ_RE.search(full.replace(os.sep, "/")) or SENSITIVE_READ_RE.search(real.replace(os.sep, "/")):
+                    strict_fail(f"varredura recursiva alcanca arquivo sensivel ({entry}): aponte um subdiretorio sem credenciais/.git", role)
+
+
 def reader_check(name, args, ctx, role):
-    """Leitor do estrito: conjunto FECHADO de opcoes (strict_allowlist.json) e posicionais validados."""
+    """Leitor do estrito: conjunto FECHADO de opcoes (strict_allowlist.json), posicionais e varredura recursiva validados."""
     readers = STRICT_TABLE.get("readers")
     if not isinstance(readers, dict):
         strict_fail("strict_allowlist.json ausente ou invalido: leitores negados (falha fechada)", role)
@@ -685,7 +738,7 @@ def reader_check(name, args, ctx, role):
     if spec is None:
         strict_fail(f"'{name}' sem entrada em strict_allowlist.json (fechado por padrao)", role)
     opts, vals = set(spec.get("opts", [])), set(spec.get("val", []))
-    pos, i = [], 0
+    pos, seen_opts, i = [], set(), 0
     while i < len(args):
         a = args[i]
         if a == "--":
@@ -695,8 +748,16 @@ def reader_check(name, args, ctx, role):
             base = a.split("=", 1)[0]
             if base not in opts:
                 strict_fail(f"opcao '{base}' de {name} fora da lista fechada do estrito", role)
-            if base in vals and "=" not in a:
-                i += 1
+            seen_opts.add(base)
+            opt_val = None
+            if base in vals:
+                if "=" in a:
+                    opt_val = a.split("=", 1)[1]
+                elif i + 1 < len(args):
+                    opt_val = args[i + 1]
+                    i += 1
+            if base in ("--include", "--glob") and opt_val and SENSITIVE_READ_RE.search(opt_val):
+                strict_fail(f"filtro '{base}' aponta para padrao sensivel: {opt_val}", role)
         elif a.startswith("-") and len(a) > 1:
             if spec.get("numeric") and a[1:].isdigit():
                 pass
@@ -706,9 +767,13 @@ def reader_check(name, args, ctx, role):
                     flag = "-" + ch
                     if flag not in opts:
                         strict_fail(f"opcao '{flag}' de {name} fora da lista fechada do estrito", role)
+                    seen_opts.add(flag)
                     if flag in vals:
+                        opt_val = cluster[k + 1:] if k < len(cluster) - 1 else (args[i + 1] if i + 1 < len(args) else "")
                         if k == len(cluster) - 1:
                             i += 1
+                        if flag == "-g" and opt_val and SENSITIVE_READ_RE.search(opt_val):
+                            strict_fail(f"filtro '-g' aponta para padrao sensivel: {opt_val}", role)
                         break
         else:
             pos.append(a)
@@ -717,15 +782,34 @@ def reader_check(name, args, ctx, role):
         strict_fail(f"{name} aceita no maximo {spec['max_pos']} argumento(s) posicional(is)", role)
     for a in pos:
         _check_path(a, ctx, role)
+    if name == "ls":
+        targets = pos or ["."]
+        if not pos:
+            _check_path(".", ctx, role)
+        if "-R" in seen_opts:
+            for t in targets:
+                _check_tree(t, ctx, role, skip_hidden=False)
+    elif name in ("grep", "egrep", "fgrep", "rg"):
+        file_pos = pos if "-e" in seen_opts else pos[1:]
+        is_rec = (name == "rg") or ("-r" in seen_opts)
+        if is_rec:
+            targets = file_pos or ["."]
+            if not file_pos:
+                _check_path(".", ctx, role)
+            for t in targets:
+                _check_tree(t, ctx, role, skip_hidden=(name == "rg"))
 
 
 def find_check(args, ctx, role):
     spec = STRICT_TABLE.get("find", {})
     flags, vals, vpath = set(spec.get("flags", [])), set(spec.get("val", [])), set(spec.get("val_path", []))
-    i = 0
+    paths, i = [], 0
     while i < len(args) and not args[i].startswith(("-", "!", "(")):
-        _check_path(args[i], ctx, role)
+        paths.append(args[i])
         i += 1
+    for p in (paths or ["."]):
+        _check_path(p, ctx, role)
+        _check_tree(p, ctx, role, skip_hidden=False)
     while i < len(args):
         t = args[i]
         if t in flags:
@@ -736,6 +820,8 @@ def find_check(args, ctx, role):
                 strict_fail(f"find {t} sem valor", role)
             if t in vpath:
                 _check_path(args[i], ctx, role)
+            elif t in ("-name", "-iname", "-path", "-ipath", "-regex") and SENSITIVE_READ_RE.search(args[i]):
+                strict_fail(f"find {t} aponta para padrao sensivel: {args[i]}", role)
         else:
             strict_fail(f"find: '{t}' fora da lista fechada do estrito (sem -exec/-delete/-fprint*/-L)", role)
         i += 1
@@ -811,6 +897,8 @@ def _strict_syntax_check(text, role):
                 i += 1
             elif c == '"':
                 q = None
+            elif c == "$" and text[i + 1:i + 2] not in ("", '"', " ", "\t", "\n"):
+                bad("expansao de variavel/parametro ($VAR / ${...})")
         elif c == "\\":
             bad("barra invertida (escape)")
         elif c == "#":
@@ -819,6 +907,8 @@ def _strict_syntax_check(text, role):
             bad("aspas $'...' / $\"...\"")
         elif c == "$" and text[i + 1:i + 2] == "{":
             bad("expansao de parametro ${...}")
+        elif c == "$" and text[i + 1:i + 2] not in ("", " ", "\t", "\n", ";", "&", "|", "(", ")", "<", ">"):
+            bad("expansao de variavel ($VAR)")
         elif c == "[" and text[i + 1:i + 2] == "^":
             bad("glob com negacao [^...] (o guard e o bash expandem de formas diferentes)")
         elif c in "'\"":
@@ -873,7 +963,15 @@ def strict_check(segs, ctx, text):
             if len(args) != 1 or args[0].startswith(("-", "~")) or dynamic(args[0]) or OCR_META_RE.search(args[0]):
                 strict_fail("cd so com UM caminho literal (sem argumento, '~', '-', variavel ou glob): o guard "
                             "precisa saber para onde o shell vai", role)
-            ctx.cwd = Path(pjoin(ctx.cwd or PROJECT, args[0]))
+            target = pjoin(ctx.cwd or PROJECT, args[0])
+            real = os.path.realpath(target)
+            if not _in_roots(real):
+                strict_fail(f"cd fora das raizes de trabalho (projeto, ../wt, /tmp): {args[0]}", role)
+            if _is_tmp_listing(real):
+                strict_fail(f"cd para {args[0]} nao e permitido (raiz de /tmp ou sessao claude-*)", role)
+            if SENSITIVE_READ_RE.search(real.replace(os.sep, "/")):
+                strict_fail(f"cd para diretorio sensivel nao permitido: {args[0]}", role)
+            ctx.cwd = Path(target)
             continue
         if name in FILE_READERS or name == "date":
             reader_check(name, args, ctx, role)
@@ -885,7 +983,7 @@ def strict_check(segs, ctx, text):
             if name == "jq" and any(re.search(r"\benv\b|\$ENV|input_filename|\$__prog", a) for a in args):
                 strict_fail("jq lendo ambiente nao permitido", role)
         elif name == "git":
-            strict_git(argv, role)
+            strict_git(argv, role, ctx.cwd)
         elif name == "gh":
             strict_gh(argv, role)
         elif name == "ocr":
@@ -948,25 +1046,57 @@ def strict_ocr(argv, role, cwd=None, text="", cd_seen=False):
     strict_fail("ocr so permite `ocr delegate preview` e `ocr delegate rule <arquivos>`", role)
 
 
-def strict_git(argv, role):
+def _check_strict_git_arg(a, sub, git_cwd, role):
+    if ":( " in a or ":(" in a:
+        strict_fail("pathspec magic ':(' do git nao permitido no estrito", role)
+    parts = [a]
+    if not a.startswith("-") and ":" in a:
+        segs = a.split(":")
+        parts.extend(":".join(segs[k:]) for k in range(1, len(segs)))
+    elif "=" in a:
+        parts.append(a.split("=", 1)[1])
+    for part in parts:
+        if not part:
+            continue
+        norm = posixpath.normpath(fwd(part))
+        if SENSITIVE_READ_RE.search(fwd(part)) or SENSITIVE_READ_RE.search(norm):
+            strict_fail("leitura de arquivo sensivel via git (.env, chaves, credenciais)", role)
+        full = os.path.join(str(git_cwd), part)
+        if os.path.lexists(full):
+            real = os.path.realpath(full)
+            if not _in_roots(real) or SENSITIVE_READ_RE.search(real.replace(os.sep, "/")):
+                strict_fail("caminho do git aponta para fora das raizes ou para arquivo sensivel", role)
+    if not a.startswith("-") and sub not in ("branch", "tag", "for-each-ref", "show-ref"):
+        check_part = a.split(":", 1)[1] if ":" in a else a
+        if re.search(r"[*?\[]", check_part):
+            strict_fail("glob em caminho/revisao do git nao permitido no estrito: use caminho literal", role)
+
+
+def strict_git(argv, role, cwd=None):
+    git_cwd = Path(cwd or PROJECT)
     i = 1
     while i < len(argv) and argv[i].startswith("-"):
         if argv[i] == "-C":
             tgt = argv[i + 1] if i + 1 < len(argv) else ""
-            real = os.path.realpath(os.path.join(str(PROJECT), tgt)) if tgt else ""
-            if not tgt or tgt.startswith("~") or not _in_roots(real):
-                strict_fail("git -C so para repositorios dentro do projeto, de ../wt ou de /tmp", role)
+            real = os.path.realpath(os.path.join(str(git_cwd), tgt)) if tgt else ""
+            if not tgt or tgt.startswith("~") or dynamic(tgt) or OCR_META_RE.search(tgt) or not _in_roots(real) or SENSITIVE_READ_RE.search(real.replace(os.sep, "/")):
+                strict_fail("git -C so para repositorios literais dentro do projeto, de ../wt ou de /tmp", role)
+            git_cwd = Path(real)
             i += 2
         elif argv[i] in ("--no-pager", "-P", "--no-optional-locks"):
             i += 1
         else:
             strict_fail(f"opcao global do git '{argv[i]}' nao permitida (so -C e --no-pager)", role)
+    if not _in_roots(os.path.realpath(str(git_cwd))):
+        strict_fail("git fora das raizes de trabalho (projeto, ../wt, /tmp)", role)
     sub, args = (argv[i] if i < len(argv) else ""), argv[i + 1:]
     pos = [a for a in args if not a.startswith("-")]
     if sub not in GIT_READ:
         strict_fail(f"git {sub or '?'} fora da lista de leitura", role)
     if any(a.startswith(("--output", "--ext-diff", "--open-files-in-pager", "-O", "--exec", "--no-index")) for a in args):
         strict_fail("opcao do git que escreve arquivo ou executa programa", role)
+    for a in args:
+        _check_strict_git_arg(a, sub, git_cwd, role)
     listing = any(a in ("-l", "--list", "--contains", "--merged", "--no-merged") for a in args)
     if sub == "branch" and (any(a in BRANCH_WRITE for a in args) or (pos and not listing)):
         strict_fail("git branch so para listar", role)
@@ -974,8 +1104,11 @@ def strict_git(argv, role):
         strict_fail("git tag so para listar", role)
     if sub == "remote" and pos and pos[0] not in ("show", "get-url"):
         strict_fail("git remote so para listar/show/get-url", role)
-    if sub == "config" and not any(a in ("--get", "--get-all", "--get-regexp", "--list", "-l") for a in args):
-        strict_fail("git config so leitura (--get/--list)", role)
+    if sub == "config":
+        if not any(a in ("--get", "--get-all") for a in args) or any(a in ("--list", "-l", "--get-regexp") for a in args):
+            strict_fail("git config so leitura pontual (--get/--get-all <chave>)", role)
+        if any(re.search(r"extraheader|credential|token|secret|password|passwd|insteadof|helper", a, re.I) for a in pos):
+            strict_fail("git config de chave sensivel nao permitido", role)
     if sub == "worktree" and (not pos or pos[0] != "list"):
         strict_fail("git worktree so list", role)
     if sub == "reflog" and pos and pos[0] != "show":

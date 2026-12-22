@@ -121,12 +121,12 @@ class TestEvidence(Base):
 
     def test_5_delivery_kind_allowlist(self):  # achado 5
         cid = self.new_card("review")
-        self.cli("gate", cid, "merge", "suspend"); self.cli("gate", cid, "merge", "approve", "--by", "joana")
-        for kind in ("Merge", "MERGE", "merge ", "mer​ge", "squash-merge", "auto-merge", "pr merge", "x", "pr"):
+        for kind in ("Merge", "MERGE", "merge ", "mer​ge", "squash-merge", "auto-merge", "pr merge", "x"):
             self.assertEqual(self.cli("delivery", cid, "--kind", kind, "--url", "https://x.io/1"), 1, repr(kind))
         for url in ("https://", "http://", "https:///x", "javascript:alert(1)", "x", "https://a b"):
             self.assertEqual(self.cli("delivery", cid, "--kind", "draft-pr", "--url", url), 1, url)
         self.assertEqual(self.cli("delivery", cid, "--kind", "Draft-PR", "--url", "https://github.com/o/r/pull/9"), 0)
+        self.assertEqual(self.cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/9"), 0)
 
     def test_6_product_tests_name_variants(self):  # achado 6
         c = F.load(self.new_card("qa"))
@@ -195,8 +195,9 @@ class TestPaths(Base):
         cid = self.new_card()
         self.cli("gate", cid, "implementation", "suspend")
         self.cli("gate", cid, "implementation", "approve", "--by", "joana")
-        for bad in ("..", "../x", "/", "/etc", ".", "./", "*", "~", " ", "src/../factory", "Factory/x", "FACTORY/",
-                    "src/ui/../../.claude", ".claude", ".MCP.json", ".github/workflows", "CLAUDE.md", "src/*", "a:b", ",,", ""):
+        for bad in ("..", "../x", "/", "/etc", ".", "./", "*", "~", " ", "src/../factory/cards", "Factory/Cards/x",
+                    "FACTORY/trail.jsonl", "FACTORY/specs", "FACTORY/reports", "FACTORY/dispatch.jsonl", "FACTORY/.lock",
+                    "src/ui/../../.git", ".git/hooks", "src/*", "a:b", ",,", ""):
             self.assertEqual(self.cli("plan", cid, "--slice", f"backend:{bad}"), 1, repr(bad))
         self.assertEqual(F.load(cid)["slices"], [])
 

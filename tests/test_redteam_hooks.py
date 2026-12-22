@@ -100,7 +100,7 @@ class TestBashGuardMain(HookCase):
         "git branch -f main HEAD", "git update-ref refs/heads/main HEAD", "git symbolic-ref HEAD refs/heads/main",
         "git checkout -B main origin/main", "git reset --hard", "git pull origin main", "git pull --no-rebase origin main",
         "git merge main", "git -C /w merge feature", "gh release create v1", "gh repo delete x", "gh pr close 1",
-        "gh workflow run x", "gh pr merge 2 --squash", "gh pr ready 2", "gh pr review 2 --approve", "gh pr review 1 -ab",
+        "gh workflow run x", "gh pr merge 2 --squash", "gh pr review 2 --approve", "gh pr review 1 -ab",
         "git -c user.name=x -c core.hooksPath=/tmp/h commit -m x", "az repos pr update --id 1 --status completed",
     ]
     ALLOW = [
@@ -110,6 +110,7 @@ class TestBashGuardMain(HookCase):
         "git commit -m \"nao usar git push --force nem gh pr merge\"", "git commit -m 'docs: nota sobre mergePullRequest e draft=false'",
         "git commit -m \"$(cat <<'EOF'\nfix: texto cita git push --force e gh pr merge; rm -rf .git\nEOF\n)\"",
         "gh pr create --draft --title x --body y", "gh pr create -d --title x", "gh pr create --draft=true --title x",
+        "gh pr ready 2",
         "gh pr view 2 --json mergeStateStatus", "gh pr checks 2", "gh pr list --state merged", "gh pr comment 2 --body-file /tmp/c.md",
         "gh issue create --title x --body y", "gh issue close 3",
         "gh api repos/o/r/issues -f title=x -F body=@/tmp/b.md", "gh api repos/o/r/issues/2/comments -F body=@/tmp/c.md",
@@ -219,8 +220,9 @@ class TestBashGuardStrict(HookCase):
         for c in no:
             self.assertEqual(self.sub(c, "pr-review"), 2, c)
 
-    def test_integrations_can_open_issue_and_draft_pr_only(self):
+    def test_integrations_can_open_issue_draft_pr_and_mark_ready(self):
         ok = ["gh issue create --title x --body y", "gh issue comment 1 --body y", "gh pr create --draft --title x --head factory/FF-001",
+              "gh pr ready 2",
               "gh api repos/o/r/issues -f title=x -F body=@/tmp/b.md",
               "gh api repos/o/r/pulls -f title=x -f head=factory/FF-001 -f base=main -F draft=true", "az boards work-item create --title x",
               "az boards work-item show --id 1"]

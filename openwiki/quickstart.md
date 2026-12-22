@@ -14,13 +14,13 @@ sources:
     resource: repo://factory/ci_identify.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:50:51.634Z
-generated: { by: "claude-code", at: "2026-12-21T23:50:51.634Z" }
+    at: 2026-12-22T01:01:21.711Z
+generated: { by: "claude-code", at: "2026-12-22T01:01:21.711Z" }
 ---
 
 # Quickstart
 
-O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request em rascunho, com um único gate humano, o de merge. O merge do PR no GitHub também é feito por uma pessoa.
+O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request pronto para revisão e merge no GitHub (sem paradas no terminal). A única ação humana é revisar e mesclar o PR no GitHub.
 
 ## Para onde ir
 
