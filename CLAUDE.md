@@ -18,11 +18,11 @@ Fonte da verdade: `docs/specs/factory-spec.md` (regras e onde cada uma e aplicad
 Invariantes (aplicadas por CLI, hooks, permissoes e MCP, nao so por prompt):
 1. So o chief-of-staff abre card e so ele registra evidencia (`ingest`).
 2. Estado so muda por `python3 factory/factory.py`; Write/Edit em `factory/{cards,specs,reports,trail}` e bloqueado.
-3. Nenhuma parada no terminal: `implementation` e `release` o orquestrador registra; ao entrar em `review`, a fabrica promove o PR de rascunho a pronto (`gh pr ready`), registra `delivery` e suspende o gate `merge`. A unica acao humana e revisar e mesclar o PR no GitHub (so `--by` humano fecha o gate `merge`). Git merge, approve de PR e force-push continuam negados.
+3. Nenhuma parada no terminal: `implementation` e `release` o orquestrador registra; ao entrar em `review`, a fabrica espera o CI do SHA final, registra `ci-pr` e `cross-platform`, registra `delivery` (`--kind pr` exige os dois), promove o PR de rascunho a pronto (`gh pr ready`) e suspende o gate `merge`. A unica acao humana do ciclo e revisar e mesclar o PR no GitHub; depois disso o gate `merge` e aprovado com `--by` = login de quem mesclou, conferido no GitHub. Git merge, approve de PR e force-push continuam negados.
 4. Sem merge, sem approve de PR, sem force-push, sem push em main; PR nasce em rascunho (`--draft`) e so sai do rascunho (`gh pr ready`) apos verificacao em `review`.
 5. Em branch `factory/FF-NNN` so se escreve dentro das fatias do card e dentro do proprio worktree (inclusive em `factory/`, `.claude/` e `.github/` quando declarados em fatia; `.git` e o estado `factory/{cards,specs,reports,trail.jsonl,dispatch.jsonl,.lock}` sao sempre proibidos): com o card em `build`, as fatias de codigo (builder); com o card em `qa`, **somente a fatia `docs`** (agente de docs apos o QA, `docs_after_qa`). Nas demais colunas, nada.
 6. PASS exige referencia; so CI/execucao observada conta como execucao; teste do produto sem isso e `NOT_RUN`.
-7. Fatias disjuntas; onda <= 5; falha -> `rework` (max 2) -> `blocked`.
+7. Fatias disjuntas; onda <= 5; falha -> `rework` (max 2) -> `blocked`. Sai de `blocked` so por `unblock`: pedido corrigido ou fatias refeitas o orquestrador resolve; limite de rework e gate recusado exigem decisao de pessoa (`--by`), com uma tentativa por desbloqueio e no maximo duas por card.
 8. Subagentes rodam em modo estrito (lista de permissao no `bash_guard`). A protecao de branch do GitHub e a parede final; o job `branch-protection` le as regras ativas e falha se a parede nao estiver de pe.
 
 Sessao do projeto = `chief-of-staff` (`"agent"` em `.claude/settings.json`). Time Mac/Windows, `python3 factory/doctor.py` e roteiro de aceitacao: `docs/specs/team-setup.md`.

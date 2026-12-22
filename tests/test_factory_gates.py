@@ -59,6 +59,7 @@ class TestRounds(Cycle):
         self.report(cid, "security", {"check": "segredos", "status": "PASS", "kind": "read", "ref": "c2"})
         self.assertEqual(self.run_cli("move", cid, "review"), 0)
         self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", RUN)
+        self.run_cli("evidence", cid, "--check", "cross-platform", "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", PR), 0)  # entrega sai antes do merge no GitHub
         self.assertEqual(self.run_cli("move", cid, "done"), 1)                           # done continua exigindo merge humano
         self.assertEqual(F.outcome(F.load(cid)), "aceito")

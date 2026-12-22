@@ -26,6 +26,7 @@ def main():
                     lines.append(f"- {c['id']} ({c['column']}) gate suspenso (orquestrador registra): {', '.join(auto_pend)}")
             if c["column"] == "blocked":
                 lines.append(f"- {c['id']} BLOQUEADO: {c['blocked_reason']}")
+                lines.append(f"  desbloqueio: {F.unblock_hint(c)}")
             if c.get("attempts"):
                 lines.append(f"- {c['id']} retentativas: {c['attempts']}/{F.MAX_ATTEMPTS}")
         if F.config()["docs_after_qa"] and not shutil.which("openwiki"):

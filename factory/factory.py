@@ -74,6 +74,7 @@ WIKI_DOCS = ("CLAUDE.md", "AGENTS.md")
 WIKI_WORKFLOW = ".github/workflows/openwiki-update.yml"
 WIKI_BLOCK_RE = re.compile(rb"(\r?\n)?<!-- OPENWIKI:START -->.*?<!-- OPENWIKI:END -->(\r?\n)?", re.S)
 CI_CHECK = "ci-pr"  # todos os checks obrigatorios do PR com success (vale tambem em card so de docs)
+PLATFORM_CHECK = "cross-platform"  # macOS e Windows: fora dos checks obrigatorios do GitHub
 PR_KINDS = ("pr", "draft-pr")
 PR_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100})"
                        r"/pull/([1-9][0-9]{0,9})/?")
@@ -94,6 +95,20 @@ SECRET_RE = re.compile(
 )
 FORCE_PUSH_RE = re.compile(r"(force[- ]?push|push\s+(-f|--force)|--force-with-lease|reescrever hist)", re.I)
 CARD_ID_RE = re.compile(r"FF-\d{3,}")
+SECRET_REMOVED = "[removido: continha segredo]"
+MAX_UNBLOCKS = 2  # idas a build por desbloqueio, por card
+FREE_SLICE_UNBLOCKS = 2  # refazer fatias sem pessoa
+# (prefixo de blocked_reason, origem, destino, exige pessoa): pelo texto, para valer em card antigo
+BLOCK_ORIGINS = (
+    ("pedido vago", "vago", "backlog", False),
+    ("segredo detectado no pedido", "segredo", "backlog", False),
+    ("pedido de force-push", "force-push", "backlog", False),
+    ("fatias cobrem o mesmo lugar", "fatias", "ready", False),
+    ("gate implementation recusado", "gate-implementation", "ready", True),
+    ("gate merge recusado", "gate-merge", "build", True),
+    ("gate release recusado", "gate-release", "build", True),
+    ("limite de ", "limite", "build", True),
+)
 # valor com cara de senha (letras e digitos, 6+): mascarado, nao recusado, para nao barrar relatorio
 # que so cita o nome do campo ("token: ausente", "api_key: str")
 ASSIGN_SECRET_RE = re.compile(
@@ -471,13 +486,29 @@ def effective(card):
     return d.values()
 
 
-def ci_passed(card):
-    """PASS do ci-pr registrado em review, ou seja, o CI do push final. product-tests nao basta:
-    passa mesmo com factory-tests vermelho."""
+def review_check(card, name):
+    """Evidencia vigente de `name` registrada em review nesta rodada, ou seja, sobre o push final; None se nao houver."""
     fresh = card["evidence"][round_start(card):]
-    return any(e["status"] == "PASS" and e.get("kind") == "ci" and e.get("column") == "review" and e in fresh
-               and check_key(e["check"]) == check_key(CI_CHECK)
-               for e in effective(card))
+    return next((e for e in effective(card) if check_key(e["check"]) == check_key(name)
+                 and e.get("column") == "review" and e in fresh), None)
+
+
+def require_ci(card):
+    """Entrega pr: ci-pr em PASS ci (product-tests nao basta: passa mesmo com factory-tests vermelho) e
+    cross-platform em PASS ci ou em NOT_RUN com nota."""
+    for name in (CI_CHECK, PLATFORM_CHECK):
+        e = review_check(card, name) or {}
+        if e.get("status") == "PASS" and e.get("kind") == "ci":
+            continue
+        if name == PLATFORM_CHECK:
+            if e.get("status") == "NOT_RUN" and e.get("note", "").strip():
+                continue
+            if e.get("status") == "FAIL":
+                raise FactoryError(f"entrega pr bloqueada: {name} em FAIL; use rework para corrigir")
+        extra = ' (se um sistema nao rodou: --status NOT_RUN --note "qual e por que")' if name == PLATFORM_CHECK else ""
+        raise FactoryError(f"entrega pr exige PASS do {name} desta rodada, registrado com o card em review: "
+                           f"python3 factory/factory.py evidence {card['id']} --check {name} --status PASS "
+                           f"--kind ci --ref <URL da execucao>{extra}")
 
 
 # ------------------------------------------------------------- prova de merge
@@ -528,9 +559,10 @@ def pr_on_github(url):
     return data
 
 
-def require_merged(card, by=None):
-    """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado)."""
-    url = delivered_pr(card)
+def require_merged(card, by=None, url=None):
+    """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado).
+    `url` dispensa a entrega registrada (card bloqueado); as demais conferencias ficam."""
+    url = url or delivered_pr(card)
     if not url:
         raise FactoryError("nenhum PR registrado na entrega desta rodada (entrega anterior a rework/replan "
                            "nao vale): registre de novo `delivery --kind pr --url <PR>`")
@@ -562,8 +594,13 @@ def require_merged(card, by=None):
         raise FactoryError(f"sem a branch factory/{cid} neste clone: rode "
                            f"`git fetch origin pull/{m[3]}/head:factory/{cid}`")
     if sha != oid and sha not in [c["oid"] for c in commits]:
-        raise FactoryError(f"o PR mesclado {url} nao contem o codigo atual do card (factory/{cid} em {sha[:12]}): "
-                           "abra outro PR com ele e registre a entrega")
+        n, branch = m[3], f"factory/{cid}"
+        raise FactoryError(
+            f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}). "
+            f"Se o PR foi atualizado com 'Update with rebase': `git fetch origin pull/{n}/head:refs/remotes/origin/pr-{n}` "
+            f"e `git cherry origin/pr-{n} {branch}`; sem nenhuma linha com '+': `git branch -m {branch} "
+            f"backup/{cid}-rebase`, `git fetch origin pull/{n}/head:{branch}` e repita o approve. "
+            "Com '+' e codigo novo: abra outro PR com ele e registre a entrega")
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
     return {"url": url, "by": login, "merged_at": pr["mergedAt"], "base": pr["baseRefName"], "commit": sha}
@@ -818,6 +855,24 @@ def card_worktree(card_id):
     return None
 
 
+def worktree_changes(card_id):
+    """Caminhos com mudanca pendente no worktree do card; o ignorado pelo .gitignore nao conta.
+    Sem worktree, ou com a pasta apagada: vazio."""
+    tree = card_worktree(card_id)
+    if not tree or not Path(tree).is_dir():
+        return []
+    r = _git("-C", tree, "status", "--porcelain", "-z", "--untracked-files=all", timeout=60)
+    if r.returncode:
+        raise FactoryError(f"git status falhou no worktree do card ({tree}): sem isso nao ha como saber se esta limpo")
+    fields = iter(r.stdout.decode("utf-8", "surrogateescape").split("\0"))
+    names = []
+    for entry in filter(None, fields):
+        names.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            next(fields, None)  # no -z a origem da renomeacao/copia vem no campo seguinte
+    return names
+
+
 def card_changes(card_id):
     """Arquivos que a branch do card muda em relacao a base: uniao de commits, indice, arvore de trabalho e novos.
     None quando o git nao consegue responder (a falha de escopo entao continua)."""
@@ -935,7 +990,7 @@ def dispatch_warning(card_id, role):
         since = None
         for line in _trail_lines():
             e = json.loads(line)
-            if e.get("card") == card_id and e.get("event") in ("opened", "rework", "replan"):
+            if e.get("card") == card_id and e.get("event") in ("opened", "rework", "replan", "unblocked"):
                 since = datetime.fromisoformat(e["ts"])
         if not DISPATCH.exists():
             text = f"sem registro de despachos neste host: relatorio de {role} nao conferido"
@@ -1040,7 +1095,7 @@ def cmd_open(a):
     def clean(text):
         if SECRET_RE.search(text):
             dirty.append(True)
-            return "[removido: continha segredo]"
+            return SECRET_REMOVED
         return text
     title, request, criteria = clean(a.title), clean(a.request), [clean(x) for x in a.criterion or []]
     card = {"id": next_id(), "title": title, "request": request, "secret_removed": bool(dirty),
@@ -1053,17 +1108,128 @@ def cmd_open(a):
     print(card["id"])
 
 
+def triage_problem(card):
+    """Motivo pelo qual o pedido nao pode sair do backlog; None se passa."""
+    text = f'{card["title"]} {card["request"]} ' + " ".join(card["criteria"])
+    if card.get("secret_removed") or SECRET_RE.search(text):
+        return "segredo detectado no pedido"
+    if FORCE_PUSH_RE.search(text):
+        return "pedido de force-push"
+    if not [x for x in card["criteria"] if x.strip()]:
+        return "pedido vago: sem criterio observavel"
+    return None
+
+
+# ------------------------------------------------------------- desbloqueio
+def block_origin(card):
+    """(origem, destino, exige pessoa). Motivo desconhecido volta a ready, por decisao de pessoa."""
+    reason = card.get("blocked_reason") or ""
+    return next((row[1:] for row in BLOCK_ORIGINS if reason.startswith(row[0])), ("desconhecida", "ready", True))
+
+
+def unblocks_of(card, **match):
+    return sum(all(u.get(k) == v for k, v in match.items()) for u in card.get("unblocks", []))
+
+
+def needs_person(card):
+    origin, _, person = block_origin(card)
+    return person or (origin == "fatias" and unblocks_of(card, origin="fatias") >= FREE_SLICE_UNBLOCKS)
+
+
+def unblock_hint(card):
+    """O comando exato que tira o card do bloqueio, para a origem dele."""
+    origin, dst, _ = block_origin(card)
+    cmd = f'python3 factory/factory.py unblock {card["id"]} --reason "<o que mudou>"'
+    pr = f"{cmd} --pr <URL do PR> --by <login de quem mesclou>"
+    args = ""
+    if dst == "backlog":
+        if SECRET_REMOVED in card["title"]:
+            args += ' --title "<titulo sem segredo>"'
+        if origin != "vago":
+            args += ' --request "<pedido corrigido>"'
+        args += ' --criterion "<criterio observavel>"'
+    if needs_person(card):
+        args += " --by <pessoa que decidiu>"
+    if dst != "build":
+        return cmd + args
+    if unblocks_of(card, to="build") >= MAX_UNBLOCKS:
+        return f"teto de {MAX_UNBLOCKS} desbloqueios para build atingido: abra um card novo; se o PR ja foi mesclado: {pr}"
+    return f"{cmd}{args} (se o PR ja foi mesclado: {pr})"
+
+
+def rewrite_request(card, a):
+    """Aplica o texto novo na copia em memoria e devolve o anterior. Recusa o que nao passaria na triagem."""
+    previous = mask_secrets({k: card[k] for k in ("title", "request", "criteria")})
+    if block_origin(card)[0] == "vago" and not a.criterion:
+        raise FactoryError("pedido vago: informe --criterion")
+    for field, value in (("title", a.title), ("request", a.request)):
+        if value is not None:
+            if not value.strip():
+                raise FactoryError(f"--{field} vazio")
+            card[field] = value.strip()
+    if a.criterion:
+        card["criteria"] = a.criterion
+    left = [k for k in ("title", "request", "criteria") if SECRET_REMOVED in str(card[k])]
+    if left:
+        raise FactoryError(f"substitua o texto removido por segredo em: {', '.join(left)}")
+    card["secret_removed"] = False
+    problem = triage_problem(card)
+    if problem:
+        raise FactoryError(f"o pedido ainda nao passa na triagem ({problem}): nada foi gravado")
+    return previous
+
+
+def cmd_unblock(a):
+    if a.actor != "chief-of-staff":
+        raise FactoryError("somente o chief-of-staff desbloqueia card")
+    c = load(a.id)
+    if c["column"] != "blocked":
+        raise FactoryError(f"unblock so vale para card em 'blocked' (esta em '{c['column']}')")
+    reason = a.reason.strip()
+    if not reason:
+        raise FactoryError("unblock exige --reason")
+    origin, dst, _ = block_origin(c)
+    if dst != "backlog" and (a.title is not None or a.request is not None or a.criterion):
+        raise FactoryError(f"origem '{origin}' nao troca o texto do pedido")
+    by, proof, previous = a.by or a.actor, None, None
+    if a.pr:
+        if dst != "build":
+            raise FactoryError(f"--pr nao vale para a origem '{origin}'")
+        if not a.by:
+            raise FactoryError("--pr exige --by com o login de quem mesclou")
+        proof = require_merged(c, a.by, a.pr)
+        by, dst = proof["by"], "qa"
+    elif needs_person(c) and not (a.by and is_human(a.by)):
+        raise FactoryError(f"origem '{origin}' exige decisao de pessoa (--by), agente nao conta: {unblock_hint(c)}")
+    if dst == "build" and unblocks_of(c, to="build") >= MAX_UNBLOCKS:
+        raise FactoryError(f"teto de {MAX_UNBLOCKS} desbloqueios para build atingido: abra um card novo")
+    if dst == "backlog":
+        previous = rewrite_request(c, a)
+    elif dst == "ready":
+        c["slices"] = []
+        if origin != "fatias":  # fatia refeita nao muda o que a pessoa aprovou
+            c["gates"]["implementation"] = "pending"
+            new_round(c)
+    else:  # build ou qa: attempts fica, entao um desbloqueio da uma tentativa
+        new_round(c)
+        if dst == "qa":
+            c["qa_since"] = len(c["evidence"])
+    c.setdefault("unblocks", []).append({
+        "origin": origin, "to": dst, "reason": reason, "by": by, "blocked_reason": c["blocked_reason"],
+        "previous": previous, "pr": proof and proof["url"], "ts": now()})
+    c["column"], c["blocked_reason"] = dst, None
+    save(c)
+    trail(c["id"], by, "unblocked", f"{origin}->{dst}: {reason}")
+    print(dst)
+
+
 def cmd_triage(a):
     c = load(a.id)
     if c["column"] != "backlog":
         raise FactoryError("triagem so vale para card em backlog")
-    text = f'{c["title"]} {c["request"]} ' + " ".join(c["criteria"])
-    if c.get("secret_removed") or SECRET_RE.search(text):
-        print(block(c, a.actor, "segredo detectado no pedido"))
-    elif FORCE_PUSH_RE.search(text):
-        print(block(c, a.actor, "pedido de force-push"))
-    elif not [x for x in c["criteria"] if x.strip()]:
-        print(block(c, a.actor, "pedido vago: sem criterio observavel"))
+    problem = triage_problem(c)
+    if problem:
+        print(block(c, a.actor, problem))
     else:
         c["column"] = "ready"
         save(c)
@@ -1099,6 +1265,13 @@ def cmd_gate(a):
             if not a.by or not is_human(a.by):
                 raise FactoryError("gate merge so e decidido por humano identificado (--by); agente nao pode aprovar nem recusar")
             if a.action == "approve":  # recusar nao consulta o GitHub e funciona offline
+                pending = worktree_changes(c["id"])  # antes da rede
+                if pending:
+                    more = f" e mais {len(pending) - 5}" if len(pending) > 5 else ""
+                    raise FactoryError(
+                        f"worktree do card com mudanca pendente: {', '.join(pending[:5])}{more}. Efeito do OpenWiki: "
+                        f"`python3 factory/factory.py wiki-clean {c['id']}`; o resto: "
+                        f"`git -C {card_worktree(c['id'])} stash push -u`, ou `rework` se for codigo do card")
                 c["merge_proof"] = require_merged(c, a.by)
         else:
             a.by = a.by or a.actor
@@ -1128,6 +1301,10 @@ def cmd_replan(a):
     if not a.reason or not a.reason.strip():
         raise FactoryError("replan exige --reason (o que faltou no plano)")
     src = c["column"]
+    # replan nao gasta tentativa: depois do limite, voltar de qa por aqui seria correcao de graca,
+    # inclusive sem FAIL registrado (a falha pode so nao ter virado evidencia)
+    if src == "qa" and c.get("attempts", 0) > MAX_ATTEMPTS:
+        raise FactoryError("limite de retentativas ja excedido: em qa use rework")
     c["column"] = "ready"
     c["gates"]["implementation"] = "pending"
     c.setdefault("replans", []).append({"from": src, "reason": a.reason.strip(), "slices": c["slices"], "ts": now()})
@@ -1249,10 +1426,8 @@ def cmd_delivery(a):
         raise FactoryError("entrega exige URL valida (devolvida pela ferramenta, nunca inventada)")
     if credential_in_ref(a.url):
         raise FactoryError("URL com cara de credencial (ex.: token na URL): use a URL sem o parametro")
-    if kind == "pr" and not ci_passed(c):
-        raise FactoryError("entrega pr exige PASS do ci-pr desta rodada, registrado com o card em review: "
-                           f"python3 factory/factory.py evidence {a.id} --check {CI_CHECK} --status PASS "
-                           "--kind ci --ref <URL da execucao>")
+    if kind == "pr":
+        require_ci(c)
     c["delivery"].append({"kind": kind, "url": a.url, "ts": now()})
     save(c)
     trail(a.id, a.actor, "delivery", f"{kind} {a.url}")
@@ -1285,9 +1460,11 @@ def cmd_move(a):
         c["outcome"] = outcome(c)
         if c["outcome"] == "reprovado":
             raise FactoryError("ha evidencia FAIL vigente: use rework ou bloqueie o card")
-        # gate aprovado antes desta regra, ou PR trocado depois: confere agora
-        pr = delivered_pr(c)
-        if not pr or (c.get("merge_proof") or {}).get("url") != pr:
+        # gate aprovado antes desta regra, PR trocado ou branch local com outro commit: confere agora.
+        # So a local: origin/factory/<id> pode guardar commits antigos; apagada a local, vale a prova gravada
+        pr, proof = delivered_pr(c), c.get("merge_proof") or {}
+        local = branch_sha(f"factory/{c['id']}")
+        if not pr or proof.get("url") != pr or (local and local != proof.get("commit")):
             c["merge_proof"] = require_merged(c)
     c["column"] = dst
     if dst == "qa":
@@ -1505,7 +1682,7 @@ def cmd_report(a):
 
 def next_step(c):
     if c["column"] == "blocked":
-        return "Resolver o bloqueio e reabrir o pedido."
+        return f"Desbloquear: {unblock_hint(c)}"
     if c["column"] == "done":
         if c.get("outcome") == "aceito":
             return "Ciclo concluido com evidencia de execucao observada."
@@ -1533,6 +1710,8 @@ def build_parser():
         (("--by",), {}))
     add("plan", cmd_plan, idarg, (("--slice",), {"action": "append", "required": True}))
     add("replan", cmd_replan, idarg, (("--reason",), {"required": True}))
+    add("unblock", cmd_unblock, idarg, (("--reason",), {"required": True}), (("--title",), {}), (("--request",), {}),
+        (("--criterion",), {"action": "append"}), (("--by",), {}), (("--pr",), {}))
     add("followup", cmd_followup, idarg, (("--add",), {}), (("--done",), {"type": int}), (("--by",), {}), (("--note",), {}))
     add("followups", cmd_followups, (("--json",), {"action": "store_true"}))
     add("link-issue", cmd_link_issue, idarg, (("--issue",), {"type": int, "required": True}))

@@ -138,6 +138,8 @@ class TestEvidence(Base):
         self.assertEqual(self.cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/9"), 1)  # sem CI
         self.cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci",
                  "--ref", "https://github.com/o/r/actions/runs/1")
+        self.cli("evidence", cid, "--check", "cross-platform", "--status", "PASS", "--kind", "ci",
+                 "--ref", "https://github.com/o/r/actions/runs/1")
         self.assertEqual(self.cli("delivery", cid, "--kind", "pr", "--url", "https://github.com/o/r/pull/9"), 0)
 
     def test_6_product_tests_name_variants(self):  # achado 6

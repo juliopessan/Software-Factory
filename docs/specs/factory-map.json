@@ -2,7 +2,7 @@
   "name": "factory",
   "note": "Cada comando publicado em factory.py aparece num passo, e cada passo roda no CLI real. Comando novo sem passo falha o teste.",
   "commands": [
-    "open", "triage", "spec", "gate", "plan", "replan", "followup", "followups",
+    "open", "triage", "spec", "gate", "plan", "replan", "unblock", "followup", "followups",
     "link-issue", "evidence", "ingest", "wiki-clean", "scope-check", "rework", "delivery",
     "move", "wave", "board", "show", "verify-trail", "stats", "report"
   ],
@@ -30,6 +30,8 @@
         {"run": ["link-issue", "{id}", "--issue", "7"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 1, "column": "review"}},
         {"run": ["evidence", "{id}", "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", "https://github.com/o/r/actions/runs/1"], "expect": {"rc": 0, "column": "review"}},
+        {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 1, "column": "review"}},
+        {"run": ["evidence", "{id}", "--check", "cross-platform", "--status", "PASS", "--kind", "ci", "--ref", "https://github.com/o/r/actions/runs/1"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0, "gate": {"merge": "suspended"}}},
         {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
@@ -52,7 +54,10 @@
       "reach": "sem criterio observavel a triagem bloqueia",
       "steps": [
         {"run": ["open", "--title", "vago", "--request", "mexa nisso"], "expect": {"rc": 0, "column": "backlog"}},
-        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked"}}
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido", "--criterion", "devolve 400"], "expect": {"rc": 0, "column": "backlog"}},
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "ready"}}
       ]
     },
     {
@@ -60,7 +65,10 @@
       "reach": "pedido com segredo nao sai do bloqueio",
       "steps": [
         {"run": ["open", "--title", "segredo", "--request", "use token: abc123xyz", "--criterion", "c"], "expect": {"rc": 0, "column": "backlog"}},
-        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked", "blocked": "segredo"}}
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked", "blocked": "segredo"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido", "--request", "use o cofre"], "expect": {"rc": 0, "column": "backlog"}},
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "ready"}}
       ]
     },
     {
@@ -68,7 +76,10 @@
       "reach": "pedido de force-push bloqueia",
       "steps": [
         {"run": ["open", "--title", "force", "--request", "faca force-push na main", "--criterion", "c"], "expect": {"rc": 0, "column": "backlog"}},
-        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked", "blocked": "force-push"}}
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "blocked", "blocked": "force-push"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "corrigido", "--request", "abra PR para a main"], "expect": {"rc": 0, "column": "backlog"}},
+        {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "ready"}}
       ]
     },
     {
@@ -86,7 +97,9 @@
         {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "ready"}},
         {"run": ["gate", "{id}", "implementation", "suspend"], "expect": {"rc": 0}},
         {"run": ["gate", "{id}", "implementation", "approve"], "expect": {"rc": 0}},
-        {"run": ["plan", "{id}", "--slice", "frontend:src/ui/", "--slice", "backend:src/ui/forms"], "expect": {"rc": 0, "column": "blocked"}}
+        {"run": ["plan", "{id}", "--slice", "frontend:src/ui/", "--slice", "backend:src/ui/forms"], "expect": {"rc": 0, "column": "blocked"}},
+        {"run": ["--actor", "backend", "unblock", "{id}", "--reason", "corrigido"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "fatias refeitas"], "expect": {"rc": 0, "column": "ready"}}
       ]
     },
     {
@@ -114,7 +127,9 @@
         {"run": ["open", "--title", "t", "--request", "r", "--criterion", "c"], "expect": {"rc": 0}},
         {"run": ["triage", "{id}"], "expect": {"rc": 0, "column": "ready"}},
         {"run": ["gate", "{id}", "implementation", "suspend"], "expect": {"rc": 0}},
-        {"run": ["gate", "{id}", "implementation", "refuse", "--by", "joana"], "expect": {"rc": 0, "column": "blocked", "gate": {"implementation": "refused"}}}
+        {"run": ["gate", "{id}", "implementation", "refuse", "--by", "joana"], "expect": {"rc": 0, "column": "blocked", "gate": {"implementation": "refused"}}},
+        {"run": ["unblock", "{id}", "--reason", "revisto"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "revisto", "--by", "joana"], "expect": {"rc": 0, "column": "ready", "gate": {"implementation": "pending"}}}
       ]
     },
     {
@@ -145,7 +160,40 @@
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["rework", "{id}", "--reason", "falhou a segunda"], "expect": {"rc": 0, "column": "build"}},
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
-        {"run": ["rework", "{id}", "--reason", "falhou a terceira"], "expect": {"rc": 0, "column": "blocked"}}
+        {"run": ["rework", "{id}", "--reason", "falhou a terceira"], "expect": {"rc": 0, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "mais uma", "--by", "chief-of-staff"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "mais uma", "--by", "joana"], "expect": {"rc": 0, "column": "build"}}
+      ]
+    },
+    {
+      "id": "bloqueado-com-pr-mesclado-chega-a-done",
+      "reach": "limite de rework com o PR ja mesclado: confere no GitHub, volta a qa e fecha",
+      "steps": [
+        {"run": ["open", "--title", "t", "--request", "r", "--criterion", "c"], "expect": {"rc": 0}},
+        {"run": ["triage", "{id}"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "implementation", "suspend"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "implementation", "approve"], "expect": {"rc": 0}},
+        {"run": ["plan", "{id}", "--slice", "backend:src/api/"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "build"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "qa"], "expect": {"rc": 0}},
+        {"run": ["rework", "{id}", "--reason", "um"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "qa"], "expect": {"rc": 0}},
+        {"run": ["rework", "{id}", "--reason", "dois"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "qa"], "expect": {"rc": 0}},
+        {"run": ["rework", "{id}", "--reason", "tres"], "expect": {"rc": 0, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "mesclado", "--pr", "https://github.com/o/r/pull/1", "--by", "maria"], "expect": {"rc": 1, "column": "blocked"}},
+        {"run": ["unblock", "{id}", "--reason", "mesclado", "--pr", "https://github.com/o/r/pull/1", "--by", "joana"], "expect": {"rc": 0, "column": "qa"}},
+        {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0}},
+        {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
+        {"run": ["evidence", "{id}", "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", "https://github.com/o/r/actions/runs/1"], "expect": {"rc": 0}},
+        {"run": ["evidence", "{id}", "--check", "cross-platform", "--status", "PASS", "--kind", "ci", "--ref", "https://github.com/o/r/actions/runs/1"], "expect": {"rc": 0}},
+        {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
+        {"run": ["gate", "{id}", "release", "suspend"], "expect": {"rc": 0}},
+        {"run": ["gate", "{id}", "release", "approve"], "expect": {"rc": 0}},
+        {"run": ["move", "{id}", "done"], "expect": {"rc": 0, "column": "done"}}
       ]
     },
     {
