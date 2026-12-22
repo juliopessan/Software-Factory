@@ -7,12 +7,15 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ROOT / "docs" / "specs" / "factory-map.json"
 import sys
 sys.path.insert(0, str(ROOT / "factory"))
 import factory as F  # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+import fake_github  # noqa: E402
 
 
 def published_commands():
@@ -32,7 +35,12 @@ def load_map():
 
 class TestFactoryMap(unittest.TestCase):
     def setUp(self):
+        fake_github.install(self)
+        fake_github.origin(self)
         self.tmp = Path(tempfile.mkdtemp())
+        repo = mock.patch.object(F, "REPO", self.tmp)  # wiki-clean nunca pode achar um worktree real
+        repo.start()
+        self.addCleanup(repo.stop)
         F.ROOT, F.LOCK, F.DISPATCH = self.tmp, self.tmp / ".lock", self.tmp / "dispatch.jsonl"
         F.CARDS, F.SPECS, F.REPORTS, F.TRAIL = (self.tmp / "cards", self.tmp / "specs",
                                                 self.tmp / "reports", self.tmp / "trail.jsonl")

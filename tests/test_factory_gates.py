@@ -32,6 +32,7 @@ class Cycle(Base):
         return F.ingest(cid, {"card": cid, "role": role, "checks": list(checks), **extra})
 
     def approve_merge(self, cid):
+        self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
         self.run_cli("gate", cid, "merge", "suspend")
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 
@@ -57,6 +58,7 @@ class TestRounds(Cycle):
         self.assertEqual(self.run_cli("move", cid, "review"), 1)       # falta o security desta rodada
         self.report(cid, "security", {"check": "segredos", "status": "PASS", "kind": "read", "ref": "c2"})
         self.assertEqual(self.run_cli("move", cid, "review"), 0)
+        self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", PR), 0)  # entrega sai antes do merge no GitHub
         self.assertEqual(self.run_cli("move", cid, "done"), 1)                           # done continua exigindo merge humano
         self.assertEqual(F.outcome(F.load(cid)), "aceito")

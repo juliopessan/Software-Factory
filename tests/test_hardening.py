@@ -1,4 +1,6 @@
 """Testes do reforco da Software Factory: CLI, hooks, MCP e concorrencia."""
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -14,11 +16,15 @@ MCP_PY = ROOT / "factory" / "mcp_server.py"
 HOOKS = ROOT / ".claude" / "hooks"
 sys.path.insert(0, str(ROOT / "factory"))
 import factory as F  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fake_github  # noqa: E402
 
 
 # --------------------------------------------------------------- em processo
 class Core(unittest.TestCase):
     def setUp(self):
+        fake_github.install(self)
+        fake_github.origin(self)
         self.tmp = Path(tempfile.mkdtemp())
         F.ROOT, F.LOCK, F.DISPATCH = self.tmp, self.tmp / ".lock", self.tmp / "dispatch.jsonl"
         F.CARDS, F.SPECS, F.REPORTS, F.TRAIL = (self.tmp / "cards", self.tmp / "specs",
@@ -100,10 +106,13 @@ class Core(unittest.TestCase):
         c = F.load(cid); F.add_evidence(c, "x", "NOT_RUN"); F.save(c)
         self.assertEqual(self.cli("move", cid, "review"), 0)
         c = F.load(cid); F.add_evidence(c, "x", "FAIL", "achado ja em review"); F.save(c)
+        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         for g in ("merge", "release"):
             self.cli("gate", cid, g, "suspend"); self.cli("gate", cid, g, "approve", "--by", "joana")
-        self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://x/1")
-        self.assertEqual(self.cli("move", cid, "done"), 1)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(self.cli("move", cid, "done"), 1)
+        self.assertIn("FAIL", err.getvalue())
 
     # gates e plano
     def test_agent_approves_implementation_and_cannot_approve_merge(self):
@@ -117,6 +126,7 @@ class Core(unittest.TestCase):
         self.assertEqual(self.cli("gate", "FF-001", "merge", "suspend"), 1)  # gate merge so em review
         self.verified("FF-001")
         self.cli("move", "FF-001", "review")
+        self.cli("delivery", "FF-001", "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", "FF-001", "merge", "suspend")
         for role in ("qa", "chief-of-staff", "Builder"):
             self.assertEqual(self.cli("gate", "FF-001", "merge", "approve", "--by", role), 1)

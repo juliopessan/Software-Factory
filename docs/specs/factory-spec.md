@@ -24,9 +24,13 @@ stateDiagram-v2
     done --> [*]
 ```
 
-Gates: `implementation` (antes de build; o orquestrador registra), `merge` (representa a decisao humana de merge no GitHub: suspenso ao entregar o PR pronto em `review`, aprovado com `--by <humano>` apos o merge real; **nunca** executa merge pela Factory), `release` (fecha o card; o orquestrador registra depois do merge real).
+Gates: `implementation` (antes de build; o orquestrador registra), `merge` (representa a decisao humana de merge no GitHub: suspenso ao entregar o PR pronto em `review`, aprovado com `--by <login do GitHub>` apos o merge real; **nunca** executa merge pela Factory), `release` (fecha o card; o orquestrador registra depois do merge real).
 
-**Rodadas.** `rework` e `replan` abrem uma rodada nova: os gates `merge` e `release` voltam a pendente e todo PASS anterior vale `NOT_RUN` ate ser refeito (excecao: PASS do `integrations`, que so prova a issue e o PR abertos; teste do produto vence sempre). Entrar em `qa` tambem vence o PASS de verificacao feito antes. FAIL anterior continua vigente ate o mesmo papel refazer a checagem. Um FAIL de escopo so vira PASS quando a Factory confere no git a branch inteira do card (nao a lista declarada); sem resposta do git, o FAIL fica. Em card empilhado o diff inclui o pai: o chief-of-staff registra a substituicao. `escopo-do-*` e reservado a Factory. Verificacao registrada fora de `qa`/`review` nao substitui um FAIL. Card que entrou em `qa` antes desta regra pede QA e Security de novo no primeiro `move review`. O gate `merge` so existe com o card em `review`: a pessoa aprova o que foi verificado.
+**Prova de merge.** `gate merge approve` consulta o GitHub e exige que o PR entregue (`delivery`) esteja mesclado por uma pessoa e que `--by` seja o login de quem mesclou. O PR tem de ser do repositorio do `origin` (nao de fork), ter o id do card como segmento da branch (`factory/FF-009` ou `fix/FF-009-r2`; titulo nao conta) e conter o commit atual da branch local `factory/<id>`. A entrega so vale na rodada em que foi registrada. Depois de `rework`/`replan`, com o PR ainda aberto, registre `delivery` de novo com o mesmo PR; com o PR ja mesclado e codigo novo, o antigo nao vale: abra outro PR com o codigo novo e entregue esse. Sem resposta do GitHub recusa; basta repetir. `refuse` nao consulta. `done` exige essa prova: card sem PR nao chega a `done`.
+
+**Aviso de despacho.** Relatorio de um papel sem despacho registrado desde a ultima rodada entra com `AVISO:` no stderr, `warnings` no retorno e evento `dispatch_missing`. Nunca bloqueia; o driver headless pode avisar mesmo sendo legitimo.
+
+**Rodadas.** `rework` e `replan` abrem uma rodada nova: os gates `merge` e `release` voltam a pendente e todo PASS anterior vale `NOT_RUN` ate ser refeito (excecao: PASS do `integrations`, que so prova a issue e o PR abertos; teste do produto vence sempre). Entrar em `qa` tambem vence o PASS de verificacao feito antes. FAIL anterior continua vigente ate o mesmo papel refazer a checagem. Um FAIL de escopo so vira PASS quando a Factory confere no git a branch inteira do card (nao a lista declarada); sem resposta do git, o FAIL fica. Em card empilhado o diff inclui o pai: o chief-of-staff registra a substituicao. `escopo-do-*` e reservado a Factory. O replan so perdoa o que o plano novo permite; um PASS do `docs` so perdoa a pagina que ele declarou. Verificacao registrada fora de `qa`/`review` nao substitui um FAIL. Card que entrou em `qa` antes desta regra pede QA e Security de novo no primeiro `move review`. O gate `merge` so existe com o card em `review`: a pessoa aprova o que foi verificado.
 
 O ciclo executavel esta em `docs/specs/factory-map.json`. `tests.test_factory_map` roda cada passo no CLI, do `open` ao `done`, mais os bloqueios (vago, segredo, force-push, fatia sobreposta, recusa, replan, rework na terceira, review sem docs). Todo comando publicado em `factory.py` tem um passo. Comando novo sem passo falha o teste.
 
@@ -39,15 +43,16 @@ Nenhuma coluna, gate ou comando de card muda; muda so o momento em que issue e P
 3. O CI roda sobre o PR.
 4. `qa` e `security` leem os check-runs do PR (somente leitura) e registram `kind=ci` com a URL do job. `PASS` so com `conclusion=success` da execucao valida; execucao `cancelled` nao conta; o log diz se o teste rodou ou foi pulado (pulado = `NOT_RUN`). Quando necessario, o `chief-of-staff` tambem aciona o `client-agent` (sob demanda, caixa-preta) para analisar **somente screenshots** (sem videos) publicados como artefato `client-agent-screenshots`; `FAIL` segue o mesmo loop de `rework` (max 2).
 5. `docs` (OpenWiki) roda **depois do QA**; as paginas entram no mesmo PR (push na branch do card).
-6. `review`, entrega e promocao do PR: sem parar no terminal, o orquestrador registra `delivery` (`--kind pr`), promove o PR de rascunho a pronto para revisao (`gh pr ready`) e suspende o **gate 2** (`merge`). A pessoa revisa e mescla apenas no GitHub (a Factory nao tem merge).
-7. Apos o merge real no GitHub, o orquestrador registra o **gate 2** (`merge`, com `--by` da pessoa que mesclou) e o **gate 3** (`release`), fechando o card em `done`.
+6. `review`, entrega e promocao do PR: sem parar no terminal, apos o push final das paginas do `docs` o orquestrador espera o CI do SHA final, registra `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`, registra `delivery` (`--kind pr`), promove o PR de rascunho a pronto para revisao (`gh pr ready`) e suspende o **gate 2** (`merge`). A pessoa revisa e mescla apenas no GitHub (a Factory nao tem merge).
+7. Apos o merge real no GitHub, o orquestrador registra o **gate 2** (`merge`, com `--by` = login do GitHub de quem mesclou) e o **gate 3** (`release`), fechando o card em `done`.
 
 Riscos desta ordem:
 
 - Um FAIL gera push extra na mesma branch e um novo CI; o QA le o check-run da nova execucao.
 - As paginas do `docs` entram no PR depois do QA; se o QA rodar de novo depois de um push, o `docs` roda de novo (`docs_after_qa`).
 - Um `rework` volta o card a `build` com o PR aberto; o PR segue o mesmo.
-- Issue e PR existem antes de o card chegar a `review` (o `delivery` so entra em `review` com o gate 2); ate la o PR e rascunho sem entrega registrada.
+- PR em conflito com a base: sem merge e sem force-push. Em rodada nova (`replan` em `qa`, sem gastar tentativa; `rework` em `review`), a branch do card e recriada a partir de `origin/<base>` com as mudancas reaplicadas por `git apply --3way`, e um PR em rascunho novo de `fix/<id>-rN` substitui o anterior; CI, QA e Security valem para o commit novo (passos na etapa 7 do `chief-of-staff.md`).
+- Issue e PR existem antes de o card chegar a `review` (o `delivery` so entra em `review`, antes do gate 2); ate la o PR e rascunho sem entrega registrada.
 
 ### Ajustes da retrospectiva de 07/12/2026 (68 cards num projeto real)
 
@@ -66,23 +71,24 @@ Riscos desta ordem:
 | Invariante | CLI (`factory.py`) | Hook | Permissao | MCP |
 |---|---|---|---|---|
 | So o chief-of-staff abre card | `open` recusa outro ator | | | nao expoe `open` |
-| Humano so no merge (GitHub) | gate `merge`: `--by` obrigatorio e nao pode ser nome de agente. `implementation` e `release` o orquestrador registra; `delivery` sai em `review` sem parada no terminal | | sem `ask` no terminal; `gh pr ready` em `allow` e `gh pr merge` em `deny` | nao expoe gate |
+| Humano so no merge (GitHub) | gate `merge`: `--by` obrigatorio, nao pode ser nome de agente e, no `approve`, tem de ser o login de quem mesclou o PR entregue (conferido no GitHub; `done` exige a prova). `implementation` e `release` o orquestrador registra; `delivery` sai em `review` sem parada no terminal | | sem `ask` no terminal; `gh pr ready` em `allow` e `gh pr merge` em `deny` | nao expoe gate |
 | Estado so muda pelo CLI | escrita atomica + lock + trilha encadeada | `scope_guard` nega Write/Edit em cards/specs/reports/trilha; `bash_guard` nega `>`/`sed -i`/`rm`/`cp` neles (inclusive com alvo dinamico) | | somente leitura (+`ingest`) |
 | Builder so escreve na propria fatia | `scope-check`, `ingest` (files_changed fora = FAIL); `FORBIDDEN_WRITE` blinda `.git` e o estado `factory/{cards,specs,reports,trail,dispatch,.lock}`, permitindo cards com fatia explicita em `factory/`, `.claude/` e `.github/` | `scope_guard`: em branch `factory/FF-NNN`, so dentro das fatias e so com card em `build` | | `factory_scope_check` |
 | Nao existe merge / approve de PR / force-push | `delivery --kind merge` recusado | `bash_guard`: `git merge`, `gh pr merge/close/review --approve`, endpoints `/merge`, `/reviews`, `auto_merge`, mutations GraphQL, `push --force/-f/+ref`, refspec dinamico, push em main/master | `deny` | |
-| PR nasce em rascunho e sai em review | `delivery` exige coluna `review` | `bash_guard`: `gh pr create` exige `--draft`; `gh pr ready` permitido ao orquestrador e ao `integrations` | | |
+| PR nasce em rascunho e sai em review | `delivery` exige coluna `review`; `--kind pr` exige `ci-pr` em PASS `ci`, registrado com o card em `review` (`product-tests` sozinho nao libera); `draft-pr` nao exige | `bash_guard`: `gh pr create` exige `--draft`; `gh pr ready` permitido ao orquestrador e ao `integrations` | | |
 | Teste do produto = NOT_RUN | `product-tests` nunca vira PASS por leitura/operador; `aceito` exige `product-tests` em PASS com execucao observada (ci/observed) | | | |
 | Review so com verificacao da rodada | `move review` exige relatorio de `qa` **e** `security` posterior ao ultimo `rework`/`replan` e a entrada em `qa`, e nenhum FAIL vigente | | | |
 | Aprovacao vale para o codigo visto | `rework`/`replan` devolvem `merge` e `release` a pendente; `replan` tambem limpa as fatias (o plano antigo fica em `replans`) | | | |
 | Guard quebrado = bloqueio | | `_common.py` sai com 2 se `factory.py` nao carrega; em `settings.json` os guards terminam em `\|\| exit 2` (o Claude Code so bloqueia com 2) | | |
 | PASS exige evidencia observada | `PASS` sem `--ref` recusado; `ci`/`observed` exigem URL | | | |
 | Fatias disjuntas; onda <= 5 | `plan` bloqueia sobreposicao; `wave` tambem desconta os caminhos de cards em `build`, `qa` e `review` | | | `factory_wave` |
-| Sem segredo | `open` troca o campo inteiro antes de gravar e `triage` bloqueia; os outros comandos e o `ingest` recusam formato forte sem gravar e mascaram atribuicao com cara de senha; hook com entrada ilegivel recusa | `prompt_guard` (pedido), `bash_guard` (comando) | | |
+| Sem segredo | `open` troca o campo inteiro antes de gravar e `triage` bloqueia; os outros comandos e o `ingest` recusam formato forte sem gravar e mascaram atribuicao com cara de senha; credencial em URL (`usuario:senha@host` e parametros, inclusive de assinatura `sig`/`signature`) e recusada; hook com entrada ilegivel recusa | `prompt_guard` (pedido), `bash_guard` (comando) | | |
 | Trilha confiavel | hash encadeado; `verify-trail` | `session_start` alerta se quebrada | | `factory_verify_trail` |
 | Falha nao gira em loop | `rework` max 2, depois `blocked` | | | |
 | Workflows nao furam os gates | cards com fatia `.github/` passam pelo mesmo ciclo e revisao no merge | `scope_guard`: em branch de card, `.github/` so quando declarado na fatia do card | | `workflow-lint` (CI, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
 | Execucao real de testes | `evidence --kind ci --ref <URL da execucao>` | | | CI: `product-tests`/`factory-tests` (ver `ci-cd.md`) |
 | Docs (OpenWiki) atuam DEPOIS do QA | `docs_after_qa`: `plan` exige a fatia `docs:openwiki/`; `move review` exige `openwiki-update` do papel `docs`, mais novo que o ultimo QA/Security/Client-Agent; `ingest` do docs so com o card em `qa` | `scope_guard`: com o card em `qa` so se escreve na fatia de dono `docs`; em `build` so nas fatias de codigo | | `openwiki_*` (MCP) so no agente `docs` |
+| Efeitos do OpenWiki fora de `openwiki/` | `wiki-clean <id>` (em `qa`/`review`, antes do commit das paginas) desfaz `AGENTS.md`, o bloco `OPENWIKI` do `CLAUDE.md` e o workflow `openwiki-update.yml`, preservando edicao propria; rc 1 com conflito, sem worktree, em coluna errada ou em falha do git; nao desfaz o que ja foi commitado | | | |
 | `client-agent` (sob demanda, so screenshots) | `ROLES` inclui `client-agent`; `ROLE_PASS_KINDS` exige `ci`/`observed` com URL real; `docs_gate` exige docs mais novo | sem Write/Edit; `bash_guard` estrito somente leitura | | `product-tests` publica artefato `client-agent-screenshots` (`*.png`, sem video) |
 
 ### Cobertura e posicao da revisao (FF-002)
@@ -101,6 +107,8 @@ Onde: `validate_report`/`ingest` em `factory/factory.py` e o mesmo caminho em `f
 
 `kind` diz **como** foi observado: `read` (lido no codigo/diff), `ci` (resultado de CI, ref em URL), `observed` (execucao observada, ref em URL), `operator` (humano rodou fora da Factory).
 Uma checagem nova com o mesmo nome **substitui** a anterior (FAIL corrigido deixa de pesar).
+
+`ci-pr` PASS (`kind=ci`, URL da execucao do SHA final, registrado pelo chief-of-staff) = todos os checks obrigatorios (`identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check`, `branch-protection`) com `success`. `product-tests` pulado so vale quando o job `identify` o dispensou; `cancelled` nao conta.
 
 Desfecho (calculado, nunca digitado):
 - `reprovado`: existe FAIL vigente (o card nao fecha; use `rework` ou bloqueie).
@@ -125,7 +133,12 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 ## Riscos residuais (honestidade)
 
 - A parede da `main` o job `branch-protection` consulta. Lista vazia ou regra faltando falha o CI. Com um operador so, 0 aprovacoes vale: o ato humano e o merge do PR verde, e uma segunda conta nao seria revisao. A Factory nao cria nem edita o ruleset. Scanning de codigo continua sem consulta (`NOT_RUN`).
-- `--by` do gate e declarativo; quem garante o humano e a regra `ask` (mais `FACTORY_HUMANS` como allowlist opcional).
+- A prova de merge confia no `gh` do host e na conta autenticada nele. `FACTORY_HUMANS` (logins do GitHub) e allowlist opcional.
+- Guard de chave `sk-` partida entre argumentos: `sk-refactor configuration` ainda e recusado; chave que comeca como nome comum e segue so com letras passa; inicio curto e comum (ex.: `sk-fix`) seguido de pedacos com menos de 8 caracteres passa, mesmo com digitos.
+- `sk-` sozinho seguido de pedacos curtos so com letras passa no guard.
+- `spec --text`, `rework --reason` e textos livres mascaram atribuicao com letras e digitos, mas gravam senha so com letras ou so com digitos (a triagem do `open` e mais estrita).
+- A consulta ao GitHub no gate `merge` segura o lock por ate 30 s.
+- `ci-pr` prova URL valida; nao confere SHA nem conclusao.
 - `verify-trail` so detecta truncamento/reescrita se voce guardar um **ancora** (hash de ponta) fora do alcance dos agentes (`verify-trail --anchor <hash>`); sem `FACTORY_TRAIL_KEY` um atacante local consegue refazer a cadeia.
 - Os workflows de CI/CD sao novos e **nao foram executados antes do primeiro PR que os contem**; `kind: ci` prova URL valida, nao que o CI existe (ver `ci-cd.md`).
 - Sem `fcntl` (Windows) nao ha lock de arquivo: use WSL/Linux/macOS.

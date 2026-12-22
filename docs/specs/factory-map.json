@@ -3,7 +3,7 @@
   "note": "Cada comando publicado em factory.py aparece num passo, e cada passo roda no CLI real. Comando novo sem passo falha o teste.",
   "commands": [
     "open", "triage", "spec", "gate", "plan", "replan", "followup", "followups",
-    "link-issue", "evidence", "ingest", "scope-check", "rework", "delivery",
+    "link-issue", "evidence", "ingest", "wiki-clean", "scope-check", "rework", "delivery",
     "move", "wave", "board", "show", "verify-trail", "stats", "report"
   ],
   "paths": [
@@ -23,10 +23,13 @@
         {"run": ["evidence", "{id}", "--check", "leitura", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "build"}},
         {"run": ["move", "{id}", "qa"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["move", "{id}", "review"], "expect": {"rc": 1, "column": "qa"}},
+        {"run": ["wiki-clean", "{id}"], "expect": {"rc": 1, "column": "qa"}},
         {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["link-issue", "{id}", "--issue", "7"], "expect": {"rc": 0, "column": "review"}},
+        {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 1, "column": "review"}},
+        {"run": ["evidence", "{id}", "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", "https://github.com/o/r/actions/runs/1"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["delivery", "{id}", "--kind", "pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0, "gate": {"merge": "suspended"}}},
         {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
@@ -159,6 +162,7 @@
         {"run": ["--actor", "qa", "evidence", "{id}", "--check", "leitura-qa", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["--actor", "security", "evidence", "{id}", "--check", "leitura-security", "--status", "NOT_RUN"], "expect": {"rc": 0, "column": "qa"}},
         {"run": ["move", "{id}", "review"], "expect": {"rc": 0, "column": "review"}},
+        {"run": ["delivery", "{id}", "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1"], "expect": {"rc": 0, "column": "review"}},
         {"run": ["gate", "{id}", "merge", "suspend"], "expect": {"rc": 0}},
         {"run": ["gate", "{id}", "merge", "approve", "--by", "joana"], "expect": {"rc": 0, "gate": {"merge": "approved"}}},
         {"run": ["rework", "{id}", "--reason", "mudar o codigo"], "expect": {"rc": 0, "column": "build", "gate": {"merge": "pending"}}},

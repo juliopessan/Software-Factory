@@ -39,9 +39,13 @@ _DRIVE = re.compile(r"^[A-Za-z]:/")
 
 
 def pjoin(base, p):
-    """posixpath.join que entende caminho absoluto do Windows (`C:/x`): sem isso `cd C:/x` vira `<cwd>/C:/x`."""
+    """posixpath.join que entende caminho absoluto do Windows (`C:/x`): sem isso `cd C:/x` vira `<cwd>/C:/x`.
+    Com letra de unidade, `..` para na raiz (`D:/`): o normpath puro trataria `D:` como pasta e a apagaria."""
     p = fwd(p)
-    return posixpath.normpath(p if _DRIVE.match(p) else posixpath.join(fwd(base), p))
+    joined = p if _DRIVE.match(p) else posixpath.join(fwd(base), p)
+    if _DRIVE.match(joined):
+        return joined[:2] + posixpath.normpath("/" + joined[2:].lstrip("/"))
+    return posixpath.normpath(joined)
 
 PROTECTED_BRANCHES = {"main", "master"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
@@ -1141,7 +1145,50 @@ def strict_gh(argv, role):
 
 
 # --------------------------------------------------------------------- main
-CONCAT_SECRET_RE = re.compile(STRONG_SECRET_RE.pattern.replace("(?<![A-Za-z0-9])", ""))
+# formatos procurados com TODOS os argumentos colados. `sk-` fica de fora: colado, um nome comum ('-- sk-fix arquivo')
+# vira chave; ele e juntado so por split_sk_key
+JOIN_RE = re.compile(STRONG_SECRET_RE.pattern.replace(r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}", ""), STRONG_SECRET_RE.flags)
+SK_START_RE = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]*$")
+SK_HEAD_RE = re.compile(r"(?<![A-Za-z0-9])sk?$")  # o proprio prefixo 'sk-' partido
+# prefixo de provedor, ou corpo com maiuscula E digito: qualquer pedaco continua a chave
+SK_CLEAR_RE = re.compile(r"sk-((ant|proj|or|svcacct|admin)-.*|(?=[a-z_0-9]*[A-Z])(?=[A-Za-z_]*[0-9])[A-Za-z0-9_]{8,})")
+# `sk-` sozinho ou corpo com digito ou maiuscula: tambem e nome de arquivo ou branch ('sk-feature2')
+SK_BODY_RE = re.compile(r"sk-((?=[a-z_]*[A-Z0-9])[A-Za-z0-9_]{8,})?")
+SK_LOWER_RE = re.compile(r"sk-[a-z_]{8,}")
+SK_KEY_RE = re.compile(r"sk-[A-Za-z0-9_-]{20,}")
+
+
+def split_sk_key(tokens):
+    """Chave `sk-` partida entre argumentos. O quanto se junta depende de o inicio parecer chave ou nome comum.
+    Opcao ou caminho encerra a juncao; o teto de 200 caracteres mantem o custo linear."""
+    words = []
+    for t in tokens:
+        if not t:
+            continue  # argumento vazio nao separa pedacos
+        if words and len(words[-1]) < 200 and SK_HEAD_RE.search(words[-1][-3:]) and "sk-" in words[-1][-2:] + t[:2]:
+            words[-1] += t
+        else:
+            words.append(t)
+    for i, word in enumerate(words):
+        start = SK_START_RE.search(word[-200:])
+        if not start:
+            continue
+        joined = start.group()
+        if SK_CLEAR_RE.fullmatch(joined):
+            piece_re = r"[A-Za-z0-9_][A-Za-z0-9_-]*"
+        elif SK_BODY_RE.fullmatch(joined):  # pedaco de 8+ ou com digito
+            piece_re = r"(?=.{8}|[A-Za-z_-]*[0-9])[A-Za-z0-9_][A-Za-z0-9_-]*"
+        elif SK_LOWER_RE.fullmatch(joined):
+            piece_re = r"[A-Za-z0-9_]{8,}"
+        else:  # nome comum ('sk-fix'): so pedaco longo com digito
+            piece_re = r"(?=[A-Za-z_]*[0-9])[A-Za-z0-9_]{8,}"
+        j = i + 1
+        while j < len(words) and len(joined) < 200 and re.fullmatch(piece_re, words[j]):
+            joined += words[j][:200]
+            j += 1
+        if SK_KEY_RE.match(joined):
+            return True
+    return False
 
 
 def analyze(cmd, ctx):
@@ -1155,18 +1202,8 @@ def analyze(cmd, ctx):
         tokens = tokenize(text)
     except ValueError:
         deny("comando nao analisavel (aspas desbalanceadas); reescreva de forma simples")
-    if STRONG_SECRET_RE.search("".join(tokens)) or any(STRONG_SECRET_RE.search(t) for t in tokens):
+    if JOIN_RE.search("".join(tokens)) or any(STRONG_SECRET_RE.search(t) for t in tokens) or split_sk_key(tokens):
         deny("segredo detectado no comando")
-    # chave partida entre argumentos: um token e os pedacos seguintes, sem exigir fronteira antes.
-    # Opcao, caminho ou nome com hifen encerra a juncao (senao 'sk-fix -b outra-branch' vira chave)
-    for i, joined in enumerate(tokens):
-        for piece in tokens[i + 1:]:
-            # pedaco de chave e longo; palavra curta ('docs', 'src') encerra. O teto evita custo quadratico
-            if len(joined) >= 200 or not re.fullmatch(r"[A-Za-z0-9_]{8,}", piece):
-                break
-            joined += piece
-        if CONCAT_SECRET_RE.match(joined):
-            deny("segredo detectado no comando")
     # substituicao de processo <(...) / >(...): o shell executa o conteudo e nenhum dos modos o analisa.
     # Vale para o texto INTEIRO, inclusive entre aspas: tentar distinguir 'literal' de 'executavel' com regex
     # e contornavel (ex.: \' fora de aspas). Texto literal com '<(' deve ser reescrito (ex.: arquivo em /tmp).

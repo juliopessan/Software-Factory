@@ -282,14 +282,16 @@ def revert_side_effects(root, before, keep_setup=False):
         if keep_setup:
             effects.append({"path": path, "action": "kept", "status": code.strip()})
             continue
-        if code == "??":
+        # o criterio e o HEAD, nao o indice: efeito em stage tambem precisa sair
+        if subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"HEAD:{path}"], capture_output=True).returncode == 0:
+            subprocess.run(["git", "-C", str(root), "checkout", "HEAD", "--", path], check=True, capture_output=True)
+        else:
+            subprocess.run(["git", "-C", str(root), "reset", "-q", "--", path], check=True, capture_output=True)
             Path(root, path).unlink(missing_ok=True)
             for parent in Path(path).parents:  # remove diretorios que ficaram vazios (.github/workflows, .github)
                 d = Path(root, parent)
                 if str(parent) not in (".", "") and d.is_dir() and not any(d.iterdir()):
                     d.rmdir()
-        else:
-            subprocess.run(["git", "-C", str(root), "checkout", "--", path], check=True, capture_output=True)
         effects.append({"path": path, "action": "reverted", "status": code.strip()})
     return effects
 
