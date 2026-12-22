@@ -675,7 +675,14 @@ class TestNoProofNoPass(Scenario, Blocked):
         self.git(self.repo, "worktree", "remove", "--force", str(self.wt))
         self.git(self.repo, "branch", "-D", self.branch_name)
         self.git(self.repo, "update-ref", "-d", f"refs/remotes/origin/{self.branch_name}")
-        self.refused_move(cid, "qa", f"sem a branch factory/{cid}", "git fetch origin", f"wt.sh add {cid}")
+        self.refused_move(cid, "qa", f"sem a branch factory/{cid}", "git fetch origin", f"wt.sh add {cid}",
+                          "sem o codigo do card")
+        self.assertNotIn("pull/", self.err("move", cid, "qa"))  # sem PR entregue
+        card = F.load(cid)  # PR de rodada anterior a um rework continua valendo como fonte do codigo
+        card["delivery"] = [{"kind": "pr", "url": PR}, {"kind": "comment", "url": PR + "#c"}]
+        card["delivery_since"] = 2
+        F.save(card)
+        self.refused_move(cid, "qa", f"git fetch origin pull/1/head:factory/{cid}", "sem o codigo do card")
 
     def test_02_fix_without_commit_does_not_enter_qa(self):
         cid = self.building()
@@ -815,6 +822,52 @@ class TestNoProofNoPass(Scenario, Blocked):
         for stage in ("review", None):  # None: gate merge e done
             with self.subTest(stage=stage), self.assertRaisesRegex(F.FactoryError, "nao esta na branch"):
                 F.require_clean_worktree(cid, stage)
+
+    def refused_clean(self):
+        with self.assertRaises(F.FactoryError) as ctx:
+            F.require_clean_worktree(self.cid)
+        return str(ctx.exception)
+
+    def test_14_detached_extra_is_not_the_card_worktree_when_the_branch_is_elsewhere(self):
+        self.start()
+        extra = self.tmp / "extra"
+        self.git(self.repo, "worktree", "add", "-q", "--detach", str(extra), self.branch_name)
+        self.assertIsNone(F.off_branch_worktree(self.cid))
+        F.require_clean_worktree(self.cid)
+        self.git(self.wt, "switch", "-q", "--detach")  # ninguem na branch: volta a recusar
+        self.assertIn(f"switch factory/{self.cid}", self.refused_clean())
+
+    def test_14_named_folder_off_a_busy_branch_says_remove_or_rename(self):
+        self.start()
+        extra = self.tmp / f"copia de {self.cid}"
+        self.git(self.repo, "worktree", "add", "-q", "--detach", str(extra), self.branch_name)
+        message = self.refused_clean()
+        self.assertNotIn("switch", message)
+        self.assertIn("renomeie", message)
+        command = next(p for p in message.split("`") if p.startswith("git worktree remove"))
+        parts = shlex.split(command)
+        self.assertEqual(Path(parts[-1]).resolve(), extra.resolve())
+        self.git(self.repo, *parts[1:])  # o comando sugerido funciona
+        F.require_clean_worktree(self.cid)
+
+    @unittest.skipIf(os.name == "nt", "Windows nao aceita quebra de linha em nome de pasta")
+    def test_15_card_worktree_keeps_a_path_with_newline(self):
+        self.start()
+        odd = self.tmp / "com\nquebra"
+        self.git(self.repo, "worktree", "move", str(self.wt), str(odd))
+        self.assertEqual(Path(F.card_worktree(self.cid)).resolve(), odd.resolve())
+
+    def test_16_secret_field_with_space_before_the_value(self):
+        for name in ("SECRET KEY=Abc12345.env", "senha do banco=Abc12345.txt", "token prod : Abc12345",
+                     "senha do banco' = Abc12345"):
+            with self.subTest(name=name):
+                shown = F.pending_name(f"conf/{name}")
+                self.assertNotIn("Abc12345", shown)
+                self.assertIn("[removido]", shown)
+        for name in ("docs/senha.md", "src/tokenizer.py", "docs/senha do banco.md"):
+            self.assertEqual(F.pending_name(name), name)
+        long = "senha" + " " * 4000 + "x"  # sem custo exponencial: nome longo sem atribuicao termina logo
+        self.assertEqual(F.pending_name(long), long)
 
     def test_11_secret_field_with_prefix_and_suffix(self):
         for name in ("SECRET_KEY=abc", "token_prod=abc", "DB_PASSWORD=abc", "senha-db: abc", "api_key.old=abc"):

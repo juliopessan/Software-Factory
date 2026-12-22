@@ -116,7 +116,8 @@ ASSIGN_SECRET_RE = re.compile(
     r"(?i)((?:password|passwd|senha|secret|token|api[_-]?key)['\"]?\s*[:=]\s*['\"]?)"
     r"(?![$<{*%\[])(?=[^\s'\",;]*[a-z])(?=[^\s'\",;]*\d)[^\s'\",;]{6,}")
 # so para nome de arquivo vindo do git: qualquer valor atribuido a campo de segredo sai, ate o fim do nome
-NAME_ASSIGN_RE = re.compile(r"(?is)((?:password|passwd|senha|secret|token|api[_-]?key)[\w.-]*['\"]?\s*[:=]\s*).+")
+NAME_ASSIGN_RE = re.compile(
+    r"(?is)((?:password|passwd|senha|secret|token|api[_-]?key)[\w.\s-]*(?:['\"]\s*)?[:=]\s*).+")
 # em URL o nome do parametro basta: o valor e credencial mesmo so com letras ou codificado
 SECRET_NAME_RE = re.compile(r"(?i)password|passwd|senha|secret|token|api[_-]?key|signature|^sig$")
 USERINFO_RE = re.compile(r"(://)[^/?#\s\"'<>:@]*:[^/?#\s\"'<>]+@")  # https://usuario:senha@host
@@ -762,9 +763,14 @@ def require_clean_worktree(card_id, stage=None):
     ou None (gate merge e done)."""
     tree = off_branch_worktree(card_id)
     if tree:
+        other = card_worktree(card_id)
+        if other and Path(other).is_dir():  # o git nega o switch: a branch ja esta em checkout
+            fix = (f"a branch ja esta em checkout em {pending_name(other)}: termine ou aborte o rebase, se houver, "
+                   f"e remova a pasta (`git worktree remove {shell_path(tree)}`) ou renomeie")
+        else:
+            fix = f"termine ou aborte o rebase, ou rode `git -C {shell_path(tree)} switch factory/{card_id}`"
         raise FactoryError(f"o worktree do card ({pending_name(tree)}) nao esta na branch factory/{card_id} (HEAD "
-                           "destacado, rebase ou outra branch): termine ou aborte o rebase, ou rode "
-                           f"`git -C {shell_path(tree)} switch factory/{card_id}`, e repita")
+                           f"destacado, rebase ou outra branch): {fix}, e repita")
     pending = worktree_changes(card_id)
     if not pending:
         return
@@ -964,9 +970,13 @@ def enter_qa(card):
     cid = card["id"]
     sha = card_branch_sha(cid)
     if not sha:
+        # PR de qualquer rodada: depois de rework o codigo do card continua nele
+        urls = (d["url"] for d in reversed(card["delivery"]) if d["kind"] in PR_KINDS)
+        pr = next(filter(None, map(PR_URL_RE.fullmatch, urls)), None)
+        fetch = f", `git fetch origin pull/{pr[3]}/head:factory/{cid}` (codigo do PR entregue)" if pr else ""
         raise FactoryError(f"sem a branch factory/{cid} neste clone nem no origin: o QA precisa de um commit. "
-                           f"Rode `git fetch origin` (branch ja enviada) ou `factory/wt.sh add {cid}`, faca o "
-                           "commit e repita")
+                           f"Rode `git fetch origin` (branch ja enviada){fetch} ou `factory/wt.sh add {cid}` (cria "
+                           "a branch a partir da base, sem o codigo do card), faca o commit e repita")
     require_clean_worktree(cid, "qa")
     card["qa_since"] = len(card["evidence"])  # o que foi verificado antes disto nao viu o codigo entregue
     card["qa_sha"] = sha
@@ -1080,11 +1090,11 @@ def check_review_against_diff(report, diff, names=None):
 
 def card_worktree(card_id):
     """Pasta onde a branch factory/<id> esta em checkout; None se nao houver."""
-    r = _git("worktree", "list", "--porcelain", timeout=60)
+    r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
     if r.returncode:
         raise FactoryError("git falhou")
     path = None
-    for line in r.stdout.decode("utf-8", "surrogateescape").splitlines():
+    for line in r.stdout.decode("utf-8", "surrogateescape").split("\0"):
         if line.startswith("worktree "):
             path = line[len("worktree "):]
         elif line == f"branch refs/heads/factory/{card_id}":
@@ -1095,13 +1105,15 @@ def card_worktree(card_id):
 def off_branch_worktree(card_id):
     """Worktree do card que nao esta em factory/<id> (HEAD destacado, rebase ou outra branch); None se nao houver.
     E do card: pasta cujo nome termina no id (convencao do wt.sh; nunca o clone principal so pelo nome), rebase
-    da branch em andamento, ou HEAD destacado na ponta dela."""
+    da branch em andamento, ou HEAD destacado na ponta dela (este so sem outro worktree na branch)."""
     r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
     if r.returncode:
         raise FactoryError("git falhou")
     branch = f"refs/heads/factory/{card_id}"
     named = re.compile(rf"(?:^|[-_. ]){re.escape(card_id)}$")
-    tip = card_branch_sha(card_id)
+    other = card_worktree(card_id)
+    # com a branch em checkout noutra pasta, um HEAD destacado na ponta dela nao e o worktree do card
+    tip = None if other and Path(other).is_dir() else card_branch_sha(card_id)
     records = r.stdout.decode("utf-8", "surrogateescape").split("\0\0")
     for i, record in enumerate(filter(None, records)):
         info = dict(line.partition(" ")[::2] for line in record.split("\0") if line)

@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "factory"))
 import factory as F  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fake_github  # noqa: E402
+from cli_repo import cli_repo  # noqa: E402
 
 
 # --------------------------------------------------------------- em processo
@@ -262,9 +263,10 @@ class Proc(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp()) / "factory"
         self.env = {**os.environ, "FACTORY_HOME": str(self.home), "CLAUDE_PROJECT_DIR": str(ROOT)}
+        self.factory_py = FACTORY_PY  # quem faz move qa usa cli_repo (precisa da branch do card)
 
     def cli(self, *a, check=True):
-        r = subprocess.run([sys.executable, str(FACTORY_PY), *a], capture_output=True, text=True, env=self.env)
+        r = subprocess.run([sys.executable, str(self.factory_py), *a],capture_output=True, text=True, env=self.env)
         if check and r.returncode:
             self.fail(f"{a}: {r.stderr}")
         return r
@@ -321,6 +323,7 @@ class TestScopeGuard(Proc):
             self.assertIn("BLOQUEADO", err)
 
     def test_denies_when_card_not_in_build(self):
+        self.factory_py = cli_repo(self)
         self.cli("move", "FF-001", "qa")
         self.assertEqual(self.write("src/api/orders.py")[0], 2)
 
@@ -364,6 +367,7 @@ class TestOtherHooks(Proc):
         self.assertEqual(self.hook("prompt_guard.py", {"prompt": "filtro de datas com hora"})[0], 0)
 
     def test_session_start_reports_pending_gate(self):
+        self.factory_py = cli_repo(self)
         self.cli("open", "--title", "Titulo", "--request", "r", "--criterion", "c")
         self.cli("triage", "FF-001")
         self.cli("gate", "FF-001", "implementation", "suspend")
