@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d1ac4509b4ddcc3156a88773b01e89094a947cec077ebece4a0e4496ee539be5",
+  "pageVersion": "sha256:7325da38e2b0840276f11b5b04c8068eb20db198de133e6eb559b77445490146",
   "claims": [
     {
       "id": "claim_add7a15f79bc4f4b8ac3a3e634ec45c4",
@@ -170,7 +170,7 @@
     },
     {
       "id": "claim_146f107d0b3a47a6addc7e23bf2fbece",
-      "statement": "Os demais hooks: prompt_guard recusa segredo no pedido, session_start resume o quadro sem derrubar a sessão e dispatch_log registra subagentes em dispatch.jsonl.",
+      "statement": "Os demais hooks: prompt_guard recusa segredo no pedido, session_start resume o quadro, mostra o comando de desbloqueio de cada card bloqueado e não derruba a sessão, e dispatch_log registra subagentes em dispatch.jsonl.",
       "evidence": [
         {
           "resource": "repo://.claude/hooks/dispatch_log.py#L11-L23",
@@ -181,8 +181,8 @@
           "version": "repo-lines-v1:sha256:71d05efc3cb4785400859414e810ec6e318f43f7ae30f2e28a43dfd795062d4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlMzEyNTdkYzBhZTFkNTkzMDM3YzI4MGM5YWQ1MDgxOWI4YTZjOGNmNzI4YmUwNzE2ZDAwYTNlZWNjMDRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljOGFjMTc1NjNiNWUwNzYwOTgyZjY1Yjk0YmYyYjg4ZTM1YTM5NWU3MzA0MTk2YTc2ZTUxNjkxNDliYzNhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RkNTI1YjMxNTUwZmJjODlkY2VkZmQwOGQxMjA4N2YwNjk5NTE2MjNhMDA0NTM2YjQzYjJkNTViODFjOTc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
-          "resource": "repo://.claude/hooks/session_start.py#L11-L40",
-          "version": "repo-lines-v1:sha256:a97475f46914dd34dba7e7442683d66ae0b183217b8b75a768b4a8b7bac684e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZDYwMTRhOWRmOWQ5MGYxNTIxNDM0NjJmNWRkODJjY2ZmNTBlMGM4MzVlMzI4NWYxNDNlNzljY2E3ZDc3MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMTlmYWE0M2RiMzcxYzY5ODU4ZjZmOWY0MzQ4MzQ0ZTJjNjllMDYyOTAzY2QwM2MyNTdhZDNmZDRlMWJiYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+          "resource": "repo://.claude/hooks/session_start.py#L11-L41",
+          "version": "repo-lines-v1:sha256:0691c3f17d75a4d66abbcf48030d73cd679a101f881db19fb658095050129d22:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZTMxMjU3ZGMwYWUxZDU5MzAzN2MyODBjOWFkNTA4MTliOGE2YzhjZjcyOGJlMDcxNmQwMGEzZWVjYzA0YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZDYwMTRhOWRmOWQ5MGYxNTIxNDM0NjJmNWRkODJjY2ZmNTBlMGM4MzVlMzI4NWYxNDNlNzljY2E3ZDc3MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMTlmYWE0M2RiMzcxYzY5ODU4ZjZmOWY0MzQ4MzQ0ZTJjNjllMDYyOTAzY2QwM2MyNTdhZDNmZDRlMWJiYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
         }
       ]
     },
@@ -275,7 +275,7 @@
           "version": "repo-lines-v1:sha256:9b70d47950cf203f5d38be15f6061d088a45095fc2ca7942c00deea37cd5eaf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YmY1OTFjYzMyMGJiODVlMjNiYWJkZDY1YmM2NzFiMTZkNDFmNzRkOTgxNWYyYjIzZDhhNTViMTBiOTQ0ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmM0NzExZWNjYTA0NTBhZmM4MzI3NzlhODg2NzZhN2M2OTYwZmEzZGE1YWY0MTBlZTAyZDFlMDE1MTU5MWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1MjVhZDI3ODAxM2ZjMmNkYmE0ZjZkNTA2Y2NjY2RhNmU1M2FmODMxOTNkM2I3ZjIzMjA0NjFiZmI1NjFkODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMmI1NmRlNWJjODFjOThkZWM2YWVlOGVmYjcxZDg3ODAwNWE4YzQ3NGJjNWE5N2Q0ZDg5OTg2ZmQyOTEyYTcifQ"
         },
         {
-          "resource": "repo://docs/specs/factory-spec.md#L137-L138",
+          "resource": "repo://docs/specs/factory-spec.md#L161-L162",
           "version": "repo-lines-v1:sha256:bfcfbd6d1545b1eff20bc89d516bca6436da8f2ba8570fdcc63eda5f7510e90c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyMTY4NTA5MjgzOWZlM2NhY2QwMDk2ODA5NzJkMDQ1M2M3MmYxYWE4MzlhMGZiOWI5YzExNTdhMTJmNGVhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdjYjc5MmZlYTYyY2ZmYzJjMzA3NWFlYmMyODk0NTMyNTU1ZWFjNjQ2NmQxMWU1NTYwODNkNjI4ZWJlN2UxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRjZmMwMDE5NDhjMzkwNDE0MjQwOWQxNTZhYjVkOWI5Y2YzOWNhYzliM2ZkZWZkZDhjYjllZjFhOTIzNmZmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I5YzZjMTIzYjAzM2EyMzEzMTY0NDM4ZjIzMDI5NjlmNWZlZmVhOTJiYzBlMjA3ZDM4YmNkMGU1ZWU4OGEzOSJ9"
         }
       ]
@@ -367,6 +367,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T11:24:11.043Z"
+    "at": "2026-12-22T12:43:44.313Z"
   }
 }

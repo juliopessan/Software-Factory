@@ -7,8 +7,8 @@ sources:
   - resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T11:26:32.265Z
-generated: { by: "claude-code", at: "2026-12-22T11:24:11.043Z" }
+    at: 2026-12-22T12:43:44.313Z
+generated: { by: "claude-code", at: "2026-12-22T12:43:44.313Z" }
 ---
 
 # Evidência, desfecho e trilha
@@ -22,20 +22,20 @@ Cada evidência tem um `kind`: `read` (lido no código), `ci`, `observed` (execu
 `effective` fica com a última evidência de cada checagem, com estas regras:
 
 - um `FAIL` só é substituído por quem o registrou (ou pelo chief-of-staff), para que um papel não apague a falha de outro. Um `NOT_RUN` do mesmo papel não o desfaz, nem uma verificação registrada fora de `qa`/`review`;
-- depois de um `rework` ou `replan`, o `PASS` da rodada anterior vale `NOT_RUN` até ser refeito. A exceção é o `PASS` do `integrations` (issue ou PR abertos), que não depende do código. O `product-tests` do `integrations` não entra na exceção e vence;
+- depois de uma rodada nova (`rework`, `replan` ou um [`unblock`](gates-and-state.md#desbloqueio) que mude o código ou o exija verificar de novo), o `PASS` da rodada anterior vale `NOT_RUN` até ser refeito. A exceção é o `PASS` do `integrations` (issue ou PR abertos), que não depende do código. O `product-tests` do `integrations` não entra na exceção e vence;
 - o `PASS` registrado antes de o card entrar na coluna `qa` também vale `NOT_RUN` quando é de `qa`, `security`, `client-agent` ou `pr-review`, ou quando é teste do produto, de qualquer papel;
 - um `FAIL` antigo continua vigente enquanto quem o registrou (ou o chief-of-staff) não registrar outro resultado.
 
 Dois limites:
 
-- um card que já estava em `qa` quando essa regra passou a existir não tem `qa_since`, que vale 0. Nele nada vence por ter sido feito antes da coluna `qa`, até uma nova entrada na coluna;
+- um card antigo, que já estava em `qa` sem `qa_since`, conta esse valor como 0: nada vence por ter sido feito antes da coluna. Isso dura só até o primeiro `move review`, que é recusado: `review_gate` grava `qa_since` naquele ponto e exige que QA **e** Security registrem os relatórios de novo. A partir daí, o `PASS` anterior de `qa`, `security`, `client-agent`, `pr-review` e de teste do produto vale `NOT_RUN`;
 - um `PASS` vencido do mesmo papel ainda substitui um `FAIL` anterior quando foi registrado em `qa`/`review`, ou quando não é de verificação nem de teste do produto. A checagem passa a aparecer como `NOT_RUN`, e não como falha.
 
 ## Segredos
 
 - Algo com formato forte de segredo (chaves e tokens conhecidos, chave privada, JWT) é **recusado**: num relatório de agente, em `check`, `note` e `ref` de uma evidência, num `followup` e nos argumentos da CLI. No `open`, o campo inteiro é trocado por um aviso e a triagem bloqueia o card.
 - **Credencial em referência é recusada**: `ref` (evidência e relatório) e `--url` de `delivery` não aceitam `usuario:senha@host`, parâmetro de URL com nome sensível (inclusive `sig` e `signature`) nem atribuição com cara de senha, mesmo codificados com `%`.
-- **Em texto, é mascarado** como `[removido]`: a atribuição com cara de senha (`password`, `passwd`, `senha`, `secret`, `token` ou `api_key`, com ou sem aspas, seguido de `:` ou `=` e um valor de 6 ou mais caracteres com letras e dígitos), o `usuario:senha@` de uma URL e o valor de parâmetro de URL com nome sensível. Vale para o relatório ingerido, para `check` e para `--text`, `--reason`, `--note` e `--add` da CLI. Caminhos citados numa violação de escopo também saem mascarados.
+- **Em texto, é mascarado** como `[removido]`: a atribuição com cara de senha (`password`, `passwd`, `senha`, `secret`, `token` ou `api_key`, com ou sem aspas, seguido de `:` ou `=` e um valor de 6 ou mais caracteres com letras e dígitos), o `usuario:senha@` de uma URL e o valor de parâmetro de URL com nome sensível. Vale para o relatório ingerido, para `check` e para `--text`, `--reason`, `--note`, `--add` e `--by` da CLI (em todo comando que os aceite). Caminhos citados numa violação de escopo também saem mascarados.
 
 O mascaramento não cobre tudo. Numa atribuição, ficam como foram escritos:
 
@@ -77,7 +77,7 @@ Limite: arquivos novos ignorados pelo git ficam fora da conferência, assim como
 
 ## Aviso de despacho
 
-Depois de gravar um relatório, `ingest` procura em `dispatch.jsonl` um despacho do mesmo papel desde a abertura do card ou o último `rework`/`replan`. Sem ele, ou sem o arquivo no host, o retorno traz `warnings`, a CLI imprime `AVISO:` no stderr e a trilha recebe `dispatch_missing`. O aviso **nunca bloqueia**, e o driver headless pode recebê-lo mesmo sendo legítimo.
+Depois de gravar um relatório, `ingest` procura em `dispatch.jsonl` um despacho do mesmo papel desde a abertura do card ou o último `rework`, `replan` ou `unblock`. Sem ele, ou sem o arquivo no host, o retorno traz `warnings`, a CLI imprime `AVISO:` no stderr e a trilha recebe `dispatch_missing`. O aviso **nunca bloqueia**, e o driver headless pode recebê-lo mesmo sendo legítimo.
 
 ## Relatório do card
 
@@ -85,7 +85,7 @@ Depois de gravar um relatório, `ingest` procura em `dispatch.jsonl` um despacho
 
 ## Trilha
 
-`trail` acrescenta uma linha por evento, encadeada por hash (HMAC se `FACTORY_TRAIL_KEY` existir), e recusa escrever se a última linha estiver corrompida. `verify_trail` detecta linha alterada, removida ou reordenada, trilha ausente com cards existentes e, com uma âncora externa, truncamento do histórico.
+`trail` acrescenta uma linha por evento, encadeada por hash (HMAC se `FACTORY_TRAIL_KEY` existir), e recusa escrever se a última linha estiver corrompida. O desbloqueio entra como `unblocked`, com o decisor como ator e o detalhe `origem->destino: motivo`; ele não apaga evidência. `verify_trail` detecta linha alterada, removida ou reordenada, trilha ausente com cards existentes e, com uma âncora externa, truncamento do histórico.
 
 Essa detecção tem limites:
 
