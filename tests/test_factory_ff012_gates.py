@@ -135,13 +135,13 @@ class TestDoneRechecks(Review):
         fake.assert_not_called()
 
 
-class TestRebaseMessage(Review):
-    def test_message_covers_rebase_and_new_code(self):
+class TestDivergedMessage(Review):
+    def test_message_covers_both_ways_out(self):
         cid = self.waiting_merge()
         fake_github.install(self, local="b" * 40)
         msg = self.err("gate", cid, "merge", "approve", "--by", "joana")
-        for part in ("Update with rebase", "git fetch origin pull/1/head:refs/remotes/origin/pr-1",
-                     f"git cherry origin/pr-1 factory/{cid}", f"git branch -m factory/{cid} backup/{cid}-rebase",
+        for part in ("git diff bbbbbbbbbbbb aaaaaaaaaaaa", f"factory.py rework {cid}",
+                     f"git branch -m factory/{cid} backup/{cid}-bbbbbbbbbbbb",
                      f"git fetch origin pull/1/head:factory/{cid}", "abra outro PR"):
             self.assertIn(part, msg)
 

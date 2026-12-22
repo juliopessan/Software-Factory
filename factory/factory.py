@@ -528,6 +528,9 @@ def delivered_pr(card):
     return next((d["url"] for d in reversed(round_delivery(card)) if d["kind"] in PR_KINDS), None)
 
 
+SHA_RE = re.compile(r"[0-9a-f]{40,64}")
+
+
 def origin_repo():
     """'dono/repo' do remote origin. Sem ele nao ha como saber de qual repositorio o PR deve ser."""
     r = _git("remote", "get-url", "origin", timeout=30)
@@ -549,7 +552,7 @@ def pr_on_github(url):
         raise FactoryError("gh ausente: sem consultar o GitHub nao ha como provar o merge")
     try:
         r = subprocess.run([gh, "pr", "view", url, "--json", 
-                            "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits"],
+                            "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits,mergeCommit"],
                            capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
     except (subprocess.TimeoutExpired, OSError) as e:
         raise FactoryError(f"gh nao respondeu ({type(e).__name__}): tente de novo")
@@ -565,9 +568,58 @@ def pr_on_github(url):
     return data
 
 
-def require_merged(card, by=None, url=None):
+def card_patch(base, sha):
+    """Diff do card em `sha`, desde onde saiu de `base`, sem as linhas 'index' e '@@' (mudam quando a base
+    anda). None se vazio ou se o git nao calcular. Nao usa patch-id: ele ignora espaco, que importa em Python."""
+    fork = _git("merge-base", base, sha, timeout=60)
+    if fork.returncode:
+        return None
+    r = _git("-c", "core.quotepath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false",
+             "diff", "--binary", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+             "--ignore-submodules=none", "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/",
+             fork.stdout.decode().strip(), sha)
+    if r.returncode or not r.stdout:
+        return None
+    return [line for line in r.stdout.split(b"\n") if not line.startswith((b"index ", b"@@ "))]
+
+
+def same_change(sha, oid, merge_oid, number):
+    """True se o card muda o mesmo em `sha` (local) e em `oid` (head mesclado). A base e o primeiro pai do
+    merge commit, que serve a merge, squash e rebase-merge; a base atual ja contem o PR."""
+    base = merge_oid + "^1"
+    if any(_git("cat-file", "-e", x + "^{commit}", timeout=30).returncode for x in (oid, merge_oid, base)):
+        raise FactoryError("faltam neste clone commits para comparar a branch do card com o PR mesclado: rode "
+                           f"`git fetch origin` e `git fetch origin pull/{number}/head` e repita")
+    mine = card_patch(base, sha)
+    return mine is not None and mine == card_patch(base, oid)
+
+
+def diverged_message(card_id, url, number, sha, oid, exact):
+    """Recusa de codigo divergente, so com os comandos que se aplicam a este clone."""
+    branch = f"factory/{card_id}"
+    steps = []
+    if branch_sha(branch):
+        steps.append(f"`git branch -m {branch} backup/{card_id}-{sha[:12]}`")
+    steps.append(f"`git fetch origin pull/{number}/head:{branch}`")
+    tree = card_worktree(card_id)
+    if tree and Path(tree).is_dir():
+        steps.append(f"`git -C {shell_path(tree)} switch {branch}`")
+    align = ", ".join(steps)
+    head = (f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}, "
+            f"head mesclado {oid[:12]})")
+    if exact:
+        return f"{head}. Alinhe a branch com o PR: {align}; e repita o unblock"
+    return (f"{head}. Compare: `git diff {sha[:12]} {oid[:12]}`. Se o PR mesclado esta certo: "
+            f'`python3 factory/factory.py rework {card_id} --reason "conteudo do PR mesclado difere"`, '
+            f"alinhe a branch ({align}), verifique de novo (move qa, QA/Security, docs so leitura, move review, "
+            "CI) e registre `delivery` do mesmo PR. Se falta codigo do card no PR: abra outro PR com ele e "
+            "registre a entrega")
+
+
+def require_merged(card, by=None, url=None, exact=False):
     """Prova de merge: o PR deste card foi mesclado no GitHub por uma pessoa (e por `by`, se informado).
-    `url` dispensa a entrega registrada (card bloqueado); as demais conferencias ficam."""
+    `url` dispensa a entrega registrada (card bloqueado); as demais conferencias ficam.
+    `exact`: a branch local precisa estar no head mesclado; sem ele vale tambem o mesmo conteudo."""
     url = url or delivered_pr(card)
     if not url:
         raise FactoryError("nenhum PR registrado na entrega desta rodada (entrega anterior a rework/replan "
@@ -601,15 +653,13 @@ def require_merged(card, by=None, url=None):
     if not sha:
         raise FactoryError(f"sem a branch factory/{cid} neste clone: rode "
                            f"`git fetch origin pull/{m[3]}/head:factory/{cid}`")
-    if sha != oid and sha not in [c["oid"] for c in commits]:
-        n, branch = m[3], f"factory/{cid}"
-        raise FactoryError(
-            f"o PR mesclado {url} nao contem o codigo atual do card ({branch} em {sha[:12]}). "
-            f"Se o PR foi atualizado com 'Update with rebase': `git fetch origin pull/{n}/head:refs/remotes/origin/pr-{n}` "
-            f"e `git cherry origin/pr-{n} {branch}`; sem nenhuma linha com '+': `git branch -m {branch} "
-            f"backup/{cid}-rebase`, `git fetch origin pull/{n}/head:{branch}`, `git -C <worktree do card> switch {branch}` "
-            "(o `branch -m` leva o worktree junto para o backup) e repita o approve. "
-            "Com '+' e codigo novo: abra outro PR com ele e registre a entrega")
+    if sha != oid:
+        merge = pr.get("mergeCommit")
+        merge_oid = merge.get("oid") if isinstance(merge, dict) else None
+        if not exact and not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in (oid, merge_oid)):
+            raise FactoryError(f"resposta do gh sem os campos esperados sobre o PR {url}: tente de novo")
+        if exact or not same_change(sha, oid, merge_oid, m[3]):
+            raise FactoryError(diverged_message(cid, url, m[3], sha, oid, exact))
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
     if merge_before_refusal(card, pr["mergedAt"]):
@@ -1265,7 +1315,7 @@ def cmd_unblock(a):
             raise FactoryError("card sem a data da recusa: --pr nao vale; a saida e a decisao da pessoa, "
                                f"sem --pr: {unblock_hint(c)}")
         require_clean_worktree(c["id"], blocked=True)  # antes de consultar o GitHub
-        proof = require_merged(c, a.by, a.pr)
+        proof = require_merged(c, a.by, a.pr, exact=True)
         by, dst = proof["by"], "qa"
     elif needs_person(c) and not (a.by and is_human(a.by)):
         raise FactoryError(f"origem '{origin}' exige decisao de pessoa (--by), agente nao conta: {unblock_hint(c)}")

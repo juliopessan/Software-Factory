@@ -1,6 +1,7 @@
 """FF-013: os comandos do conflito com a base e do 'Update with rebase', com git real e origin local."""
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -164,44 +165,39 @@ class TestUpdateWithRebase(GitRepos):
         self.git(self.repo, "cherry-pick", CARD)
         self.git(self.repo, "push", "-q", "origin", "rebase")
         self.pr_head = self.git(self.repo, "rev-parse", "HEAD").strip()
+        self.git(self.repo, "switch", "-q", "-c", "merged", "main")
+        self.git(self.repo, "merge", "-q", "--no-ff", "rebase", "-m", "merge do PR")
+        self.merge_oid = self.git(self.repo, "rev-parse", "HEAD").strip()
         self.git(self.repo, "switch", "-q", "main")
         self.git(self.bare, "update-ref", "refs/pull/1/head", self.pr_head)
 
-    def commands(self):
-        """Os comandos entre crases da mensagem real do require_merged."""
+    def proof(self):
         url = "https://github.com/o/r/pull/1"
         pr = {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z", "mergedBy": {"login": "joana", "is_bot": False},
               "headRefName": CARD, "headRefOid": self.pr_head, "baseRefName": "main",
-              "isCrossRepository": False, "commits": [{"oid": self.pr_head}]}
-        with mock.patch.object(F, "origin_repo", return_value="o/r"), \
+              "isCrossRepository": False, "commits": [{"oid": self.pr_head}],
+              "mergeCommit": {"oid": self.merge_oid}}
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(F, "REPO", self.repo), \
+                mock.patch.object(F, "origin_repo", return_value="o/r"), \
                 mock.patch.object(F, "pr_on_github", return_value=pr), \
-                mock.patch.object(F, "branch_sha", return_value="0" * 40), \
-                mock.patch.object(F, "is_human", return_value=True), \
-                self.assertRaises(F.FactoryError) as ctx:
-            F.require_merged({"id": CID, "delivery": [], "column": "review"}, url=url)
-        return [c for c in re.findall(r"`([^`]+)`", str(ctx.exception)) if c.startswith("git ")]
+                mock.patch.object(F, "is_human", return_value=True):
+            return F.require_merged({"id": CID, "delivery": [], "column": "review"}, url=url)
 
-    def message_git(self, command):
-        args = command.replace("<worktree do card>", "../wt").split()[1:]
-        return self.git(self.repo, *args)
+    def test_rebased_pr_with_the_same_content_is_accepted(self):
+        head = self.git(self.wt, "rev-parse", "HEAD").strip()
+        self.assertEqual(self.proof()["commit"], head)
 
-    def test_rebased_pr_then_worktree_back_on_the_card_branch(self):
-        fetch_pr, cherry, rename, fetch_branch, switch = self.commands()
-        self.message_git(fetch_pr)
-        self.assertNotIn("+", self.message_git(cherry))
-        self.message_git(rename)
-        self.assertEqual(self.branch(), f"backup/{CID}-rebase")  # o branch -m leva o worktree junto
-        self.message_git(fetch_branch)
-        self.message_git(switch)
+    def test_new_commit_is_refused_and_worktree_returns_to_the_card_branch(self):
+        novo = self.commit(self.wt, {"d.txt": "novo\n"}, "novo")
+        with self.assertRaises(F.FactoryError) as ctx:
+            self.proof()
+        commands = [c for c in re.findall(r"`([^`]+)`", str(ctx.exception)) if c.startswith("git ")]
+        for command in commands:
+            self.git(self.repo, *shlex.split(command)[1:])
         self.assertEqual(self.branch(), CARD)
         self.assertEqual(self.git(self.wt, "rev-parse", "HEAD").strip(), self.pr_head)
-
-    def test_new_commit_shows_plus(self):
-        self.commit(self.wt, {"d.txt": "novo\n"}, "novo")
-        fetch_pr, cherry = self.commands()[:2]
-        self.message_git(fetch_pr)
-        marks = [line[0] for line in self.message_git(cherry).splitlines()]
-        self.assertEqual(sorted(marks), ["+", "-"])
+        self.assertEqual(self.git(self.repo, "rev-parse", f"backup/{CID}-{novo[:12]}").strip(), novo)
 
 
 if __name__ == "__main__":
