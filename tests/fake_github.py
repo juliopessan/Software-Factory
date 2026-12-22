@@ -1,7 +1,10 @@
 """GitHub simulado para os testes: install troca so pr_on_github, entao require_merged roda de verdade."""
+import re
 from unittest import mock
 
 import factory as F
+
+SHA = "a" * 40
 
 
 def origin(testcase, repo="o/r"):
@@ -11,13 +14,24 @@ def origin(testcase, repo="o/r"):
     testcase.addCleanup(patcher.stop)
 
 
-def install(testcase, by="joana", **campos):
-    """PR mesclado por `by`, na branch do ultimo card aberto. `campos` sobrescreve a resposta."""
+def install(testcase, by="joana", local=SHA, **campos):
+    """PR mesclado por `by`, na branch do ultimo card aberto, com a branch do card em `local` (None: nao
+    existe). `campos` sobrescreve a resposta."""
+    real = F.branch_sha
+
+    def branch(name):  # so as branches de card sao simuladas; o resto vai ao git
+        return local if re.fullmatch(r"(origin/)?factory/FF-\d+", name) else real(name)
+
+    sha = mock.patch.object(F, "branch_sha", side_effect=branch)
+    sha.start()
+    testcase.addCleanup(sha.stop)
+
     def answer(url):
         card = max((p.stem for p in F.CARDS.glob("*.json")), default="")
         return {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z",
                 "mergedBy": {"login": by, "is_bot": False},
-                "headRefName": f"factory/{card}", "baseRefName": "main", **campos}
+                "headRefName": f"factory/{card}", "baseRefName": "main",
+                "headRefOid": SHA, "isCrossRepository": False, "commits": [{"oid": SHA}], **campos}
 
     patcher = mock.patch.object(F, "pr_on_github", side_effect=answer)
     fake = patcher.start()

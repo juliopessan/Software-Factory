@@ -26,7 +26,7 @@ stateDiagram-v2
 
 Gates: `implementation` (antes de build; o orquestrador registra), `merge` (representa a decisao humana de merge no GitHub: suspenso ao entregar o PR pronto em `review`, aprovado com `--by <login do GitHub>` apos o merge real; **nunca** executa merge pela Factory), `release` (fecha o card; o orquestrador registra depois do merge real).
 
-**Prova de merge.** `gate merge approve` consulta o GitHub e exige que o PR entregue (`delivery`, registrado na rodada atual: depois de `rework`/`replan` registre de novo, mesmo que o PR seja o mesmo) esteja mesclado, por uma pessoa, que seja do repositorio do `origin` e da branch `factory/<id>` (titulo nao conta) e que `--by` seja o login de quem mesclou. Sem resposta do GitHub recusa; basta repetir. `refuse` nao consulta. `done` exige essa prova: card sem PR nao chega a `done`.
+**Prova de merge.** `gate merge approve` consulta o GitHub e exige que o PR entregue (`delivery`) esteja mesclado por uma pessoa e que `--by` seja o login de quem mesclou. O PR tem de ser do repositorio do `origin` (nao de fork), ter o id do card como segmento da branch (`factory/FF-009` ou `fix/FF-009-r2`; titulo nao conta) e conter o commit atual da branch local `factory/<id>`. A entrega so vale na rodada em que foi registrada. Depois de `rework`/`replan`, com o PR ainda aberto, registre `delivery` de novo com o mesmo PR; com o PR ja mesclado e codigo novo, o antigo nao vale: abra outro PR com o codigo novo e entregue esse. Sem resposta do GitHub recusa; basta repetir. `refuse` nao consulta. `done` exige essa prova: card sem PR nao chega a `done`.
 
 **Aviso de despacho.** Relatorio de um papel sem despacho registrado desde a ultima rodada entra com `AVISO:` no stderr, `warnings` no retorno e evento `dispatch_missing`. Nunca bloqueia; o driver headless pode avisar mesmo sendo legitimo.
 
@@ -51,6 +51,7 @@ Riscos desta ordem:
 - Um FAIL gera push extra na mesma branch e um novo CI; o QA le o check-run da nova execucao.
 - As paginas do `docs` entram no PR depois do QA; se o QA rodar de novo depois de um push, o `docs` roda de novo (`docs_after_qa`).
 - Um `rework` volta o card a `build` com o PR aberto; o PR segue o mesmo.
+- PR em conflito com a base: sem merge e sem force-push. Em rodada nova (`replan` em `qa`, sem gastar tentativa; `rework` em `review`), a branch do card e recriada a partir de `origin/<base>` com as mudancas reaplicadas por `git apply --3way`, e um PR em rascunho novo de `fix/<id>-rN` substitui o anterior; CI, QA e Security valem para o commit novo (passos na etapa 7 do `chief-of-staff.md`).
 - Issue e PR existem antes de o card chegar a `review` (o `delivery` so entra em `review`, antes do gate 2); ate la o PR e rascunho sem entrega registrada.
 
 ### Ajustes da retrospectiva de 07/12/2026 (68 cards num projeto real)
@@ -134,6 +135,10 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 - A parede da `main` o job `branch-protection` consulta. Lista vazia ou regra faltando falha o CI. Com um operador so, 0 aprovacoes vale: o ato humano e o merge do PR verde, e uma segunda conta nao seria revisao. A Factory nao cria nem edita o ruleset. Scanning de codigo continua sem consulta (`NOT_RUN`).
 - A prova de merge confia no `gh` do host e na conta autenticada nele. `FACTORY_HUMANS` (logins do GitHub) e allowlist opcional.
 - Guard de chave `sk-` partida entre argumentos: `sk-refactor configuration` ainda e recusado; chave que comeca como nome comum e segue so com letras passa; inicio curto e comum (ex.: `sk-fix`) seguido de pedacos com menos de 8 caracteres passa, mesmo com digitos.
+- `sk-` sozinho seguido de pedacos curtos so com letras passa no guard.
+- `spec --text`, `rework --reason` e textos livres mascaram atribuicao com letras e digitos, mas gravam senha so com letras ou so com digitos (a triagem do `open` e mais estrita).
+- A consulta ao GitHub no gate `merge` segura o lock por ate 30 s.
+- `ci-pr` prova URL valida; nao confere SHA nem conclusao.
 - `verify-trail` so detecta truncamento/reescrita se voce guardar um **ancora** (hash de ponta) fora do alcance dos agentes (`verify-trail --anchor <hash>`); sem `FACTORY_TRAIL_KEY` um atacante local consegue refazer a cadeia.
 - Os workflows de CI/CD sao novos e **nao foram executados antes do primeiro PR que os contem**; `kind: ci` prova URL valida, nao que o CI existe (ver `ci-cd.md`).
 - Sem `fcntl` (Windows) nao ha lock de arquivo: use WSL/Linux/macOS.

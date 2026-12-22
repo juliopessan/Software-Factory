@@ -70,6 +70,44 @@ class TestMergeProof(Review):
     def test_pr_of_another_card(self):
         self.refused(headRefName="factory/FF-0010")
 
+    def test_similar_ids_do_not_match(self):
+        cid = self.waiting_merge()
+        for head in (f"factory/{cid}0", f"fix/x{cid}", f"factory/{cid}x", f"fix/{cid}_2", "factory/FF-0011"):
+            with self.subTest(head=head):
+                fake_github.install(self, headRefName=head)
+                self.assertIn("nao e deste card", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+
+    def test_other_branch_of_the_card_is_accepted(self):
+        for head in ("fix/{}-r2", "factory/{}-r2"):
+            with self.subTest(head=head):
+                cid = self.waiting_merge()
+                fake_github.install(self, headRefName=head.format(cid))
+                self.assertEqual(self.approve(cid), 0)
+
+    def test_fork_is_refused(self):
+        cid = self.waiting_merge()
+        fake_github.install(self, isCrossRepository=True)
+        self.assertIn("fork", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+
+    def test_without_card_branch_shows_the_fetch_command(self):
+        cid = self.waiting_merge()
+        fake_github.install(self, local=None)
+        self.assertIn(f"git fetch origin pull/1/head:factory/{cid}",
+                      self.err("gate", cid, "merge", "approve", "--by", "joana"))
+
+    def test_missing_or_mistyped_fields_refuse_without_traceback(self):
+        cid = self.waiting_merge()
+        cases = [{f: None} for f in ("mergedAt", "mergedBy", "headRefName", "headRefOid", "baseRefName",
+                                     "isCrossRepository", "commits")]
+        cases += [{"mergedBy": "joana"}, {"mergedBy": {"login": 1, "is_bot": False}}, {"headRefName": 1},
+                  {"headRefOid": ["x"]}, {"isCrossRepository": "false"}, {"commits": {}},
+                  {"commits": ["x"]}, {"commits": [{}]}]
+        for case in cases:
+            with self.subTest(case=case):
+                fake_github.install(self, **case)
+                self.assertEqual(self.approve(cid), 1)
+                self.assertNotIn("merge_proof", F.load(cid))
+
     def test_title_does_not_count(self):
         self.refused(headRefName="fix/outra-coisa", title="ajuste [FF-001]")
 
@@ -99,6 +137,28 @@ class TestMergeProof(Review):
         c = F.load(cid)
         self.assertEqual((c["gates"]["merge"], len(c["delivery"])), ("suspended", 1))
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "pr", "--url", PR), 1)  # CI roda de novo
+
+    def test_new_code_after_merge_is_refused_with_the_same_url(self):
+        for kind in ("draft-pr", "pr"):
+            with self.subTest(kind=kind):
+                cid = self.waiting_merge()
+                self.assertEqual(self.approve(cid), 0)
+                self.redo_review(cid)
+                if kind == "pr":
+                    self.assertEqual(self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS",
+                                                  "--kind", "ci", "--ref", RUN), 0)
+                self.assertEqual(self.run_cli("delivery", cid, "--kind", kind, "--url", PR), 0)
+                fake_github.install(self, local="b" * 40)
+                self.assertIn("nao contem o codigo atual", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+                c = F.load(cid)
+                self.assertEqual(c["gates"]["merge"], "suspended")
+                self.assertNotIn("merge_proof", c)
+                fake_github.install(self)
+
+    def test_rework_without_new_code_accepts_the_same_pr(self):
+        cid = self.waiting_merge()
+        self.assertEqual(self.approve(cid), 0)
+        self.redo_review(cid)
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
         self.assertEqual(self.approve(cid), 0)
         self.assertEqual(F.load(cid)["merge_proof"]["url"], PR)
@@ -116,7 +176,8 @@ class TestMergeProof(Review):
         fake_github.install(self, headRefName=f"factory/{cid}")
         self.assertEqual(self.approve(cid, "@Joana"), 0)
         self.assertEqual(F.load(cid)["merge_proof"],
-                         {"url": PR, "by": "joana", "merged_at": "2026-12-22T12:00:00Z", "base": "main"})
+                         {"url": PR, "by": "joana", "merged_at": "2026-12-22T12:00:00Z", "base": "main",
+                          "commit": fake_github.SHA})
         self.run_cli("rework", cid, "--reason", "mudar")
         self.assertNotIn("merge_proof", F.load(cid))
 
@@ -161,7 +222,8 @@ class TestPrOnGithub(Review):
         body = {"state": "MERGED"}
         self.assertEqual(self.call(PR + "/", return_value=self.done(out=json.dumps(body).encode())), body)
         self.fake_run.assert_called_once_with(
-            ["/usr/bin/gh", "pr", "view", PR, "--json", "state,mergedAt,mergedBy,headRefName,baseRefName"],
+            ["/usr/bin/gh", "pr", "view", PR, "--json", 
+             "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits"],
             capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
 
     def test_failures_refuse(self):
@@ -297,6 +359,60 @@ class TestOriginRepo(unittest.TestCase):
             self.git("remote", "set-url", "origin", url)
             with self.assertRaises(F.FactoryError, msg=url):
                 F.origin_repo()
+
+
+class TestCardCodeInPr(unittest.TestCase):
+    """O commit da branch do card vem de git de verdade; so o GitHub e simulado."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        self.git("init", "-q", "-b", "main")
+        patcher = mock.patch.object(F, "REPO", self.repo)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        fake_github.origin(self)
+        self.first, self.second = self.commit("um"), self.commit("dois")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, msg):
+        self.git("commit", "-q", "--allow-empty", "-m", msg)
+        return self.git("rev-parse", "HEAD")
+
+    def proof(self, head, commits):
+        body = {"state": "MERGED", "mergedAt": "2026-12-22T12:00:00Z", "mergedBy": {"login": "joana", "is_bot": False},
+                "headRefName": "fix/FF-009-r2", "headRefOid": head, "baseRefName": "main",
+                "isCrossRepository": False, "commits": [{"oid": c} for c in commits]}
+        card = {"id": "FF-009", "delivery": [{"kind": "pr", "url": PR}]}
+        with mock.patch.object(F, "pr_on_github", return_value=body):
+            return F.require_merged(card)["commit"]
+
+    def test_local_branch_is_the_pr_head(self):
+        self.git("branch", "factory/FF-009", self.second)
+        self.assertEqual(self.proof(self.second, [self.first, self.second]), self.second)
+
+    def test_update_branch_keeps_the_local_commit_in_the_list(self):
+        self.git("branch", "factory/FF-009", self.first)
+        self.assertEqual(self.proof("c" * 40, [self.first, "c" * 40]), self.first)
+
+    def test_local_branch_wins_over_the_remote_one(self):
+        self.git("update-ref", "refs/remotes/origin/factory/FF-009", self.first)
+        self.git("branch", "factory/FF-009", self.second)
+        with self.assertRaisesRegex(F.FactoryError, "nao contem o codigo atual"):
+            self.proof(self.first, [self.first])
+
+    def test_only_remote_branch_is_enough(self):
+        self.git("update-ref", "refs/remotes/origin/factory/FF-009", self.first)
+        self.assertEqual(self.proof(self.first, [self.first]), self.first)
+
+    def test_no_branch_refuses(self):
+        self.git("tag", "factory/FF-009", self.first)  # tag homonima nao e a branch
+        with self.assertRaisesRegex(F.FactoryError, "git fetch origin pull/1/head:factory/FF-009"):
+            self.proof(self.first, [self.first])
 
 
 class TestMoreCredentials(unittest.TestCase):

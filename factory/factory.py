@@ -511,7 +511,8 @@ def pr_on_github(url):
     if not gh:
         raise FactoryError("gh ausente: sem consultar o GitHub nao ha como provar o merge")
     try:
-        r = subprocess.run([gh, "pr", "view", url, "--json", "state,mergedAt,mergedBy,headRefName,baseRefName"],
+        r = subprocess.run([gh, "pr", "view", url, "--json", 
+                            "state,mergedAt,mergedBy,headRefName,headRefOid,baseRefName,isCrossRepository,commits"],
                            capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
     except (subprocess.TimeoutExpired, OSError) as e:
         raise FactoryError(f"gh nao respondeu ({type(e).__name__}): tente de novo")
@@ -537,18 +538,35 @@ def require_merged(card, by=None):
     if not m or f"{m[1]}/{m[2]}".casefold() != repo.casefold():
         raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
     pr = pr_on_github(url)
-    merged_by = pr.get("mergedBy") or {}
-    login = merged_by.get("login")
-    if pr.get("state") != "MERGED" or not login:
+    merged_by = pr.get("mergedBy")
+    login = merged_by.get("login") if isinstance(merged_by, dict) else None
+    if pr.get("state") != "MERGED" or not isinstance(login, str) or not login:
         raise FactoryError(f"o PR {url} nao esta mesclado no GitHub (estado: {pr.get('state')})")
     if merged_by.get("is_bot") is not False or not is_human(login):
         raise FactoryError(f"o PR foi mesclado por '{login}', que nao conta como pessoa (bot, agente ou fora de FACTORY_HUMANS)")
+    head, oid, commits = pr.get("headRefName"), pr.get("headRefOid"), pr.get("commits")
+    cross = pr.get("isCrossRepository")
+    if not (all(isinstance(v, str) and v for v in (head, oid, pr.get("mergedAt"), pr.get("baseRefName")))
+            and isinstance(cross, bool) and isinstance(commits, list)
+            and all(isinstance(c, dict) and isinstance(c.get("oid"), str) for c in commits)):
+        raise FactoryError(f"resposta do gh sem os campos esperados sobre o PR {url}: tente de novo")
     # o PR mesclado de outro card nao aprova este; o titulo qualquer um escreve
-    if pr.get("headRefName") != f"factory/{card['id']}":
-        raise FactoryError(f"o PR {url} nao e deste card: a branch precisa ser factory/{card['id']}")
+    cid = card["id"]
+    if not re.search(rf"(?:^|/){re.escape(cid)}(?=$|[-/])", head):
+        raise FactoryError(f"o PR {url} nao e deste card: a branch precisa ter {cid} (ex.: factory/{cid})")
+    if cross:
+        raise FactoryError(f"o PR {url} vem de um fork: a branch precisa ser do proprio repositorio")
+    # pelo conteudo, sem comparar horarios: codigo feito depois do merge nao esta no PR
+    sha = branch_sha(f"factory/{cid}") or branch_sha(f"origin/factory/{cid}")
+    if not sha:
+        raise FactoryError(f"sem a branch factory/{cid} neste clone: rode "
+                           f"`git fetch origin pull/{m[3]}/head:factory/{cid}`")
+    if sha != oid and sha not in [c["oid"] for c in commits]:
+        raise FactoryError(f"o PR mesclado {url} nao contem o codigo atual do card (factory/{cid} em {sha[:12]}): "
+                           "abra outro PR com ele e registre a entrega")
     if by is not None and by.lstrip("@").casefold() != login.casefold():
         raise FactoryError(f"--by deve ser o login do GitHub de quem mesclou: {login}")
-    return {"url": url, "by": login, "merged_at": pr.get("mergedAt"), "base": pr.get("baseRefName")}
+    return {"url": url, "by": login, "merged_at": pr["mergedAt"], "base": pr["baseRefName"], "commit": sha}
 
 
 def outcome(c):

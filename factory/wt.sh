@@ -38,9 +38,11 @@ case "$cmd" in
         git -C "$main" fetch --quiet origin "+refs/heads/${base#origin/}:refs/remotes/$base" 2>/dev/null \
           || { echo "nao foi possivel atualizar $base; nada foi criado" >&2; exit 3; }
       fi
-      if ! git -C "$main" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
-        echo "aviso: $base nao existe; usando main" >&2; base="main"
-      fi
+    fi
+    # sem cair para main: o card nasceria de uma base que ninguem pediu
+    if ! git -C "$main" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+      echo "a base $base nao existe neste clone; nada foi criado. Passe a base explicita (factory/wt.sh add $card main) ou corrija base_branch em factory/config.json" >&2
+      exit 3
     fi
     mkdir -p "$(dirname "$dest")"
     git -C "$main" worktree add --no-track -b "$branch" "$dest" "$base"

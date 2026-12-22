@@ -210,6 +210,44 @@ class TestWorktreeRemote(TestWorktreeAndIds):
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertEqual(self.git("branch", "--list", "factory/*"), "")
 
+    def config_base(self, base):
+        path = self.repo / "factory/config.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**data, "base_branch": base}), encoding="utf-8")
+
+    def nothing_created(self, r, cid):
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual(self.git("branch", "--list", "factory/*"), "")
+        self.assertFalse((self.top / "wt" / f"loja-{cid}").exists())
+
+    def test_failed_fetch_does_not_use_the_stale_ref(self):
+        cid = self.open()
+        self.git("update-ref", "-d", "refs/heads/main", cwd=self.origin)
+        self.assertTrue(self.git("rev-parse", "refs/remotes/origin/main"))
+        r = self.wt("add", cid)
+        self.nothing_created(r, cid)
+        self.assertIn("nao foi possivel atualizar origin/main", r.stderr)
+
+    def test_configured_base_that_does_not_resolve_is_not_replaced_by_main(self):
+        cid = self.open()
+        self.git("remote", "remove", "origin")
+        for base in ("origin/main", "develop"):
+            with self.subTest(base=base):
+                self.config_base(base)
+                r = self.wt("add", cid)
+                self.nothing_created(r, cid)
+                self.assertIn(f"a base {base} nao existe", r.stderr)
+                self.assertIn(f"factory/wt.sh add {cid} main", r.stderr)
+                self.assertIn("base_branch", r.stderr)
+        r = self.wt("add", cid, "main")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_explicit_base_that_does_not_exist_creates_nothing(self):
+        cid = self.open()
+        r = self.wt("add", cid, "nao-existe")
+        self.nothing_created(r, cid)
+        self.assertIn("a base nao-existe nao existe", r.stderr)
+
     def test_single_branch_refspec_still_gets_fresh_base(self):
         self.git("config", "remote.origin.fetch", "+refs/heads/outra:refs/remotes/origin/outra")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")

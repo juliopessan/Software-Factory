@@ -36,7 +36,7 @@ Registre o resultado de cada item (OK/FALHOU + o que apareceu).
 5. **Escopo**: com um card em `build` numa branch `factory/FF-NNN`, tente escrever fora da fatia. Esperado: `scope_guard` bloqueia.
 6. **MCP**: `/mcp` mostra `factory` conectado; `factory_board` responde.
 7. **Gates**: `/factory <pedido com criterio observavel>` segue sozinho ate o merge. O gate `merge` so aprova com o PR mesclado no GitHub e `--by` = login de quem mesclou (requer `gh` autenticado). `implementation` e `release` nao param.
-8. **Worktree**: `bash factory/wt.sh add FF-NNN` cria `../wt/<pasta do repositorio>-FF-NNN` a partir de `base_branch` atualizada (Windows: no Git Bash).
+8. **Worktree**: `bash factory/wt.sh add FF-NNN` cria `../wt/<pasta do repositorio>-FF-NNN` a partir de `base_branch` atualizada (Windows: no Git Bash). Se a base configurada nao resolver, aborta (rc 3, nada criado): passe a base explicita ou corrija `base_branch`.
 Aprovado = itens 1 a 8 OK na maquina de cada sistema (um Mac e um Windows).
 
 ## Limites conhecidos
