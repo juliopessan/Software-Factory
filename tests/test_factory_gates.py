@@ -34,6 +34,9 @@ class Cycle(Base):
     def approve_merge(self, cid):
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
         self.run_cli("gate", cid, "merge", "suspend")
+        for check in ("ci-pr", "cross-platform"):
+            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci",
+                         "--ref", "https://github.com/o/r/actions/runs/1")
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 
 

@@ -52,11 +52,17 @@ class Base(unittest.TestCase):
         self.cli("move", cid, "review")
         return cid
 
+    def ci(self, cid):  # o gate merge exige CI
+        for check in ("ci-pr", "cross-platform"):
+            self.cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci",
+                     "--ref", "https://github.com/o/r/actions/runs/1")
+
 
 class TestGates(Base):
     def test_1_agent_names_in_disguise_cannot_approve_merge(self):  # achado 1
         fake_github.install(self, by="juliopessan")
         cid = self.new_card("review")
+        self.ci(cid)
         self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", cid, "merge", "suspend")
         for by in ("Chief_of_Staff", "Ｑａ", "qa​", "chief‑of‑staff", "architect-",
@@ -71,6 +77,7 @@ class TestGates(Base):
         self.cli("gate", ready, "implementation", "suspend")
         self.assertEqual(self.cli("gate", ready, "implementation", "approve", "--by", "chief-of-staff"), 0)
         cid = self.new_card("review")
+        self.ci(cid)
         self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.cli("gate", cid, "merge", "suspend")
         fake_github.install(self, by="maria")  # mesclou de verdade, mas nao esta na allowlist
@@ -92,6 +99,7 @@ class TestGates(Base):
     def test_10b_done_is_immutable(self):
         fake_github.install(self)
         cid = self.new_card("review")
+        self.ci(cid)
         self.cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         for g in ("merge", "release"):
             self.cli("gate", cid, g, "suspend"); self.cli("gate", cid, g, "approve", "--by", "joana")

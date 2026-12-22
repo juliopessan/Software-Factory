@@ -167,9 +167,10 @@ class TestCrossPlatform(Review):
 
     def test_results(self):
         cid = self.with_ci()
-        for status, kind, note, rc in (("FAIL", "ci", "", 1), ("NOT_RUN", "ci", "", 1), ("NOT_RUN", "ci", "  ", 1),
-                                       ("PASS", "read", "", 1), ("NOT_RUN", "ci", "runner nao iniciou", 0),
-                                       ("PASS", "ci", "", 0)):
+        for status, kind, note, rc in (("NOT_RUN", "ci", "", 1), ("NOT_RUN", "ci", "  ", 1), ("PASS", "read", "", 1),
+                                       ("NOT_RUN", "ci", "runner nao iniciou", 0), ("FAIL", "ci", "", 1),
+                                       ("NOT_RUN", "ci", "runner nao iniciou", 1), ("PASS", "ci", "", 0),
+                                       ("NOT_RUN", "ci", "runner nao iniciou", 1)):
             with self.subTest(status=status, kind=kind, note=note):
                 self.evidence(cid, status=status, kind=kind, note=note)
                 self.assertEqual(self.deliver(cid), rc)

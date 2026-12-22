@@ -116,6 +116,9 @@ class TestEvidenceAndFlow(Base):
         self.assertEqual(F.load(cid)["delivery"], [])
         self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", "https://github.com/o/r/pull/1")
         self.run_cli("gate", cid, "merge", "suspend")
+        for check in ("ci-pr", "cross-platform"):
+            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci",
+                         "--ref", "https://github.com/o/r/actions/runs/1")
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 
     def test_full_cycle_accepted_with_caveats(self):
