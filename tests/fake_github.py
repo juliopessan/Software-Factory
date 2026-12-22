@@ -23,7 +23,14 @@ def branch(testcase, local=SHA):
     def sha(name):  # so as branches de card sao simuladas; o resto vai ao git
         return local if re.fullmatch(r"(origin/)?factory/FF-\d+", name) else real(name)
 
-    for name, fake in (("branch_sha", {"side_effect": sha}), ("worktree_changes", {"return_value": []}),
+    real_has = F.has_commit
+
+    def has(commit):  # SHA de um caractere repetido e falso e "existe"; o resto vai ao git
+        text = str(commit)
+        return (len(text) >= 40 and len(set(text)) == 1) or real_has(commit)
+
+    for name, fake in (("branch_sha", {"side_effect": sha}), ("has_commit", {"side_effect": has}),
+                       ("worktree_changes", {"return_value": []}),
                        ("off_branch_worktree", {"return_value": None})):
         patcher = mock.patch.object(F, name, **fake)
         patcher.start()

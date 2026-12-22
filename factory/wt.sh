@@ -9,7 +9,10 @@ cmd="${1:?uso: wt.sh add|rm <FF-NNN> [base]}"; card="${2:?card}"; base="${3:-}"
 [[ "$card" =~ ^FF-[0-9]{3,}$ ]] || { echo "card invalido: $card" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # checkout principal, mesmo se chamado de dentro de um worktree: e la que fica o estado
-main="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
+# git anterior ao --path-format nao falha: devolve a propria opcao na saida
+common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)" && [[ "$common" != --* ]] \
+  || { echo "git nao localizou o clone principal: a fabrica exige git 2.38 ou mais novo (nada foi criado)" >&2; exit 3; }
+main="$(dirname "$common")"
 dest="$(dirname "$main")/wt/$(basename "$main")-$card"
 branch="factory/$card"
 case "$cmd" in

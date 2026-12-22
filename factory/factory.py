@@ -549,6 +549,17 @@ def origin_repo():
     return f"{m[1]}/{m[2]}"
 
 
+def origin_pr(url):
+    """Match de PR_URL_RE para um PR do repositorio do origin; fora disso, recusa."""
+    m = PR_URL_RE.fullmatch(url)
+    if not m:  # sem repetir a URL: pode trazer credencial
+        raise FactoryError("o PR nao e uma URL https://github.com/<dono>/<repo>/pull/<n>")
+    repo = origin_repo()
+    if f"{m[1]}/{m[2]}".casefold() != repo.casefold():
+        raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
+    return m
+
+
 def pr_on_github(url):
     """Estado do PR segundo o GitHub. Unica funcao que toca a rede; sem resposta, recusa."""
     m = PR_URL_RE.fullmatch(url)
@@ -599,8 +610,7 @@ def same_change(sha, oid, merge_oid, number):
         return False
     if r.returncode:
         err = mask_secrets(r.stderr.decode("utf-8", "replace").strip())[:200]
-        raise FactoryError(f"git merge-tree falhou (codigo {r.returncode}): o git precisa ser 2.38 ou mais "
-                           f"novo. {err}")
+        raise FactoryError(f"git merge-tree falhou (codigo {r.returncode}){git_hint()}. {err}")
     tree = r.stdout.decode("utf-8", "replace").split("\n")[0].strip()
     head_tree, base_tree = out("rev-parse", oid + "^{tree}"), out("rev-parse", base + "^{tree}")
     # arvore igual a da base: o card nao muda nada, e vazio nao prova nada
@@ -611,13 +621,14 @@ def align_steps(card_id, number):
     """Comandos que poem a branch local no head do PR, guardando em backup o que ela tem."""
     branch = f"factory/{card_id}"
     local = branch_sha(branch)
-    steps = []
+    tree = card_worktree(card_id)
+    gone = bool(tree) and not Path(tree).is_dir()
+    steps = gone_steps(tree) if gone else []
     if local:
         steps.append(f"`git branch -m {branch} backup/{card_id}-{local[:12]}`")
     steps.append(f"`git fetch origin pull/{number}/head:{branch}`")
-    tree = card_worktree(card_id)
-    if tree and Path(tree).is_dir():
-        steps.append(f"`git -C {shell_path(tree)} switch {branch}`")
+    if tree and not gone:
+        steps.append(tree_command(f"git -C {{}} switch {branch}", tree))
     return ", ".join(steps)
 
 
@@ -632,6 +643,8 @@ def diverged_message(card, url, number, sha, oid, exact):
     if verified:
         head += ". So alinhar a branch nao basta: precisa de rework e nova verificacao"
     compare = f"Compare: `git diff {sha[:12]} {oid[:12]}`"
+    if not has_commit(oid):  # so no exact: a comparacao de conteudo ja exige o head no clone
+        compare = f"Traga o head do PR: `git fetch origin pull/{number}/head`. {compare}"
     if exact:
         way = "use unblock sem --pr e abra PR novo"
         if card["column"] == "blocked":
@@ -670,11 +683,12 @@ def require_merged(card, by=None, url=None, exact=False):
         raise FactoryError(f"card {cid} {what}: nao ha como provar o que foi verificado, e alinhar a branch nao "
                            f"libera. Faca {rework_step(card, 'sem versao verificada')} e verifique de novo (move qa, "
                            "QA/Security, move review)")
-    repo, m = origin_repo(), PR_URL_RE.fullmatch(url)
-    if not m:  # sem repetir a URL: pode trazer credencial
-        raise FactoryError("o PR nao e uma URL https://github.com/<dono>/<repo>/pull/<n>")
-    if f"{m[1]}/{m[2]}".casefold() != repo.casefold():
-        raise FactoryError(f"o PR {url} nao e do repositorio do origin ({repo})")
+    m = origin_pr(url)
+    # conferido mesmo quando e o proprio head mesclado, onde nao ha nada a comparar
+    if verified and not has_commit(verified):
+        raise FactoryError(f"a versao verificada {verified[:12]} nao esta neste clone: rode `git fetch origin` e "
+                           f"`git fetch origin pull/{m[3]}/head` e repita no clone que verificou o card; se o commit "
+                           f"se perdeu, faca {rework_step(card, 'versao verificada perdida')}")
     pr = pr_on_github(url)
     merged_by = pr.get("mergedBy")
     login = merged_by.get("login") if isinstance(merged_by, dict) else None
@@ -705,10 +719,6 @@ def require_merged(card, by=None, url=None, exact=False):
         merge_oid = merge.get("oid") if isinstance(merge, dict) else None
         if not exact and not (isinstance(merge_oid, str) and SHA_RE.fullmatch(merge_oid)):
             raise FactoryError(f"resposta do gh sem os campos esperados sobre o PR {url}: tente de novo")
-        if verified and _git("cat-file", "-e", verified + "^{commit}", timeout=30).returncode:
-            raise FactoryError(f"a versao verificada {verified[:12]} nao esta neste clone: rode `git fetch origin` "
-                               "e repita no clone que verificou o card; se o commit se perdeu, faca "
-                               f"{rework_step(card, 'versao verificada perdida')}")
         if exact or not same_change(sha, oid, merge_oid, m[3]):
             raise FactoryError(diverged_message(card, url, m[3], sha, oid, exact))
     if verified and local and local not in (verified, oid):
@@ -734,6 +744,56 @@ def shell_path(path):
     """Caminho como argumento de comando sugerido, com aspas de shell POSIX (no Windows o README exige Git
     Bash)."""
     return shlex.quote(path)
+
+
+def tree_command(template, path):
+    """Comando sugerido (entre crases) com a pasta do worktree no lugar de {}. Caminho que pending_name mudaria
+    (credencial ou caractere de controle) nao e exibido: vai um marcador que, colado sem trocar, falha sem efeito."""
+    if pending_name(path) == path:
+        return f"`{template.format(shell_path(path))}`"
+    return (f"`{template.format(shell_path('<pasta do worktree>'))}` (troque pelo caminho que "
+            "`git worktree list` mostra)")
+
+
+def worktree_locked(path):
+    r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
+    for record in r.stdout.decode("utf-8", "surrogateescape").split("\0\0"):
+        lines = record.split("\0")
+        if f"worktree {path}" in lines:
+            return any(line == "locked" or line.startswith("locked ") for line in lines)
+    return False
+
+
+def unlock_steps(path):
+    return [tree_command("git worktree unlock {}", path)] if worktree_locked(path) else []
+
+
+def gone_steps(path):
+    """Faz o git esquecer um worktree cuja pasta sumiu: registrado, ele segura a branch e o switch e negado."""
+    steps = unlock_steps(path)
+    if steps:  # travado costuma ser unidade removivel
+        steps[0] += " (se a pasta so esta em unidade desmontada, monte em vez disso)"
+    # remove, nunca prune: prune apaga o registro de todo worktree sumido, inclusive o de commits so dele
+    return steps + [tree_command("git worktree remove {}", path)]
+
+
+def save_steps(card_id, tree):
+    """Antes de sair do HEAD de `tree` (switch ou remove): guarda o pendente e os commits que so existem nele."""
+    steps = []
+    r = _git("-C", tree, "status", "--porcelain", "--untracked-files=normal", timeout=60)
+    if r.returncode:
+        raise FactoryError(f"git status falhou no worktree {pending_name(tree)}")
+    if r.stdout.strip():
+        steps.append(tree_command("git -C {} stash push -u", tree))
+    # sem --all: ele inclui o HEAD dos worktrees e nada sobraria
+    r = _git("-C", tree, "rev-list", "--max-count=1", "HEAD", "--not", "--branches", "--remotes", "--tags",
+             timeout=60)
+    if r.returncode:
+        raise FactoryError(f"git rev-list falhou no worktree {pending_name(tree)}")
+    sha = r.stdout.decode().strip()[:12]
+    if sha:
+        steps.append(f"`git branch backup/{card_id}-{sha} {sha}`")
+    return steps
 
 
 def pending_name(name):
@@ -764,11 +824,24 @@ def require_clean_worktree(card_id, stage=None):
     tree = off_branch_worktree(card_id)
     if tree:
         other = card_worktree(card_id)
+        busy = in_progress(tree)  # no meio de uma operacao, stash e switch falham: a repeticao recalcula
         if other and Path(other).is_dir():  # o git nega o switch: a branch ja esta em checkout
-            fix = (f"a branch ja esta em checkout em {pending_name(other)}: termine ou aborte o rebase, se houver, "
-                   f"e remova a pasta (`git worktree remove {shell_path(tree)}`) ou renomeie")
+            head = f"a branch ja esta em checkout em {pending_name(other)}: "
+            if busy:
+                fix = head + "termine ou aborte o rebase (ou merge, cherry-pick) na pasta extra; depois remova ou renomeie"
+            else:
+                steps = unlock_steps(tree) + save_steps(card_id, tree)
+                steps.append(tree_command("git worktree remove {}", tree))
+                fix = head + f"termine ou aborte o rebase, se houver, e remova a pasta ({', '.join(steps)}) ou renomeie"
         else:
-            fix = f"termine ou aborte o rebase, ou rode `git -C {shell_path(tree)} switch factory/{card_id}`"
+            steps = gone_steps(other) if other else []
+            switch = tree_command(f"git -C {{}} switch factory/{card_id}", tree)
+            if busy:
+                fix = ("termine ou aborte o rebase (ou merge, cherry-pick) e repita; se a pasta continuar fora da "
+                       f"branch, rode {', '.join(steps + [switch])}")
+            else:
+                steps += save_steps(card_id, tree) + [switch]
+                fix = f"termine ou aborte o rebase, se houver, ou rode {', '.join(steps)}"
         raise FactoryError(f"o worktree do card ({pending_name(tree)}) nao esta na branch factory/{card_id} (HEAD "
                            f"destacado, rebase ou outra branch): {fix}, e repita")
     pending = worktree_changes(card_id)
@@ -776,7 +849,7 @@ def require_clean_worktree(card_id, stage=None):
         return
     more = f" e mais {len(pending) - 5}" if len(pending) > 5 else ""
     names = ", ".join(pending_name(n) for n in pending[:5])
-    stash = f"`git -C {shell_path(card_worktree(card_id))} stash push -u`"
+    stash = tree_command("git -C {} stash push -u", card_worktree(card_id))
     wiki = f"`python3 factory/factory.py wiki-clean {card_id}`"
     if stage == "qa":  # o QA le o worktree; o que vai ao PR e o commit
         fix = "Faca o commit e repita"
@@ -940,6 +1013,36 @@ MAX_DIFF_BYTES = 20_000_000
 SENSITIVE_REVIEW_FILES = ("docs/specs/review-rules.json", "tools/review_rules.py")
 
 
+MIN_GIT = (2, 38)  # worktree list -z (2.36) e merge-tree --write-tree (2.38)
+
+
+def parse_git_version(text):
+    m = re.search(r"git version (\d+)\.(\d+)", text)
+    return (int(m[1]), int(m[2])) if m else None
+
+
+def git_version():
+    try:
+        r = _git("--version", timeout=30)
+    except FactoryError:
+        return None
+    return None if r.returncode else parse_git_version(r.stdout.decode("utf-8", "replace"))
+
+
+def git_hint():
+    """Complemento de uma falha do git: cita a versao exigida quando a daqui e antiga ou ilegivel. So e
+    chamado no caminho de falha."""
+    found = git_version()
+    if found is not None and found >= MIN_GIT:
+        return ""
+    have = "versao ilegivel" if found is None else "aqui: {}.{}".format(*found)
+    return ": a fabrica exige git {}.{} ou mais novo ({})".format(*MIN_GIT, have)
+
+
+def has_commit(sha):
+    return _git("cat-file", "-e", f"{sha}^{{commit}}", timeout=30).returncode == 0
+
+
 def _git(*args, timeout=120):
     try:
         # refs/replace trocaria o conteudo que a prova compara
@@ -971,8 +1074,12 @@ def enter_qa(card):
     sha = card_branch_sha(cid)
     if not sha:
         # PR de qualquer rodada: depois de rework o codigo do card continua nele
-        urls = (d["url"] for d in reversed(card["delivery"]) if d["kind"] in PR_KINDS)
-        pr = next(filter(None, map(PR_URL_RE.fullmatch, urls)), None)
+        pr = None
+        for d in reversed(card["delivery"]):
+            if d["kind"] in PR_KINDS:
+                with contextlib.suppress(FactoryError):  # outro repositorio ou sem origin: sem a dica
+                    pr = origin_pr(d["url"])
+                    break
         fetch = f", `git fetch origin pull/{pr[3]}/head:factory/{cid}` (codigo do PR entregue)" if pr else ""
         raise FactoryError(f"sem a branch factory/{cid} neste clone nem no origin: o QA precisa de um commit. "
                            f"Rode `git fetch origin` (branch ja enviada){fetch} ou `factory/wt.sh add {cid}` (cria "
@@ -1092,7 +1199,7 @@ def card_worktree(card_id):
     """Pasta onde a branch factory/<id> esta em checkout; None se nao houver."""
     r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
     if r.returncode:
-        raise FactoryError("git falhou")
+        raise FactoryError("git falhou" + git_hint())
     path = None
     for line in r.stdout.decode("utf-8", "surrogateescape").split("\0"):
         if line.startswith("worktree "):
@@ -1102,13 +1209,27 @@ def card_worktree(card_id):
     return None
 
 
+def worktree_gitdir(path):
+    g = _git("-C", path, "rev-parse", "--absolute-git-dir", timeout=30)
+    if g.returncode:
+        raise FactoryError(f"git falhou no worktree {pending_name(path)}")
+    return Path(os.fsdecode(g.stdout.rstrip(b"\r\n")))
+
+
+def in_progress(path):
+    """True se ha rebase, merge, cherry-pick ou revert parado no worktree."""
+    gitdir = worktree_gitdir(path)
+    return any((gitdir / name).exists() for name in
+               ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"))
+
+
 def off_branch_worktree(card_id):
     """Worktree do card que nao esta em factory/<id> (HEAD destacado, rebase ou outra branch); None se nao houver.
     E do card: pasta cujo nome termina no id (convencao do wt.sh; nunca o clone principal so pelo nome), rebase
     da branch em andamento, ou HEAD destacado na ponta dela (este so sem outro worktree na branch)."""
     r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
     if r.returncode:
-        raise FactoryError("git falhou")
+        raise FactoryError("git falhou" + git_hint())
     branch = f"refs/heads/factory/{card_id}"
     named = re.compile(rf"(?:^|[-_. ]){re.escape(card_id)}$")
     other = card_worktree(card_id)
@@ -1122,10 +1243,7 @@ def off_branch_worktree(card_id):
             continue
         if (i and named.search(Path(path).name)) or ("detached" in info and tip and info.get("HEAD") == tip):
             return path
-        g = _git("-C", path, "rev-parse", "--absolute-git-dir", timeout=30)
-        if g.returncode:
-            raise FactoryError(f"git falhou no worktree {pending_name(path)}")
-        gitdir = Path(os.fsdecode(g.stdout.rstrip(b"\r\n")))
+        gitdir = worktree_gitdir(path)
         for state in ("rebase-merge", "rebase-apply"):
             head = gitdir / state / "head-name"
             if head.is_file() and head.read_bytes().strip() == branch.encode():
@@ -1141,7 +1259,8 @@ def worktree_changes(card_id):
         return []
     r = _git("-C", tree, "status", "--porcelain", "-z", "--untracked-files=all", timeout=60)
     if r.returncode:
-        raise FactoryError(f"git status falhou no worktree do card ({tree}): sem isso nao ha como saber se esta limpo")
+        raise FactoryError(f"git status falhou no worktree do card ({pending_name(tree)}): sem isso nao ha como saber "
+                           "se esta limpo")
     fields = iter(r.stdout.decode("utf-8", "surrogateescape").split("\0"))
     names = []
     for entry in filter(None, fields):
@@ -1247,6 +1366,9 @@ def wiki_clean(card):
     tree = card_worktree(card["id"])
     if not tree:
         raise FactoryError(f"sem worktree em factory/{card['id']}: nada a limpar")
+    if not Path(tree).is_dir():
+        raise FactoryError(f"a pasta do worktree de factory/{card['id']} foi apagada ({pending_name(tree)}): nao ha "
+                           f"o que limpar; para o git esquece-la, rode {', '.join(gone_steps(tree))}")
     try:
         status = D.git_status(tree)
         actions = {n: wiki_block_action(tree, n) for n in WIKI_DOCS if n in status}
@@ -1258,7 +1380,7 @@ def wiki_clean(card):
             if e["action"] == "reverted":
                 actions[e["path"]] = "reverted"
     except (D.DriverError, subprocess.CalledProcessError, OSError) as e:
-        raise FactoryError(f"wiki-clean falhou: {mask_secrets(str(e))[:200]}")
+        raise FactoryError(f"wiki-clean falhou: {pending_name(str(e))[:200]}")
     return actions
 
 
@@ -1741,6 +1863,8 @@ def cmd_delivery(a):
         raise FactoryError("entrega exige URL valida (devolvida pela ferramenta, nunca inventada)")
     if credential_in_ref(a.url):
         raise FactoryError("URL com cara de credencial (ex.: token na URL): use a URL sem o parametro")
+    if kind in PR_KINDS:
+        origin_pr(a.url)
     if kind == "pr":
         require_ci(c)
     c["delivery"].append({"kind": kind, "url": a.url, "ts": now()})
@@ -1785,8 +1909,8 @@ def cmd_move(a):
         # So a local: origin/factory/<id> pode guardar commits antigos; apagada a local, vale a prova gravada
         pr, proof = delivered_pr(c), c.get("merge_proof") or {}
         local = branch_sha(f"factory/{c['id']}")
-        if (not pr or not c.get("verified") or proof.get("url") != pr or (local and local != proof.get("commit"))
-                or merge_before_refusal(c, proof.get("merged_at"))):
+        if (not pr or not c.get("verified") or not has_commit(c["verified"]) or proof.get("url") != pr
+                or (local and local != proof.get("commit")) or merge_before_refusal(c, proof.get("merged_at"))):
             c["merge_proof"] = require_merged(c)
     c["column"] = dst
     if dst == "qa":

@@ -101,7 +101,7 @@ Cada linha abaixo é um gargalo que hoje devolve o trabalho para uma pessoa. A f
 |---|---|---|
 | [Claude Code](https://code.claude.com/docs) | atual | rodar os agentes (`claude`) |
 | Python | 3.13 (testado); 3.9+ esperado, não verificado | CLI, hooks e MCP da fábrica (só biblioteca padrão) |
-| Git | 2.31+ | worktrees por card |
+| Git | 2.38+ | worktrees por card (`worktree list -z`) e prova de merge (`merge-tree --write-tree`) |
 | [GitHub CLI](https://cli.github.com) (`gh`) | atual | issues e PRs em rascunho |
 | [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) (`az`) + extensão `azure-devops` | atual | *opcional:* work items no Azure Boards |
 | Node.js + npm | **22.22+** | *opcional:* OpenWiki (sem ele, o docs registra `NOT_RUN`) |

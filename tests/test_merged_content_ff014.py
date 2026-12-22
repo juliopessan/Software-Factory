@@ -18,7 +18,8 @@ from test_factory_ff009 import PR, RUN  # noqa: E402
 from test_factory_unblock import Blocked  # noqa: E402
 
 # as leituras reais, antes que o fake_github do Base as troque
-REAL = {name: getattr(F, name) for name in ("branch_sha", "worktree_changes", "off_branch_worktree", "same_change")}
+REAL = {name: getattr(F, name) for name in ("branch_sha", "worktree_changes", "off_branch_worktree", "same_change",
+                                        "has_commit")}
 
 LINES = [f"linha{n} = {n}\n" for n in range(1, 21)]
 BASE = "".join(LINES)
@@ -226,13 +227,22 @@ class TestSameContent(Scenario):
         self.pr("update")
         real = F._git
 
+        version = [b"git version 2.37.0\n"]
+
         def old_git(*args, **kwargs):
             if args[0] == "merge-tree":
                 return subprocess.CompletedProcess(args, 129, b"", b"unknown option")
+            if args[0] == "--version":
+                return subprocess.CompletedProcess(args, 0, version[0], b"")
             return real(*args, **kwargs)
 
         self.patch("_git", old_git)
         self.assertIn("2.38", self.refusal())
+        version[0] = b"git version 2.45.1\n"  # git recente: a falha nao e culpa da versao
+        message = self.refusal()
+        self.assertNotIn("2.38", message)
+        self.assertIn("codigo 129", message)
+        self.assertIn("unknown option", message)
 
     def test_missing_or_malformed_merge_commit(self):
         self.pr("update")
