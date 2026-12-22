@@ -16,13 +16,13 @@ sources:
     resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T12:43:44.313Z
-generated: { by: "claude-code", at: "2026-12-22T12:43:44.313Z" }
+    at: 2026-12-22T23:52:20.917Z
+generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
 ---
 
 # Quickstart
 
-O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request pronto para revisão e merge no GitHub (sem paradas no terminal). A única ação humana é revisar e mesclar o PR no GitHub. Antes de entregar o PR, a fábrica exige o `ci-pr` (CI do push final) em `PASS` e o `cross-platform` (macOS e Windows) em `PASS`, ou em `NOT_RUN` com nota se não houve falha; depois do merge, o gate `merge` só é aprovado com a [prova de merge](factory/gates-and-state.md#entrega-e-prova-de-merge) consultada no GitHub. Card bloqueado volta ao fluxo por [`unblock`](factory/gates-and-state.md#desbloqueio).
+O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em Python e uma UI estática) e a **Software Factory**, a fábrica de agentes que o opera do pedido até o pull request pronto para revisão e merge no GitHub (sem paradas no terminal). A única ação humana é revisar e mesclar o PR no GitHub. Antes de entregar o PR, a fábrica exige o `ci-pr` (CI do push final) em `PASS` e o `cross-platform` (macOS e Windows) em `PASS`, ou em `NOT_RUN` com nota se não houve falha; depois do merge, o gate `merge` só é aprovado com a [prova de merge](factory/gates-and-state.md#entrega-e-prova-de-merge) consultada no GitHub. A prova compara o PR mesclado com a [versão verificada](factory/gates-and-state.md#versão-verificada), gravada no `move review`; o commit dela precisa existir no clone. Depois da [entrada em `qa`](factory/gates-and-state.md#versão-vista-pelo-qa), só entra página de `openwiki/` da fatia `docs`. A fábrica exige git 2.38 ou mais novo. Card bloqueado volta ao fluxo por [`unblock`](factory/gates-and-state.md#desbloqueio).
 
 ## Para onde ir
 

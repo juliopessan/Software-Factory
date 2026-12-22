@@ -27,8 +27,8 @@ sources:
     resource: repo://factory/branch_wall.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T12:43:44.313Z
-generated: { by: "claude-code", at: "2026-12-22T12:43:44.313Z" }
+    at: 2026-12-22T23:52:20.917Z
+generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
 ---
 
 # Hooks e travas de segurança
@@ -107,6 +107,8 @@ O estado da Factory (`cards`, `specs`, `reports`, a trilha, o registro de despac
 No modo principal, o `bash_guard` também ignora a caixa e protege o estado nos comandos de escrita que reconhece, como redirecionamentos, `rm`, `mv` e `cp`, mas só na raiz ativa (`FACTORY_HOME` ou o `factory/` do projeto).
 
 Quando o agente está numa branch de card, o destino precisa estar dentro do próprio worktree. O contexto de card é reconhecido pela branch `factory/FF-*` ou pelo caminho de worktree em `wt/`, com ou sem prefixo no nome (`wt/FF-007` ou `wt/projeto-FF-007`). Nesse contexto só se escreve com a branch exatamente `factory/FF-NNN` e dentro das fatias: com o card em `build`, nas fatias de código; com o card em `qa`, somente nas fatias de dono `docs`. Qualquer outra coluna é bloqueada, assim como as áreas sempre proibidas (`.git` e o estado `factory/{cards,specs,reports,trail.jsonl,dispatch.jsonl,.lock}`). Código da fábrica (`factory/`), `.claude/`, `.cursor/` e `.github/` podem ser alterados por card quando declarados explicitamente nas fatias. HEAD solto também é bloqueado.
+
+Na recusa por fatia ou por destino fora do worktree, o caminho sai sem segredo nem caractere de controle. Se essa máscara falhar, a escrita continua bloqueada e o caminho é omitido.
 
 Fora de branch de card a escrita segue sem pedir confirmação, inclusive nos arquivos de hooks e de configuração. A confirmação humana fica no merge.
 

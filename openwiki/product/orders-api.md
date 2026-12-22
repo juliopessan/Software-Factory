@@ -11,7 +11,7 @@ sources:
     resource: repo://src/ui/index.html
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T23:47:15.222Z
+    at: 2026-12-22T23:52:20.917Z
 generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
 ---
 
