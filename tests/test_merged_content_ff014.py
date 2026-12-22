@@ -171,6 +171,25 @@ class TestSameContent(Scenario):
         self.pr("update", extra={"a.py": CARD_A.replace("    linha2 += 1", "linha2 += 1")})
         self.assert_diverged()
 
+    def test_indentation_only_in_a_base_line_the_card_did_not_touch(self):
+        self.pr("update", extra={"a.py": CARD_A.replace(LINES[14], "    " + LINES[14])})
+        self.assert_diverged()
+
+    def test_empty_diff_on_both_sides(self):
+        self.start()
+        self.git(self.wt, "revert", "--no-edit", "HEAD~2..HEAD")  # o card se desfaz por inteiro
+        self.local = self.git(self.wt, "rev-parse", "HEAD").strip()
+        self.git(self.wt, "push", "-q", "origin", self.branch_name)
+        self.git(self.gh, "fetch", "-q", "origin")  # o clone 'gh' e anterior ao revert
+        self.move_main()
+        self.publish("update")
+        self.merge()
+        self.fetch()
+        for sha in (self.local, self.head):
+            fork = self.git(self.repo, "merge-base", f"{self.merge_oid}^1", sha).strip()
+            self.assertEqual(self.git(self.repo, "diff", fork, sha), "")
+        self.assert_diverged()
+
     def test_without_local_branch_or_worktree_the_commands_are_omitted(self):
         self.pr("keep", extra={"d.py": "extra\n"})
         self.git(self.repo, "worktree", "remove", "--force", str(self.wt))
