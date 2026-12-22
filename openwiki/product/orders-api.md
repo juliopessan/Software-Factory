@@ -11,8 +11,8 @@ sources:
     resource: repo://src/ui/index.html
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T22:51:58.628Z
-generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
+    at: 2026-12-21T23:47:15.222Z
+generated: { by: "claude-code", at: "2026-12-21T23:47:15.222Z" }
 ---
 
 # API de pedidos e UI do filtro
@@ -27,7 +27,9 @@ generated: { by: "claude-code", at: "2026-12-21T22:51:58.628Z" }
 - data e hora sem segundos (`2026-12-01T14:40`);
 - data e hora com segundos (`2026-12-01T14:40:00`).
 
-Qualquer outro formato levanta `ValueError`, que `list_orders` transforma em resposta `400` com o motivo no campo `erro`.
+A conversão usa `datetime.strptime`, que é mais tolerante do que essas formas sugerem: mês, dia, hora e minuto também são aceitos sem o zero à esquerda (`2026-12-1T9:5`).
+
+Um texto que não case com nenhum desses formatos levanta `ValueError`, que `list_orders` transforma em resposta `400` com o motivo no campo `erro`.
 
 ## Filtro
 

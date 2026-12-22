@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:367a7f4e7add241e8809f8001eb1f975a62f1a3ee1beccdd635a8adb147b3f0d",
+  "pageVersion": "sha256:b96c53582836f66b72e6962429f64d804aee0a47301166bb359874e0d3718f38",
   "claims": [
     {
       "id": "claim_ddbfd25d30d64f04910ca0915f3135bb",
@@ -18,15 +18,23 @@
     },
     {
       "id": "claim_7d81449324954eb6a62b1c29efecb7c9",
-      "statement": "Os testes do produto rodam com python3 -m unittest nos módulos tests.test_orders, tests.test_product_live e tests.test_product_screen; o job product-tests do CI os executa e, sem CI observado, ficam NOT_RUN.",
+      "statement": "Os testes do produto rodam com python3 -m unittest nos módulos tests.test_orders, tests.test_product_live e tests.test_product_screen; o job product-tests do CI os executa, mas é dispensado quando a mudança é só em openwiki/, docs/ ou README.md, e sem CI observado ficam NOT_RUN.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L103-L107",
-          "version": "repo-lines-v1:sha256:9a9200182531e4626e91a903624d288feeac852ffd01b3a226bfef2c53975f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg4MjRmNzZiMmMxM2QwZTc3OWM3ZGM0NmVlYTMxZDc3NDg2ODhiNTExMTllYmM2MGZjODc0Zjk2M2UxZTkzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ3Mzc3NGM4NDY3MzQ5ZDJmMjhjOTQ5M2RhNGExN2RiNGUzMGY2ZDcxNThjYjk2MTFlNDQ0NjRmM2I4MGUzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZkMmRkMGIwMDlmMjZlYTgxZGQ0OTg4MTgyNGE3YzFlODUwMTZkNGIwOTA2YzdiOWZmYWJiYjcxMWNiZDJlMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ0ZDliOTkwMjJjNjkxMjMyOGNhZmM3ZGVjNGVlMGZkYTg1YzVkYzgyZGMxZTIzOThjMDhlZjE1OWFlMWQ0YSJ9"
+          "resource": "repo://.github/workflows/ci.yml#L80-L107",
+          "version": "repo-lines-v1:sha256:1e9f606b5acf6a6adb291759b756920277612d42bbaa583184f92a6889db4504:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxODFiMjE3MjUyYTM4NTg4MmQwMDkyNzk2NTI4YTY2ODFhNGRlNDU0NTRhN2JlNWY5MzUxZDlhZDE0N2U1NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNzM3NzRjODQ2NzM0OWQyZjI4Yzk0OTNkYTRhMTdkYjRlMzBmNmQ3MTU4Y2I5NjExZTQ0NDY0ZjNiODBlM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NDlkMmUzYzYwNDgxZjFjODBlNjg3NDk4N2U3MjUzZDU4ZjdmOGE5NWEzNjY3ODk3OTBiYzY4ZWJhNGM5YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNGQ5Yjk5MDIyYzY5MTIzMjhjYWZjN2RlYzRlZTBmZGE4NWM1ZGM4MmRjMWUyMzk4YzA4ZWYxNTlhZTFkNGEifQ"
         },
         {
           "resource": "repo://README.md#L42-L42",
           "version": "repo-lines-v1:sha256:01ea94e4a8043a7b5eda49b5d27be1fe4404b12ec1c6c1c5ee011882f9e0e06b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFlYTk0ZTRhODA0M2E3YjVlZGE0OWI1ZDI3YmUxZmU0NDA0YjEyZWMxYzZjMWM1ZWUwMTE4ODJmOWUwZTA2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFlYTk0ZTRhODA0M2E3YjVlZGE0OWI1ZDI3YmUxZmU0NDA0YjEyZWMxYzZjMWM1ZWUwMTE4ODJmOWUwZTA2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDUzMzhkMmFjNGRhNzc1YzM5NDczOGMxMWVmZWEzOTgzZjgyZDIwZDk4NDI2NGUyOWM1MGU0NWNkMDJhOTk1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQxZTc5ZmQ2ZTI0NmJiZmYwNjAzODI3NWIxZjVjNGI0YjI1YWU1YWQ4ZjhkZjA1YTk4ZmI4N2EzMGE0OTU5ZCJ9"
+        },
+        {
+          "resource": "repo://factory/ci_identify.py#L27-L39",
+          "version": "repo-lines-v1:sha256:f195dfba3dda8331293a080ff59252c905e06ab19616847105934d2897c80ce1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNjBkMTZhZjQzMmY1MjlmMTFhZjkxY2IwZjFkZDczMjllYTJiZjMyMzRmODE5MzlmYzE2M2E3N2JjMzMzY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkYTkzNmZiYmNjNTE4OGZkNDc1NGJkODczMDJhYTZjZjIxMDY5NjU1YzdjMzFmZmE0YmEwNDQxOWQ1ZjhlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwM2FmN2E5ZDdmMzJmYWM3YWRkZjNmZmZjMjUzZTYwNjhiMDFkNTI0N2Q0Y2QwNzRkNTA0OWVjN2VmMTI5ZWMifQ"
+        },
+        {
+          "resource": "repo://factory/ci_identify.py#L65-L81",
+          "version": "repo-lines-v1:sha256:74cd8779ece28f9007bf3ffee3d40f610d0618f6e31e7d88461a449fd168f001:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYWRlYTkzZDE3MDE0NTI3YWU2NGNjYmU2YWRmN2EzNzA4MjQ2MDAwMmMwMGUwMDI0ZjkwYjBmNDkxY2FhYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZWVkMDk2ZjlmZTFhODdjZTM5OTQwZjgzODZkYTM5YmYwZDMzNGQ5YTBjYjQzNzE0MGQ2MjliNzlhNGFkZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxZGUyODAxNjllN2RlNDg4ZWJkYjE4YTFiNWViYTdmZmZkYjU1NGVhYjk1Y2NiYWYxNTkxM2Y1MzVlZGI1NzAifQ"
         }
       ]
     },
@@ -61,6 +69,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T22:36:59.017Z"
+    "at": "2026-12-21T23:50:51.634Z"
   }
 }
