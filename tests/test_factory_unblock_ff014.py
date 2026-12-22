@@ -118,9 +118,11 @@ class TestShellPath(unittest.TestCase):
         for blocked in (False, True):
             with self.subTest(blocked=blocked), \
                     mock.patch.object(F, "worktree_changes", return_value=["a.py"]), \
-                    mock.patch.object(F, "card_worktree", return_value="/tmp/a b"):
+                    mock.patch.object(F, "card_worktree", return_value="/tmp/a b"), \
+                    mock.patch.object(F, "off_branch_worktree", return_value=None), \
+                    mock.patch.object(F, "load", return_value={"id": "FF-001"}):
                 with self.assertRaises(F.FactoryError) as refused:
-                    F.require_clean_worktree("FF-001", blocked=blocked)
+                    F.require_clean_worktree("FF-001", "blocked" if blocked else None)
                 command = next(p for p in str(refused.exception).split("`") if p.startswith("git -C"))
                 self.assertEqual(shlex.split(command), ["git", "-C", "/tmp/a b", "stash", "push", "-u"])
 

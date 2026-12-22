@@ -18,7 +18,7 @@ from test_factory_ff009 import PR, RUN  # noqa: E402
 from test_factory_unblock import Blocked  # noqa: E402
 
 # as leituras reais, antes que o fake_github do Base as troque
-REAL = {name: getattr(F, name) for name in ("branch_sha", "worktree_changes", "same_change")}
+REAL = {name: getattr(F, name) for name in ("branch_sha", "worktree_changes", "off_branch_worktree", "same_change")}
 
 LINES = [f"linha{n} = {n}\n" for n in range(1, 21)]
 BASE = "".join(LINES)
@@ -37,8 +37,6 @@ class Scenario(GitRepos):
         self.addCleanup(env.stop)
         self.patch("REPO", self.repo)
         self.patch("origin_repo", mock.Mock(return_value="o/r"))
-        for name, real in REAL.items():
-            self.patch(name, real)
 
     def patch(self, name, value):
         patcher = mock.patch.object(F, name, value)
@@ -46,6 +44,8 @@ class Scenario(GitRepos):
         self.addCleanup(patcher.stop)
 
     def start(self, base=BASE, card=CARD_A):
+        for name, real in REAL.items():  # daqui em diante ha git de verdade: sai a simulacao do Base
+            self.patch(name, real)
         self.branch_name = f"factory/{self.cid}"
         self.commit(self.repo, {"a.py": base}, "base")
         self.git(self.repo, "push", "-q", "origin", "main")
@@ -97,6 +97,23 @@ class Scenario(GitRepos):
         self.git(self.repo, "fetch", "-q", "origin")
         self.git(self.repo, "fetch", "-q", "origin", "pull/1/head")
 
+    def reviewed(self, slices=("backend:src/api/",)):
+        """Card em review com a branch real verificada (so nas classes com Blocked)."""
+        cid = self.cid = self.ready_approved(slices)
+        self.run_cli("move", cid, "build")
+        self.start()
+        self.assertEqual(self.run_cli("move", cid, "qa"), 0)
+        self.verified(cid)
+        self.assertEqual(self.run_cli("move", cid, "review"), 0)
+        self.assertEqual(F.load(cid)["verified"], self.local)
+        return cid
+
+    def merged(self, how="keep", extra=None):
+        self.move_main()
+        self.publish(how, extra)
+        self.merge()
+        self.fetch()
+
     def pr(self, how="keep", method="merge", extra=None, main=None):
         self.start()
         self.move_main(main)
@@ -105,7 +122,8 @@ class Scenario(GitRepos):
         self.fetch()
 
     def proof(self, **kwargs):
-        card = {"id": self.cid, "delivery": [{"kind": "pr", "url": PR}], "column": "review"}
+        card = {"id": self.cid, "delivery": [{"kind": "pr", "url": PR}], "column": "review",
+                "verified": F.card_branch_sha(self.cid)}  # como se a ponta atual tivesse sido verificada
         return F.require_merged(card, **kwargs)
 
     def refusal(self, **kwargs):
@@ -372,11 +390,11 @@ class TestMessageCommandsCloseTheCard(Scenario, Blocked):
         self.assertEqual(F.load(cid)["column"], "blocked")
 
     def test_gate_without_rework_attempts_left(self):
-        cid = self.cid = self.in_review()
+        cid = self.reviewed()
         card = F.load(cid)
         card["attempts"] = F.MAX_ATTEMPTS
         F.save(card)
-        self.pr("keep", extra={"d.py": "sugestao aceita no GitHub\n"})
+        self.merged(extra={"d.py": "sugestao aceita no GitHub\n"})
         for check in ("ci-pr", "cross-platform"):
             self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.run_cli("delivery", cid, "--kind", "pr", "--url", PR)
@@ -392,8 +410,8 @@ class TestMessageCommandsCloseTheCard(Scenario, Blocked):
         self.assertEqual(F.load(cid)["column"], "qa")
 
     def test_review_rework_align_and_same_pr(self):
-        cid = self.cid = self.in_review()
-        self.pr("keep", extra={"d.py": "sugestao aceita no GitHub\n"})
+        cid = self.reviewed()
+        self.merged(extra={"d.py": "sugestao aceita no GitHub\n"})
         for check in ("ci-pr", "cross-platform"):
             self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
         self.run_cli("delivery", cid, "--kind", "pr", "--url", PR)
@@ -411,22 +429,6 @@ class TestVerifiedVersion(Scenario, Blocked):
     def setUp(self):
         Blocked.setUp(self)
         Scenario.setUp(self)
-
-    def reviewed(self):
-        cid = self.cid = self.ready_approved()
-        self.run_cli("move", cid, "build")
-        self.run_cli("move", cid, "qa")
-        self.start()
-        self.verified(cid)
-        self.assertEqual(self.run_cli("move", cid, "review"), 0)
-        self.assertEqual(F.load(cid)["verified"], self.local)
-        return cid
-
-    def merged(self, how="keep", extra=None):
-        self.move_main()
-        self.publish(how, extra)
-        self.merge()
-        self.fetch()
 
     def deliver(self, cid):
         for check in ("ci-pr", "cross-platform"):
@@ -489,6 +491,20 @@ class TestVerifiedVersion(Scenario, Blocked):
         self.assertEqual(F.load(cid)["merge_proof"]["commit"], self.local)
         self.align()
         self.release_and_done(cid)
+        self.assertEqual(self.run_cli("move", cid, "done"), 0)
+
+    def test_done_refuses_a_pending_file_in_the_worktree(self):
+        cid = self.reviewed()
+        self.merged()
+        self.deliver(cid)
+        self.assertEqual(self.approve(cid), 0)
+        self.release_and_done(cid)
+        (self.wt / "solto.py").write_bytes(b"pendente\n")
+        message = self.err("move", cid, "done")
+        for part in ("mudanca pendente", "solto.py"):
+            self.assertIn(part, message)
+        self.assertEqual(F.load(cid)["column"], "review")
+        (self.wt / "solto.py").unlink()
         self.assertEqual(self.run_cli("move", cid, "done"), 0)
 
     def test_verified_missing_or_invalid(self):
@@ -600,12 +616,12 @@ class TestQaVersion(Scenario, Blocked):
         self.git(self.repo, "update-ref", "-d", f"refs/remotes/origin/{self.branch_name}")
         self.refused(cid, "sumiu depois do QA", "ausente")
 
-    def test_card_without_qa_sha_behaves_as_before(self):
+    def test_card_without_qa_sha_is_refused(self):
         cid = self.at_qa()
         card = F.load(cid)
         del card["qa_sha"]
         F.save(card)
-        self.accepted(cid, self.after_qa("e.py"))
+        self.refused(cid, "nao tem o SHA visto pelo QA")
 
     def test_remote_branch_is_the_fallback_and_block_clears_it(self):
         cid = self.cid = self.ready_approved()
@@ -626,6 +642,215 @@ class TestQaVersion(Scenario, Blocked):
         self.assertEqual(self.run_cli("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana"), 0)
         self.assertEqual(F.load(cid)["column"], "qa")
         self.assertEqual(F.load(cid)["qa_sha"], self.head)
+
+
+class TestNoProofNoPass(Scenario, Blocked):
+    """Ultima rodada: faltou dado para provar o que foi verificado, recusa. Um teste por item."""
+
+    def setUp(self):
+        Blocked.setUp(self)
+        Scenario.setUp(self)
+
+    def building(self, slices=("backend:src/api/",)):
+        cid = self.cid = self.ready_approved(slices)
+        self.run_cli("move", cid, "build")
+        self.start()
+        return cid
+
+    def in_qa_real(self, slices=("backend:src/api/",)):
+        cid = self.building(slices)
+        self.assertEqual(self.run_cli("move", cid, "qa"), 0)
+        self.verified(cid)
+        return cid
+
+    def refused_move(self, cid, column, *parts):
+        before = self.stored(cid)
+        message = self.err("move", cid, column)
+        for part in parts:
+            self.assertIn(part, message)
+        self.assertEqual(self.stored(cid), before)
+
+    def test_01_qa_needs_a_branch(self):
+        cid = self.building()
+        self.git(self.repo, "worktree", "remove", "--force", str(self.wt))
+        self.git(self.repo, "branch", "-D", self.branch_name)
+        self.git(self.repo, "update-ref", "-d", f"refs/remotes/origin/{self.branch_name}")
+        self.refused_move(cid, "qa", f"sem a branch factory/{cid}", "git fetch origin", f"wt.sh add {cid}")
+
+    def test_02_fix_without_commit_does_not_enter_qa(self):
+        cid = self.building()
+        (self.wt / "a.py").write_bytes(b"correcao sem commit\n")
+        self.refused_move(cid, "qa", "mudanca pendente", "a.py", "Faca o commit e repita")
+
+    def test_04_review_with_a_dirty_worktree(self):
+        cid = self.in_qa_real()
+        (self.wt / "openwiki").mkdir()
+        (self.wt / "openwiki" / "p.md").write_bytes(b"pagina sem commit\n")
+        self.refused_move(cid, "review", "openwiki/p.md", "faca o commit", "wiki-clean")
+
+    def test_05_only_the_wiki_dir_inside_the_docs_slice(self):
+        names = ["src/ui/x.py", "OPENWIKI/x.py"] + (["openwiki\\x.py"] if os.name != "nt" else [])
+        for name in names:
+            with self.subTest(name=name):
+                self.setUp()
+                cid = self.in_qa_real(("backend:src/api/", "docs:openwiki/,src/ui/"))
+                (self.wt / name).parent.mkdir(parents=True, exist_ok=True)
+                self.commit(self.wt, {name: "depois do qa\n"}, "depois do qa")
+                self.refused_move(cid, "review", "depois do QA", "x.py")
+
+    def test_05_wiki_file_outside_the_docs_slice(self):
+        for name, allowed in (("openwiki/outra.md", False), ("openwiki/sub/ok.md", True)):
+            with self.subTest(name=name):
+                self.setUp()
+                cid = self.in_qa_real(("backend:src/api/", "docs:openwiki/"))
+                card = F.load(cid)  # o plano exige openwiki/: a fatia e estreitada no card salvo
+                next(s for s in card["slices"] if s["owner"] == "docs")["paths"] = ["openwiki/sub/"]
+                F.save(card)
+                (self.wt / name).parent.mkdir(parents=True, exist_ok=True)
+                tip = self.commit(self.wt, {name: "depois do qa\n"}, "depois do qa")
+                if allowed:
+                    self.assertEqual(self.run_cli("move", cid, "review"), 0)
+                    self.assertEqual(F.load(cid)["verified"], tip)
+                else:
+                    self.refused_move(cid, "review", "depois do QA", "outra.md")
+
+    def test_06_without_verified_gate_and_done_refuse_even_aligned(self):
+        cid = self.reviewed()
+        self.merged(extra={"d.py": "sugestao aceita no GitHub\n"})
+        for check in ("ci-pr", "cross-platform"):
+            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
+        self.run_cli("delivery", cid, "--kind", "pr", "--url", PR)
+        self.run_cli("gate", cid, "merge", "suspend")
+        card = F.load(cid)
+        del card["verified"], card["qa_sha"]
+        F.save(card)
+        self.run_message(F.align_steps(cid, "1"))
+        self.assertEqual(self.rev(self.branch_name), self.head)
+        args = ("gate", cid, "merge", "approve", "--by", "joana")
+        self.assertIn("sem a versao verificada", self.err(*args))
+        card = F.load(cid)
+        card["gates"].update(merge="approved", release="approved")
+        card["merge_proof"] = {"url": PR, "commit": self.head, "merged_at": "2999-01-01T00:00:00Z"}
+        F.save(card)
+        self.refused_move(cid, "done", "sem a versao verificada", f"rework {cid}")
+        self.git(self.repo, "worktree", "remove", "--force", str(self.wt))
+        self.git(self.repo, "branch", "-D", self.branch_name)
+        self.git(self.repo, "update-ref", "-d", f"refs/remotes/origin/{self.branch_name}")
+        message = self.refusal_of(F.load(cid))
+        self.assertIn("sem a versao verificada", message)
+        self.assertNotIn("git fetch", message)
+
+    def refusal_of(self, card):
+        with self.assertRaises(F.FactoryError) as ctx:
+            F.require_merged(card)
+        return str(ctx.exception)
+
+    def test_07_head_oid_is_validated_in_exact_too(self):
+        self.pr()
+        for oid in ("HEAD", "--x", "a" * 39):
+            with self.subTest(oid=oid):
+                F.pr_on_github.return_value["headRefOid"] = oid
+                self.assertIn("sem os campos esperados", self.refusal(exact=True))
+
+    def test_08_replace_refs_do_not_fool_the_proof(self):
+        self.pr("keep", extra={"d.py": "extra\n"})
+        self.git(self.repo, "replace", self.head, self.local)
+        # sanidade: para o git comum a troca engana, o head do PR tem a arvore do codigo local
+        self.assertEqual(self.rev(f"{self.head}^{{tree}}"), self.rev(f"{self.local}^{{tree}}"))
+        self.assertIn("difere do codigo verificado", self.refusal())
+
+    def test_08_replace_refs_do_not_fool_the_qa_version(self):
+        cid = self.in_qa_real()
+        tip = self.commit(self.wt, {"e.py": "depois do qa\n"}, "depois")
+        fake = self.git(self.repo, "commit-tree", f"{self.local}^{{tree}}", "-p", self.local, "-m", "falso").strip()
+        self.git(self.repo, "replace", tip, fake)
+        # sanidade: para o git comum a troca engana, nada mudou depois do QA
+        self.assertEqual(self.git(self.repo, "diff", "--name-only", self.local, self.branch_name), "")
+        # a frase e da regra de versao do QA: citar e.py como pendencia do worktree nao basta
+        self.assertIn("depois do QA: e.py", self.err("move", cid, "review"))
+
+    def test_09_finds_the_card_worktree_outside_its_branch(self):
+        self.start()
+        self.assertIsNone(F.off_branch_worktree(self.cid))
+        self.git(self.wt, "switch", "-q", "--detach")
+        self.assertEqual(Path(F.off_branch_worktree(self.cid)).resolve(), self.wt.resolve())
+        self.git(self.wt, "switch", "-q", self.branch_name)
+        for folder, found in ((f"p-{self.cid}", True), (f"p-{self.cid}0", False), (f"p{self.cid}", False)):
+            with self.subTest(folder=folder):
+                other = self.tmp / folder
+                self.git(self.repo, "worktree", "add", "-q", "-b", f"outra-{folder}", str(other), "main")
+                self.assertEqual(bool(F.off_branch_worktree(self.cid)), found)
+                self.git(self.repo, "worktree", "remove", str(other))
+        main = self.tmp / f"clone-{self.cid}"  # clone principal com nome de card
+        self.git(self.tmp, "clone", "-q", str(self.bare), str(main))
+        self.patch("REPO", main)
+        self.assertIsNone(F.off_branch_worktree(self.cid))
+
+    def test_10_stopped_rebase_and_detached_head_refuse_unblock_pr(self):
+        for backend in ("--merge", "--apply", None):
+            with self.subTest(backend=backend):
+                self.setUp()
+                cid = self.cid = self.at_limit()
+                self.pr("keep")
+                # branch sem os commits do card que mudou a mesma linha: o rebase sobre ela para
+                self.git(self.gh, "switch", "-q", "-c", "outra", f"{self.merge_oid}^1")
+                self.commit(self.gh, {"a.py": "conflito\n"}, "muda a mesma linha")
+                self.git(self.gh, "push", "-q", "origin", "outra")
+                if backend:
+                    self.git(self.wt, "fetch", "-q", "origin")
+                    r = self.run_git(self.wt, "rebase", backend, "--onto", "origin/outra", "HEAD~2")
+                    self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+                else:
+                    self.git(self.wt, "switch", "-q", "--detach")
+                before = self.stored(cid)
+                message = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
+                for part in ("nao esta na branch", f"switch factory/{cid}"):
+                    self.assertIn(part, message)
+                self.assertEqual(self.stored(cid), before)
+
+    def test_10_detached_head_refuses_every_other_step(self):
+        cid = self.building()
+        self.git(self.wt, "switch", "-q", "--detach")
+        self.refused_move(cid, "qa", "nao esta na branch")
+        for stage in ("review", None):  # None: gate merge e done
+            with self.subTest(stage=stage), self.assertRaisesRegex(F.FactoryError, "nao esta na branch"):
+                F.require_clean_worktree(cid, stage)
+
+    def test_11_secret_field_with_prefix_and_suffix(self):
+        for name in ("SECRET_KEY=abc", "token_prod=abc", "DB_PASSWORD=abc", "senha-db: abc", "api_key.old=abc"):
+            with self.subTest(name=name):
+                self.assertNotIn("abc", F.pending_name(f"conf/{name}"))
+        for name in ("src/tokenizer.py", "docs/senha.md"):
+            self.assertEqual(F.pending_name(name), name)
+
+    def test_12_control_characters_and_non_utf8_are_escaped(self):
+        shown = F.pending_name("a\nb\rc\x1b[2J\udcff.py")
+        self.assertEqual(shown, "a\\nb\\rc\\x1b[2J\\udcff.py")
+        shown.encode("utf-8")  # o print nao quebra
+
+    def test_13_rework_refusals_say_the_way_out_without_attempts(self):
+        cid = self.in_qa_real()
+        self.commit(self.wt, {"e.py": "depois do qa\n"}, "depois")
+        way = f"unblock {cid} --reason"
+        card = F.load(cid)
+        self.assertNotIn(way, self.err("move", cid, "review"))
+        card["attempts"] = F.MAX_ATTEMPTS
+        F.save(card)
+        self.assertIn(way, self.err("move", cid, "review"))  # versao do QA
+        (self.wt / "solto.py").write_bytes(b"x\\n")
+        self.assertIn(way, self.err("move", cid, "review"))  # worktree
+        (self.wt / "solto.py").unlink()
+        self.run_cli("--actor", "qa", "evidence", cid, "--check", "bug", "--status", "FAIL")
+        self.assertIn(way, self.err("move", cid, "review"))  # FAIL vigente
+        for call in (lambda: F.require_merged(dict(card, delivery=[{"kind": "pr", "url": PR}],
+                                                   delivery_since=0, verified=None)),
+                     lambda: F.require_ci(dict(card, evidence=[{"check": F.CI_CHECK, "status": "PASS", "kind": "ci",
+                                                                "column": "review", "by": "qa", "note": ""},
+                                                               {"check": F.PLATFORM_CHECK, "status": "FAIL",
+                                                                "column": "review", "by": "qa", "note": ""}],
+                                               qa_since=0, evidence_since=0))):
+            with self.assertRaisesRegex(F.FactoryError, way):
+                call()
 
 
 if __name__ == "__main__":

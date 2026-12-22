@@ -182,7 +182,9 @@ class TestUpdateWithRebase(GitRepos):
                 mock.patch.object(F, "origin_repo", return_value="o/r"), \
                 mock.patch.object(F, "pr_on_github", return_value=pr), \
                 mock.patch.object(F, "is_human", return_value=True):
-            return F.require_merged({"id": CID, "delivery": [], "column": "review"}, url=url)
+            card = {"id": CID, "delivery": [], "column": "review",
+                    "verified": F.card_branch_sha(CID)}  # como se a ponta atual tivesse sido verificada
+            return F.require_merged(card, url=url)
 
     def test_rebased_pr_with_the_same_content_is_accepted(self):
         head = self.git(self.wt, "rev-parse", "HEAD").strip()

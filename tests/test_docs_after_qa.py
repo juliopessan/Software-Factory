@@ -9,11 +9,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "factory"))
+sys.path.insert(0, str(ROOT / "tests"))
 import factory as F  # noqa: E402
+import fake_github  # noqa: E402
 
 
 class Base(unittest.TestCase):
     def setUp(self):
+        fake_github.branch(self)
         self.tmp = Path(tempfile.mkdtemp())
         F.ROOT, F.LOCK, F.DISPATCH = self.tmp, self.tmp / ".lock", self.tmp / "dispatch.jsonl"
         F.CARDS, F.SPECS, F.REPORTS, F.TRAIL = (self.tmp / "cards", self.tmp / "specs", self.tmp / "reports", self.tmp / "trail.jsonl")
