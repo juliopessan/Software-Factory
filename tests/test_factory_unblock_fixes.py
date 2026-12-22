@@ -216,7 +216,8 @@ class TestDone(Blocked):
                      ("gate", cid, "release", "approve")):
             self.assertEqual(self.run_cli(*args), 0, args)
         with mock.patch.object(F, "worktree_changes", return_value=["a.py"]), \
-                mock.patch.object(F, "card_worktree", return_value="/wt"):
+                mock.patch.object(F, "card_worktree", return_value="/wt"), \
+                mock.patch.object(F, "in_progress", return_value=False):
             self.assertIn("mudanca pendente: a.py", self.err("move", cid, "done"))
         self.assertEqual(F.load(cid)["column"], "review")
         self.assertEqual(self.run_cli("move", cid, "done"), 0)

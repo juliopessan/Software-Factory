@@ -289,7 +289,7 @@ class TestSameContent(Scenario):
     def assert_diverged(self):
         message = self.refusal()
         for part in ("difere do codigo verificado", self.local[:12], self.head[:12],
-                     f"git diff {self.local[:12]} {self.head[:12]}", f"rework {self.cid}", "abra outro PR"):
+                     f"git diff {self.local} {self.head}", f"rework {self.cid}", "abra outro PR"):
             self.assertIn(part, message)
 
     def test_extra_commit_in_the_head(self):
@@ -375,7 +375,7 @@ class TestMessageCommandsCloseTheCard(Scenario, Blocked):
         args = ("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
         message = self.err(*args)  # commit intermediario da lista do PR: exact recusa
         for part in ("difere do codigo verificado", self.local[:12], self.head[:12], "repita o unblock",
-                     f"git diff {self.local[:12]} {self.head[:12]}", "apenas no backup", "unblock sem --pr",
+                     f"git diff {self.local} {self.head}", "apenas no backup", "unblock sem --pr",
                      f"unblock {cid} --reason"):
             self.assertIn(part, message)
         self.assertNotIn("rework", message)
@@ -821,7 +821,8 @@ class TestNoProofNoPass(Scenario, Blocked):
                     self.git(self.wt, "switch", "-q", "--detach")
                 before = self.stored(cid)
                 message = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
-                for part in ("nao esta na branch", f"switch factory/{cid}"):
+                # com o rebase parado a mensagem nao traz saida: ela vem na repeticao (FF-015)
+                for part in ("nao esta na branch", "termine ou aborte" if backend else f"switch --no-overwrite-ignore factory/{cid}"):
                     self.assertIn(part, message)
                 self.assertEqual(self.stored(cid), before)
 
@@ -845,18 +846,17 @@ class TestNoProofNoPass(Scenario, Blocked):
         self.assertIsNone(F.off_branch_worktree(self.cid))
         F.require_clean_worktree(self.cid)
         self.git(self.wt, "switch", "-q", "--detach")  # ninguem na branch: volta a recusar
-        self.assertIn(f"switch factory/{self.cid}", self.refused_clean())
+        self.assertIn(f"switch --no-overwrite-ignore factory/{self.cid}", self.refused_clean())
 
-    def test_14_named_folder_off_a_busy_branch_says_remove_or_rename(self):
+    def test_14_named_folder_off_a_busy_branch_says_move(self):
         self.start()
         extra = self.tmp / f"copia de {self.cid}"
         self.git(self.repo, "worktree", "add", "-q", "--detach", str(extra), self.branch_name)
         message = self.refused_clean()
         self.assertNotIn("switch", message)
-        self.assertIn("renomeie", message)
-        command = next(p for p in message.split("`") if p.startswith("git worktree remove"))
+        command = next(p for p in message.split("`") if p.startswith("git worktree move"))
         parts = shlex.split(command)
-        self.assertEqual(Path(parts[-1]).resolve(), extra.resolve())
+        self.assertEqual(Path(parts[-2]).resolve(), extra.resolve())
         self.git(self.repo, *parts[1:])  # o comando sugerido funciona
         F.require_clean_worktree(self.cid)
 

@@ -20,7 +20,7 @@ CARD, BACKUP, FIX = f"factory/{CID}", f"backup/{CID}-r1", f"fix/{CID}-r1"
 # iguais aos do chief-of-staff.md (etapa 7); test_text_has_the_commands confere
 FETCH = "git -C <wt> fetch origin"
 RENAME = "git -C <wt> branch -m factory/<id> backup/<id>-rN"
-RECREATE = "git -C <wt> switch --no-track -c factory/<id> origin/<base>"
+RECREATE = "git -C <wt> switch --no-overwrite-ignore --no-track -c factory/<id> origin/<base>"
 DIFF = "git -C <wt> diff --binary --output=/tmp/<id>.patch origin/<base>...backup/<id>-rN"
 APPLY = "git -C <wt> apply --3way /tmp/<id>.patch"
 EXCLUDE = "--exclude=<arquivo>"
@@ -142,6 +142,30 @@ class TestConflictWithBase(GitRepos):
             head = self.git(self.wt, "rev-parse", "HEAD").strip()
             self.assertEqual(self.git(self.bare, "rev-parse", f"refs/heads/{FIX}").strip(), head)
             self.assertEqual(self.git(self.bare, "rev-parse", f"refs/heads/{CARD}").strip(), old_head)
+
+    def test_ignored_file_tracked_by_the_base_is_preserved(self):
+        self.card_branch({".gitignore": ".env\n"}, {"b.txt": "card\n"})
+        (self.repo / ".env").write_bytes(b"base\n")
+        self.git(self.repo, "add", "-f", ".env")
+        self.move_base({})
+        (self.wt / ".env").write_bytes(b"local\n")
+
+        self.ok(FETCH)
+        self.ok(RENAME)
+        r = self.doc(RECREATE)
+        self.assertNotEqual(r.returncode, 0, "o switch sobrescreveu o arquivo ignorado")
+        self.assertEqual(self.read(".env"), "local\n")
+        self.assertEqual(self.branch(), BACKUP)
+
+        # a saida do roteiro: tirar o arquivo do caminho e repetir o mesmo comando
+        (self.wt / ".env").replace(self.tmp / "env-local")
+        self.ok(RECREATE)
+        self.assertEqual(self.branch(), CARD)
+        self.assertEqual(self.read(".env"), "base\n")
+        self.ok(DIFF)
+        self.ok(APPLY)
+        self.assertEqual(self.status(), ["A  b.txt"])
+        self.assertEqual((self.tmp / "env-local").read_bytes(), b"local\n")
 
     def test_file_deleted_in_base(self):
         self.card_branch({"apagado.txt": "um\n", "b.txt": "um\n"}, {"apagado.txt": "card\n", "b.txt": "card\n"})

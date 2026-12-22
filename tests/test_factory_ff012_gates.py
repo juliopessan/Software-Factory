@@ -144,7 +144,7 @@ class TestDivergedMessage(Review):
         F.save(card)
         fake_github.install(self, local=sha)
         msg = self.err("gate", cid, "merge", "approve", "--by", "joana")
-        for part in (f"git diff {sha[:12]} aaaaaaaaaaaa", f"factory.py rework {cid}",
+        for part in (f"git diff {sha} aaaaaaaaaaaa", f"factory.py rework {cid}",
                      f"git branch -m factory/{cid} backup/{cid}-{sha[:12]}",
                      f"git fetch origin pull/1/head:factory/{cid}", "abra outro PR"):
             self.assertIn(part, msg)
