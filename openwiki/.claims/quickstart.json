@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e5875841c4e6860c680acbdb5bdc9cfef1ad64af47f0f20ad6a91acd5f1df759",
+  "pageVersion": "sha256:64a6bb7e8f671f26338e1974cf0b271a5a925be55266e5efe6cfbb5985f9dd2c",
   "claims": [
     {
       "id": "claim_ddbfd25d30d64f04910ca0915f3135bb",
@@ -21,8 +21,8 @@
       "statement": "Os testes do produto rodam com python3 -m unittest nos módulos tests.test_orders, tests.test_product_live e tests.test_product_screen; o job product-tests do CI os executa, mas é dispensado em PR cuja mudança é só em openwiki/, docs/ ou README.md, e sem CI observado ficam NOT_RUN.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L101-L127",
-          "version": "repo-lines-v1:sha256:1729ddc03a5bec68fab4e645d4364f3d258aa594f096b56a14491ab09b2995d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxODFiMjE3MjUyYTM4NTg4MmQwMDkyNzk2NTI4YTY2ODFhNGRlNDU0NTRhN2JlNWY5MzUxZDlhZDE0N2U1NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNzM3NzRjODQ2NzM0OWQyZjI4Yzk0OTNkYTRhMTdkYjRlMzBmNmQ3MTU4Y2I5NjExZTQ0NDY0ZjNiODBlM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NDlkMmUzYzYwNDgxZjFjODBlNjg3NDk4N2U3MjUzZDU4ZjdmOGE5NWEzNjY3ODk3OTBiYzY4ZWJhNGM5YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNGQ5Yjk5MDIyYzY5MTIzMjhjYWZjN2RlYzRlZTBmZGE4NWM1ZGM4MmRjMWUyMzk4YzA4ZWYxNTlhZTFkNGEifQ"
+          "resource": "repo://.github/workflows/ci.yml#L91-L119",
+          "version": "repo-lines-v1:sha256:4738fec00828663dea05a5409500577b754170b7a7871be63f20fc534ba905b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxODFiMjE3MjUyYTM4NTg4MmQwMDkyNzk2NTI4YTY2ODFhNGRlNDU0NTRhN2JlNWY5MzUxZDlhZDE0N2U1NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGM1NTA4YzJkYmQzYTY1NDdmZjJmMWQxYWNiNDMxNWIxNGNhYWRiMDFjOTI2NWNiNWU4OGZlMjgxZDY1MmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NDlkMmUzYzYwNDgxZjFjODBlNjg3NDk4N2U3MjUzZDU4ZjdmOGE5NWEzNjY3ODk3OTBiYzY4ZWJhNGM5YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5NzVmMGQ2MGU3Yjg0MzczYjk3NzhjOWFlNDliMGQ3ZTMxNDcxNjFkYTU3OWRhZTJmYTUyNjEwMzk5YTAyMTcifQ"
         },
         {
           "resource": "repo://README.md#L42-L42",
@@ -137,8 +137,12 @@
       "statement": "Os checks obrigatórios do CI são travas (identificação, branch-protection, workflow-lint e wiki-check como passos), factory-tests e product-tests.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L22-L80",
-          "version": "repo-lines-v1:sha256:a46343315963a0af724ad06092ff087a0534450bfeb430dae1bd6a2b989b69a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ZDgwMTU0ZWQ0MmZjNWM3NzliMTMzMTU3OGI1OGI4OWM4MDFlYWNlNzRmMjRjZDQ4ZWI0YTIzNTc5NDBhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZTE3YTg1NjQ2NzRjYzUzNWRkY2RlMzllMmQ5N2UyYTdmYjA2MWRmYzVkZTUwNDkzMGIzNTRmOTc3YzY0ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmNDMwNDY5MjliOTVjM2Y4YTQxMWJlMjVmNWI2YzkwZDg5N2IzYjdhNmVkODNmODdhZmE1NDhmYjdhMWRhY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhMzQzYzMyMWVkNTA2Yjg1OWRiNjMzZGUzZjdiMTRmZDFhY2FmNzIzYjZiYzgwN2I4ZmQ4ZDZlMTFlYTQ4N2EifQ"
+          "resource": "repo://.github/workflows/ci.yml#L21-L75",
+          "version": "repo-lines-v1:sha256:3ddd3ea048cbb77d4279ce0d940be93ad8bc6cbea973489b1e7dbf7008a9c1e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4ZmIzZDQyMGEyOGE5MjQxOWI5YmEzNGNiZjU1MGVlMzIyNTJhMDlhNWZjMmRiZGJiN2VjNDk2MjdkOTZjNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzOWNmNDE2ZjBlYzkzYTc4ZjM1MDM2NzE4YWU1ZDUxODNhODhmZmJjYjhmOGRkZDlkYmUwNTZmMjJlODAxNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5YzFiNDdlNTc0MmE4Y2MwNjEwZmVlY2JlZjkwYzFmNjBiN2YzYmM4NzQ4YWZiMzNkNjI0ODlkNDEzYzI4ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkYmI4MjJhMTg1NjlmYTI2MTg3N2RmNjY3MTI0NGU0MmU5MDQ5NjRhNmUwZDRlMzQyNDI2NTQ5MTA5ZTU4NWIifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml#L91-L92",
+          "version": "repo-lines-v1:sha256:3a546601234c7dd814e51650e929c39140f09a4ce0769dcb95007fcd66ffdae4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE4MWIyMTcyNTJhMzg1ODgyZDAwOTI3OTY1MjhhNjY4MWE0ZGU0NTQ1NGE3YmU1ZjkzNTFkOWFkMTQ3ZTU1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhjZGQ1OTY1NzBmOTQ0ZTJkZWNjMWRiODZjMDdlYWI2OTc5ZTUxYzg5ZTJiNTFkNzU0MTk1YTIyNWVmMGNiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDc0OWQyZTNjNjA0ODFmMWM4MGU2ODc0OTg3ZTcyNTNkNThmN2Y4YTk1YTM2Njc4OTc5MGJjNjhlYmE0YzlhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU2ZTdmOWM4NzlhMzU1YzM1YTVkNDMzM2Y3MzVkOGIxNzM0MWQ4Y2YxZjEzZGYxMGM3YzU5YWFiYzExNGEzOCJ9"
         },
         {
           "resource": "repo://factory/branch_wall.py#L12-L12",
@@ -151,22 +155,32 @@
       "statement": "PR só de produto (com ou sem docs, README ou openwiki) dispensa factory-tests e cross-platform; sem identificação bem-sucedida com 'false' explícito eles rodam, e push na main roda tudo.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L140-L145",
-          "version": "repo-lines-v1:sha256:aa0a5d4de4816b55876fd1a8eb2fb5cd9c55309292d57a2937b200e43504fdd0:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhiOTEyZDRlNTk0NzU5ODY3Yzg0MTVmMTVmOTFmNjJmYzhhOWNhYjYxOTBjNjgzYThjMDI1MWUzMjYzNTNiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYwNTg0NThiYmExMTc4NmQyNGU4ZGM4NjdlZTIyNzExZWNjMjgxMDBlZjI5MDhlOTRkYWY3ZmI3YTE3NTdjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzIzMTI0YTJhYTI5NDEwMDVhYzMxMGYxOWUwOGEyYWE1NmQwZGUwMGU2NzA4YjIzOTNhYmMzMmJmZjlmMTMyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY4MTNkNWM1N2YyMmQxZTkxYjFiZTZiYzIzZWRiZWVkMmQyMDBhMmYxZjUwNjNmZGI1MGFmMzg3NDMwOGQzNSJ9"
+          "resource": "repo://.github/workflows/ci.yml#L133-L134",
+          "version": "repo-lines-v1:sha256:6729993b27c616523ca60b23b96736f0933abf89d3cd7532ddc3fcd563639c22:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY1NDQyY2NmNDAyZGU5Y2NhM2UzNjZkZWFkNTZjNGE4NTAxMzI2ZmU0NTA1Y2ZhYjBkYjRkOGFmZmU1OWQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI4OWI5ZDg5MDA4YjU4NjlmYTVmYWIxNmVlNjNiZTBmNjQyZGFiMmVhYzhiM2Q4ZDZmNzQ4NzcwZjk2NTU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzE3NDBhZDk5YmM3MjY1NTY2YWE5MTBhYTNlMmM1MmVjY2ViZDk3MDkzZDkwN2FiZmY1ZjkzOThmYWY1OTdjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY4MTNkNWM1N2YyMmQxZTkxYjFiZTZiYzIzZWRiZWVkMmQyMDBhMmYxZjUwNjNmZGI1MGFmMzg3NDMwOGQzNSJ9"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml#L82-L87",
-          "version": "repo-lines-v1:sha256:f1de3d993dc2c53661a51a9499ef0769837b923ced3b2e213b7b8dc2565956e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTcxM2RhZDEzNDAxNDEyZjY1YzE4MGYyZWQ2MTQ1MDNiODE5OGUwZmM1MDE5ODU2MzI5ODM1M2M2YjVlNWQwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYwNTg0NThiYmExMTc4NmQyNGU4ZGM4NjdlZTIyNzExZWNjMjgxMDBlZjI5MDhlOTRkYWY3ZmI3YTE3NTdjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg1YWExZDNjZTZkOGUwZTUxZDhkYmQzNGFhNzcxZWMzZjkwZDBlNDJiNTgwN2MzMGEwZTg3NTRlODA5YzljMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M5NGFjMWUwYzY0YmM2Mjk3YTE2NTU4MTFhYWJiZDdlMDA5Y2NlZTU2MDk2NTY1MzRjMzE4ZGVmY2I0ZmRmOSJ9"
+          "resource": "repo://.github/workflows/ci.yml#L76-L78",
+          "version": "repo-lines-v1:sha256:adbb822a18569fa261877df6671244e42e904964a6e0d4e342426549109e585b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Q5Yzk0NzU0YmJlZjI3ZDA2N2UyZTczMTU5M2Q2MmZlZGU0ZTgxYThhNGUwMjgxNzdmYjA4MThjMjY2OWY4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI4OWI5ZDg5MDA4YjU4NjlmYTVmYWIxNmVlNjNiZTBmNjQyZGFiMmVhYzhiM2Q4ZDZmNzQ4NzcwZjk2NTU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTBjMWZjZjI4NGRhYjIxZDM2ODVjYTdkNjZhN2E0M2RhNTZjNjdhZTQyNzdmN2MyY2I4YzZlMDNjZjYyMzA0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M5NGFjMWUwYzY0YmM2Mjk3YTE2NTU4MTFhYWJiZDdlMDA5Y2NlZTU2MDk2NTY1MzRjMzE4ZGVmY2I0ZmRmOSJ9"
         },
         {
           "resource": "repo://factory/ci_identify.py#L65-L82",
           "version": "repo-lines-v1:sha256:e0e04ab1ef5b73bc3de83be06be5bf32bbc9b60aab0f60fac4fabad038c33181:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYWRlYTkzZDE3MDE0NTI3YWU2NGNjYmU2YWRmN2EzNzA4MjQ2MDAwMmMwMGUwMDI0ZjkwYjBmNDkxY2FhYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZWVkMDk2ZjlmZTFhODdjZTM5OTQwZjgzODZkYTM5YmYwZDMzNGQ5YTBjYjQzNzE0MGQ2MjliNzlhNGFkZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxZGUyODAxNjllN2RlNDg4ZWJkYjE4YTFiNWViYTdmZmZkYjU1NGVhYjk1Y2NiYWYxNTkxM2Y1MzVlZGI1NzAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6b123e6b7f984752849d4dcbc053a264",
+      "statement": "O CI roda quando o PR é aberto, reaberto, atualizado ou sai do rascunho, no push na main e por execução manual; revisão ou comentário no PR não o dispara.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L5-L10",
+          "version": "repo-lines-v1:sha256:101672527e2fa893ff6329b5e66607036b06a65648a09d48cf3b37e1701218c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk2ZGM0ODE0OWY1YTgzZDFlZDZkYmIzOWJiYzdlMmI5MDJhYTNkMzRkNmJkNWFlNGIyOTFiNjhkZjBjYTc5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YyZmE3M2YwNzA0ODlkOTcyNGEwMjlkZmI1MDJhYTA4ODUwN2QwODU3OWJiYmNjOTRlZDkzNWMxYTA1MzMxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODg1NzRlZjIyNzE3MzBkY2U2Zjc0MDNhMjRhZmVmMGZiMWUwOTdkZTE4MzZhNWY3MGQyYzUwYWZjMWM3NDNhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2UyNzQyMjRlOTgyODgxZDk4MWI4YWRkZmRkYzk4ODBiMmYxZDA3ODAzMTVkNzBkNWQ1MTkxYzc1Zjk1YTViMiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T01:07:08.740Z"
+    "at": "2026-12-23T10:07:38.500Z"
   }
 }
