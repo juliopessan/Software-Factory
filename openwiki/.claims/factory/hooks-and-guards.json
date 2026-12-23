@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:38e53aa320a8640ad2426e7ab9b3cf87bba909d3bc41490bf9d06e93df1e4d7d",
+  "pageVersion": "sha256:b5cf7c86e03846207b4154c83eecb129a9c08548bdf584cb6630a829d9d79b14",
   "claims": [
     {
       "id": "claim_add7a15f79bc4f4b8ac3a3e634ec45c4",
@@ -220,11 +220,11 @@
     },
     {
       "id": "claim_5881e9535f8541b0b2afec6ec6a7d389",
-      "statement": "factory/branch_wall.py confere que as regras da main exigem pull request e os checks identify, factory-tests, product-tests, workflow-lint, wiki-check e branch-protection e barram force-push e deleção; zero aprovações exigidas é aceito.",
+      "statement": "factory/branch_wall.py confere que as regras da main exigem pull request e os checks travas, factory-tests e product-tests e barram force-push e deleção; zero aprovações exigidas é aceito.",
       "evidence": [
         {
-          "resource": "repo://factory/branch_wall.py#L12-L54",
-          "version": "repo-lines-v1:sha256:5c1e2148831b32f36dde4039d7c112aed560c93e9056bd39c812b3be56d75e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YjcwYTcyMWU4ZDY1MzgwMjFlYmM3Y2VlYzYxN2NlNmQwZDllOGU4ZjMxMjIyNDIyODM4NWE1ZjVlNmEyZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NzU3NGNmYzVjZTgxNGExYzM4NjdmMGE2NTNmZmUzMGJiZDU1ODI1YjVkOTc4OGJhY2QxNjViODhmNjUwOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZjFiZmEyMjNiOGU0OGIwMTRmNzY1MjIxZWMxNDM0Zjk3NWNiMjVmNGVjMzYzMjkwNjcxNzk4NWIxMDY0MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMGMxMzA4MmZhNjYxNjdhNDQ4N2E0ZDI5YTVjYjY4YTdhZDUwYjU0NzUyN2Q3MzAwMGUyYTMxNDljNTJmNTMifQ"
+          "resource": "repo://factory/branch_wall.py#L12-L47",
+          "version": "repo-lines-v1:sha256:b8ec6c108f7a6c1c340a684994b848badc9a2fc9fcded76c055ecf20a711399b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NWNiNzNjNzBiZTlkNmRhYTljNDQyN2M1NGMxYTgwN2VjN2JmMzhmNTc3ZmVjYWE4ZWRmNWI2ZGExZjBkYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NzU3NGNmYzVjZTgxNGExYzM4NjdmMGE2NTNmZmUzMGJiZDU1ODI1YjVkOTc4OGJhY2QxNjViODhmNjUwOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZjFiZmEyMjNiOGU0OGIwMTRmNzY1MjIxZWMxNDM0Zjk3NWNiMjVmNGVjMzYzMjkwNjcxNzk4NWIxMDY0MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMGMxMzA4MmZhNjYxNjdhNDQ4N2E0ZDI5YTVjYjY4YTdhZDUwYjU0NzUyN2Q3MzAwMGUyYTMxNDljNTJmNTMifQ"
         }
       ]
     },
@@ -275,7 +275,7 @@
           "version": "repo-lines-v1:sha256:9b70d47950cf203f5d38be15f6061d088a45095fc2ca7942c00deea37cd5eaf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YmY1OTFjYzMyMGJiODVlMjNiYWJkZDY1YmM2NzFiMTZkNDFmNzRkOTgxNWYyYjIzZDhhNTViMTBiOTQ0ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmM0NzExZWNjYTA0NTBhZmM4MzI3NzlhODg2NzZhN2M2OTYwZmEzZGE1YWY0MTBlZTAyZDFlMDE1MTU5MWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1MjVhZDI3ODAxM2ZjMmNkYmE0ZjZkNTA2Y2NjY2RhNmU1M2FmODMxOTNkM2I3ZjIzMjA0NjFiZmI1NjFkODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMmI1NmRlNWJjODFjOThkZWM2YWVlOGVmYjcxZDg3ODAwNWE4YzQ3NGJjNWE5N2Q0ZDg5OTg2ZmQyOTEyYTcifQ"
         },
         {
-          "resource": "repo://docs/specs/factory-spec.md#L169-L170",
+          "resource": "repo://docs/specs/factory-spec.md#L171-L172",
           "version": "repo-lines-v1:sha256:bfcfbd6d1545b1eff20bc89d516bca6436da8f2ba8570fdcc63eda5f7510e90c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyMTY4NTA5MjgzOWZlM2NhY2QwMDk2ODA5NzJkMDQ1M2M3MmYxYWE4MzlhMGZiOWI5YzExNTdhMTJmNGVhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdjYjc5MmZlYTYyY2ZmYzJjMzA3NWFlYmMyODk0NTMyNTU1ZWFjNjQ2NmQxMWU1NTYwODNkNjI4ZWJlN2UxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRjZmMwMDE5NDhjMzkwNDE0MjQwOWQxNTZhYjVkOWI5Y2YzOWNhYzliM2ZkZWZkZDhjYjllZjFhOTIzNmZmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I5YzZjMTIzYjAzM2EyMzEzMTY0NDM4ZjIzMDI5NjlmNWZlZmVhOTJiYzBlMjA3ZDM4YmNkMGU1ZWU4OGEzOSJ9"
         }
       ]
@@ -381,6 +381,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T23:52:20.917Z"
+    "at": "2026-12-23T01:07:08.740Z"
   }
 }

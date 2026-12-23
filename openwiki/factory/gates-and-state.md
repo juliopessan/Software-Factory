@@ -7,6 +7,8 @@ sources:
   - resource: repo://factory/factory.py
   - id: openwiki-source-6e4f53f4ea0f06fbb2f98210
     resource: repo://.claude/agents/chief-of-staff.md
+  - id: openwiki-source-26472d296f4280d8c7abb2bd
+    resource: repo://.claude/agents/qa.md
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
   - id: openwiki-source-1b82c0f101fa113faf1a9049
@@ -19,8 +21,8 @@ sources:
     resource: repo://tests/test_conflict_procedure.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T23:52:20.917Z
-generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
+    at: 2026-12-23T01:07:08.740Z
+generated: { by: "claude-code", at: "2026-12-23T01:07:08.740Z" }
 ---
 
 # Estados, gates e retentativas
@@ -97,11 +99,15 @@ A fábrica exige git 2.38 ou mais novo. O `doctor.py` acusa erro com git menor. 
 - um falhou: `FAIL`;
 - nenhum falhou e um não rodou: `NOT_RUN`, com nota dizendo qual. Job ainda na fila depois dos obrigatórios, ou encerrado sem runner (aparece como `fail`, mas sem nenhum passo), também é `NOT_RUN`.
 
+Em PR só de produto os jobs são pulados, e o registro é `NOT_RUN` com a nota "PR so de produto".
+
 É registrado em `qa` e de novo em `review`, para o SHA final. Depois de um `FAIL` registrado em `qa` ou `review` na rodada, só um `PASS` `ci` registrado em `review` libera: um `NOT_RUN` posterior não desfaz a falha. Um `FAIL` de `review` continua vigente após o `rework`, então o resultado do commit novo é registrado ainda em `qa`.
 
 ## Retentativas e rodada nova
 
 `cmd_rework` devolve um card de `qa` ou `review` para `build` com o motivo, no máximo `MAX_ATTEMPTS` (2) vezes; a terceira bloqueia o card. Recusa que manda `rework` sem tentativa sobrando mostra também o `unblock` que vem depois.
+
+Pela régua dos agentes (regra de prompt, não trava do CLI), `FAIL` e `rework` exigem achado `blocker` ou `high` real com caso concreto que reproduz, critério de aceite não cumprido (que conta como `high`) ou check obrigatório da CI vermelho; `medium`, `low` e `info` viram pendência (`followup`).
 
 `cmd_replan` serve para quando falta uma fatia no plano: leva o card de `build` ou `qa` de volta a `ready`, exige `--reason`, devolve o gate `implementation` a pendente, guarda o plano antigo em `replans` e limpa as fatias. É preciso aprovar o gate de novo e rodar `plan` com as fatias completas. Depois de excedido o limite de retentativas, `replan` em `qa` é recusado, com ou sem `FAIL`: use `rework`.
 
@@ -190,7 +196,7 @@ Nas mensagens do `wt.sh`, caminho com credencial ou caractere de controle sai ma
 A saída depende do estado:
 
 - **Operação parada** (rebase, merge, cherry-pick, revert, `git am` ou entrada não mesclada): a mensagem só pede para terminar ou abortar a operação, resolver os conflitos e repetir.
-- **Branch em checkout em outro worktree:** a pasta extra sai do caminho com `git worktree move <pasta> <pasta>-extra`, que não apaga nada.
+- **Branch em checkout em outro worktree:** a pasta extra sai do caminho com `git worktree move <pasta> <pasta>-extra`, que não apaga nada; se ela estiver travada, `git worktree unlock` vem antes do `move`.
 - **Demais casos:** `git stash push -u`, se houver pendência, e `git switch --no-overwrite-ignore`, que recusa sobrescrever arquivo ignorado.
 
 Nos dois últimos, commit fora de toda branch, remote e tag ganha antes `git branch backup/<id>-<sha>`. Pasta registrada e apagada: a mensagem pede `git worktree remove <pasta>`, com `git worktree unlock` antes, se travada.

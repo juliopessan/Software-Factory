@@ -10,14 +10,16 @@ sources:
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-f0713b0ddc621cc598611676
     resource: repo://docs/specs/factory-spec.md
+  - id: openwiki-source-5b69920faeeea40dffc02706
+    resource: repo://factory/branch_wall.py
   - id: openwiki-source-5dee345929f96fd5370340ec
     resource: repo://factory/ci_identify.py
   - id: openwiki-source-ab08eaf3fae4a8af42806971
     resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T23:52:20.917Z
-generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
+    at: 2026-12-23T01:07:08.740Z
+generated: { by: "claude-code", at: "2026-12-23T01:07:08.740Z" }
 ---
 
 # Quickstart
@@ -36,8 +38,9 @@ O repositório junta duas coisas: um **produto de exemplo** (API de pedidos em P
 ## Comandos essenciais
 
 - Rodar a fábrica: `claude --agent chief-of-staff` (o orquestrador precisa ser o agente principal).
-- Testes do produto: `python3 -m unittest tests.test_orders tests.test_product_live tests.test_product_screen`. O job `product-tests` do CI os executa, mas é dispensado quando a mudança é só em `openwiki/`, `docs/` ou `README.md`; sem CI observado, ficam `NOT_RUN`.
+- Testes do produto: `python3 -m unittest tests.test_orders tests.test_product_live tests.test_product_screen`. O job `product-tests` do CI os executa, mas é dispensado em PR cuja mudança é só em `openwiki/`, `docs/` ou `README.md`; sem CI observado, ficam `NOT_RUN`.
 - Testes da fábrica: `python3 -m unittest discover -s tests`.
+- Checks obrigatórios do CI: `travas` (identificação, `branch-protection`, `workflow-lint` e `wiki-check` como passos), `factory-tests` e `product-tests`. PR só de produto (com ou sem `docs/`, `README.md` ou `openwiki/`) dispensa `factory-tests` e `cross-platform`; se a identificação falhar ou não der um `false` explícito, rodam, e push na `main` roda tudo.
 
 ## Mapa rápido
 
