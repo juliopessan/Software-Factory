@@ -8,7 +8,7 @@ Como o time usa a Software Factory no VS Code (extensao do Claude Code, login po
 - **Fim de linha**: `.gitattributes` forca LF. CRLF quebra `wt.sh` e os hooks no checkout do Windows.
 - **Lock do estado**: `fcntl` (macOS/Linux) ou `msvcrt` (Windows). Sem nenhum dos dois a Factory **recusa** escrever estado.
 - **Diagnostico**: `python3 factory/doctor.py --text` (somente leitura) diz o que falta e como consertar.
-- **CI**: o job informativo `cross-platform` roda a suite em macOS e Windows (nao e check obrigatorio). Enquanto o Windows nao ficar verde de forma estavel no CI, trate o **Windows nativo como experimental**; WSL equivale a Linux.
+- **CI**: o job informativo `cross-platform` (nao e check obrigatorio) roda a suite em Windows nos PRs que nao sao so de produto, e em macOS e Windows por execucao manual e uma vez por semana. Enquanto o Windows nao ficar verde de forma estavel no CI, trate o **Windows nativo como experimental**; WSL equivale a Linux.
 
 ## Requisitos por sistema
 | | macOS | Windows |

@@ -38,9 +38,9 @@ class TestClassify(unittest.TestCase):
         self.assertTrue(wf["touches_workflows"])
         self.assertTrue(C.identify([".claude/settings.json"], "", "")["touches_agents"])
         empty = C.identify([], "", "")
-        self.assertEqual((empty["kinds"], empty["run_product_tests"], empty["run_factory_tests"]), ([], False, True))
+        self.assertEqual((empty["kinds"], empty["run_product_tests"], empty["run_cross_platform"]), ([], False, True))
 
-    def test_factory_tests_are_skipped_only_for_product_prs(self):
+    def test_cross_platform_is_skipped_only_for_product_prs(self):
         cases = [
             (["src/api/orders.py", "tests/test_orders.py"], False),
             (["src/ui/filters.js", "docs/specs/feature-map.json", "openwiki/a.md"], False),
@@ -51,7 +51,7 @@ class TestClassify(unittest.TestCase):
             ([], True),
         ]
         for paths, expected in cases:
-            self.assertIs(C.identify(paths)["run_factory_tests"], expected, paths)
+            self.assertIs(C.identify(paths)["run_cross_platform"], expected, paths)
 
     def test_no_factory_test_is_classified_as_product(self):
         product = [p.name for p in (ROOT / "tests").glob("*.py") if C.categorize(f"tests/{p.name}") == "product"]
@@ -72,7 +72,7 @@ class TestOutputsAreClosedDomain(unittest.TestCase):
         info = C.identify(["openwiki/a.md"], "feature/x\nfoo=bar", evil)
         lines = C.github_output_lines(info)
         keys = [l.split("=", 1)[0] for l in lines]
-        self.assertEqual(keys, ["card", "kinds", "only_wiki", "only_docs", "run_product_tests", "run_factory_tests", "touches_workflows", "touches_agents", "wiki_refresh"])
+        self.assertEqual(keys, ["card", "kinds", "only_wiki", "only_docs", "run_product_tests", "run_cross_platform", "touches_workflows", "touches_agents", "wiki_refresh"])
         self.assertTrue(all("\n" not in l for l in lines))
         self.assertIn("run_product_tests=false", lines)                              # a injecao nao mudou o valor
         self.assertEqual(sum(l.startswith("run_product_tests=") for l in lines), 1)  # e nao criou uma 2a chave

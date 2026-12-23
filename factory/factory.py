@@ -75,7 +75,6 @@ WIKI_DOCS = ("CLAUDE.md", "AGENTS.md")
 WIKI_WORKFLOW = ".github/workflows/openwiki-update.yml"
 WIKI_BLOCK_RE = re.compile(rb"(\r?\n)?<!-- OPENWIKI:START -->.*?<!-- OPENWIKI:END -->(\r?\n)?", re.S)
 CI_CHECK = "ci-pr"  # todos os checks obrigatorios do PR com success (vale tambem em card so de docs)
-PLATFORM_CHECK = "cross-platform"  # macOS e Windows: fora dos checks obrigatorios do GitHub
 PR_KINDS = ("pr", "draft-pr")
 PR_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100})"
                        r"/pull/([1-9][0-9]{0,9})/?")
@@ -503,26 +502,12 @@ def review_check(card, name):
 
 def require_ci(card, what="entrega pr"):
     """Entrega pr e gate merge: ci-pr em PASS ci (product-tests nao basta: passa mesmo com factory-tests
-    vermelho) e cross-platform em PASS ci ou em NOT_RUN com nota; apos um FAIL em qa ou review na rodada, so PASS ci."""
-    for name in (CI_CHECK, PLATFORM_CHECK):
-        e = review_check(card, name) or {}
-        if e.get("status") == "PASS" and e.get("kind") == "ci":
-            continue
-        if name == PLATFORM_CHECK:
-            if e.get("status") == "FAIL":
-                raise FactoryError(f"{what} bloqueada: {name} em FAIL; para corrigir: "
-                                   f"{rework_step(card, f'{name} em FAIL')}")
-            # o historico da rodada, nao so a vigente: um NOT_RUN posterior nao desfaz a falha
-            if any(x["status"] == "FAIL" and x.get("column") in ("qa", "review") and check_key(x["check"]) == check_key(name)
-                   for x in card["evidence"][round_start(card):]):
-                raise FactoryError(f"{what} bloqueada: {name} teve FAIL em qa ou review nesta rodada; "
-                                   f"so um PASS ci registrado em review libera (ou {rework_step(card, f'{name} em FAIL')})")
-            if e.get("status") == "NOT_RUN" and e.get("note", "").strip():
-                continue
-        extra = ' (se um sistema nao rodou: --status NOT_RUN --note "qual e por que")' if name == PLATFORM_CHECK else ""
-        raise FactoryError(f"{what} exige PASS do {name} desta rodada, registrado com o card em review: "
-                           f"python3 factory/factory.py evidence {card['id']} --check {name} --status PASS "
-                           f"--kind ci --ref <URL da execucao>{extra}")
+    vermelho)."""
+    e = review_check(card, CI_CHECK) or {}
+    if e.get("status") != "PASS" or e.get("kind") != "ci":
+        raise FactoryError(f"{what} exige PASS do {CI_CHECK} desta rodada, registrado com o card em review: "
+                           f"python3 factory/factory.py evidence {card['id']} --check {CI_CHECK} --status PASS "
+                           f"--kind ci --ref <URL da execucao>")
 
 
 # ------------------------------------------------------------- prova de merge

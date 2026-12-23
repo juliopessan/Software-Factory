@@ -1,4 +1,4 @@
-"""FF-013: worktree limpo no gate merge, done reconfere o commit, mensagem do rebase e cross-platform."""
+"""FF-013: worktree limpo no gate merge, done reconfere o commit, mensagem do rebase."""
 import subprocess
 import sys
 import tempfile
@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "factory"))
 sys.path.insert(0, str(ROOT / "tests"))
 import factory as F  # noqa: E402
 import fake_github  # noqa: E402
-from test_factory_ff009 import PR, RUN, Review  # noqa: E402
+from test_factory_ff009 import Review  # noqa: E402
 
 REAL_WORKTREE_CHANGES = F.worktree_changes  # capturada antes de qualquer fake
 
@@ -148,70 +148,6 @@ class TestDivergedMessage(Review):
                      f"git branch -m factory/{cid} backup/{cid}-{sha[:12]}",
                      f"git fetch origin pull/1/head:factory/{cid}", "abra outro PR"):
             self.assertIn(part, msg)
-
-
-class TestCrossPlatform(Review):
-    def evidence(self, cid, check="cross-platform", status="PASS", kind="ci", note=""):
-        self.assertEqual(self.run_cli("evidence", cid, "--check", check, "--status", status,
-                                      "--kind", kind, "--ref", RUN, "--note", note), 0)
-
-    def deliver(self, cid):
-        return self.run_cli("delivery", cid, "--kind", "pr", "--url", PR)
-
-    def with_ci(self):
-        cid = self.in_review()
-        self.evidence(cid, "ci-pr")
-        return cid
-
-    def test_missing_refuses_with_ready_command(self):
-        cid = self.with_ci()
-        msg = self.err("delivery", cid, "--kind", "pr", "--url", PR)
-        self.assertIn(f"evidence {cid} --check cross-platform --status PASS --kind ci --ref", msg)
-        self.assertEqual(F.load(cid)["delivery"], [])
-
-    def test_results(self):
-        cid = self.with_ci()
-        for status, kind, note, rc in (("NOT_RUN", "ci", "", 1), ("NOT_RUN", "ci", "  ", 1), ("PASS", "read", "", 1),
-                                       ("NOT_RUN", "ci", "runner nao iniciou", 0), ("FAIL", "ci", "", 1),
-                                       ("NOT_RUN", "ci", "runner nao iniciou", 1), ("PASS", "ci", "", 0),
-                                       ("NOT_RUN", "ci", "runner nao iniciou", 1)):
-            with self.subTest(status=status, kind=kind, note=note):
-                self.evidence(cid, status=status, kind=kind, note=note)
-                self.assertEqual(self.deliver(cid), rc)
-
-    def test_recorded_in_qa_does_not_count(self):
-        cid = self.ready_approved()
-        self.run_cli("move", cid, "build")
-        self.run_cli("move", cid, "qa")
-        self.evidence(cid)
-        self.verified(cid)
-        self.run_cli("move", cid, "review")
-        self.evidence(cid, "ci-pr")
-        self.assertEqual(self.deliver(cid), 1)
-
-    def test_previous_round_does_not_count(self):
-        cid = self.with_ci()
-        self.evidence(cid)
-        self.run_cli("rework", cid, "--reason", "mudar")
-        self.run_cli("move", cid, "qa")
-        self.verified(cid)
-        self.run_cli("move", cid, "review")
-        self.evidence(cid, "ci-pr")
-        self.assertEqual(self.deliver(cid), 1)
-
-    def test_fail_in_review_has_a_way_back(self):
-        cid = self.with_ci()
-        self.evidence(cid, status="FAIL")
-        self.run_cli("rework", cid, "--reason", "windows quebrou")
-        self.run_cli("move", cid, "qa")
-        self.verified(cid)
-        self.assertIn("cross-platform", self.err("move", cid, "review"))
-        self.evidence(cid)  # commit novo, ainda em qa
-        self.assertEqual(self.run_cli("move", cid, "review"), 0)
-        self.evidence(cid, "ci-pr")
-        self.assertEqual(self.deliver(cid), 1)  # o de qa nao libera a entrega
-        self.evidence(cid)
-        self.assertEqual(self.deliver(cid), 0)
 
 
 del Review  # so a base; os testes dela rodam no proprio modulo

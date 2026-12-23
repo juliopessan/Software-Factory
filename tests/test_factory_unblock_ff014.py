@@ -176,17 +176,6 @@ class TestMessages(Blocked):
         fake_github.install(self, mergedAt=AFTER)
         self.assertEqual(self.unblock(cid, "--pr", PR, "--by", "joana"), 0)
 
-    def test_platform_fail_asks_for_a_pass_registered_in_review(self):
-        cid = self.in_qa()
-        self.run_cli("evidence", cid, "--check", "cross-platform", "--status", "FAIL")
-        self.verified(cid)
-        self.run_cli("evidence", cid, "--check", "cross-platform", "--status", "NOT_RUN", "--note", "n")
-        self.assertEqual(self.run_cli("move", cid, "review"), 0)
-        self.run_cli("evidence", cid, "--check", "ci-pr", *CI)
-        self.run_cli("evidence", cid, "--check", "cross-platform", "--status", "NOT_RUN", "--note", "n")
-        msg = self.err("delivery", cid, "--kind", "pr", "--url", PR)
-        self.assertIn("so um PASS ci registrado em review libera", msg)
-
 
 del Blocked  # so a base
 

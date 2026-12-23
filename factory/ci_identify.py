@@ -75,7 +75,7 @@ def identify(paths, branch="", title=""):
         # produto muda ou coisa que o afeta -> roda os testes do produto; mudanca so de docs/wiki dispensa
         "run_product_tests": bool(substantive),
         # dispensa so PR de produto (com ou sem docs/wiki); lista vazia, sem produto ou com outra coisa = roda
-        "run_factory_tests": not ("product" in kinds and set(kinds) <= {"product", "docs", "wiki"}),
+        "run_cross_platform": not ("product" in kinds and set(kinds) <= {"product", "docs", "wiki"}),
         "touches_workflows": "workflows" in kinds,
         "touches_agents": "agents" in kinds,
         "wiki_refresh": bool(set(kinds) & WIKI_SOURCE_KINDS),
@@ -88,7 +88,7 @@ def github_output_lines(info):
         "card": info["card"] if CARD_RE.fullmatch(info["card"] or "") else "",
         "kinds": ",".join(k for k in info["kinds"] if re.fullmatch(r"[a-z]+", k)),
     }
-    for k in ("only_wiki", "only_docs", "run_product_tests", "run_factory_tests", "touches_workflows", "touches_agents", "wiki_refresh"):
+    for k in ("only_wiki", "only_docs", "run_product_tests", "run_cross_platform", "touches_workflows", "touches_agents", "wiki_refresh"):
         safe[k] = "true" if info[k] else "false"
     return [f"{k}={v}" for k, v in safe.items()]
 

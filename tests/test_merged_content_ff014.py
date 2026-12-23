@@ -905,15 +905,8 @@ class TestNoProofNoPass(Scenario, Blocked):
         (self.wt / "solto.py").unlink()
         self.run_cli("--actor", "qa", "evidence", cid, "--check", "bug", "--status", "FAIL")
         self.assertIn(way, self.err("move", cid, "review"))  # FAIL vigente
-        for call in (lambda: F.require_merged(dict(card, delivery=[{"kind": "pr", "url": PR}],
-                                                   delivery_since=0, verified=None)),
-                     lambda: F.require_ci(dict(card, evidence=[{"check": F.CI_CHECK, "status": "PASS", "kind": "ci",
-                                                                "column": "review", "by": "qa", "note": ""},
-                                                               {"check": F.PLATFORM_CHECK, "status": "FAIL",
-                                                                "column": "review", "by": "qa", "note": ""}],
-                                               qa_since=0, evidence_since=0))):
-            with self.assertRaisesRegex(F.FactoryError, way):
-                call()
+        with self.assertRaisesRegex(F.FactoryError, way):
+            F.require_merged(dict(card, delivery=[{"kind": "pr", "url": PR}], delivery_since=0, verified=None))
 
 
 if __name__ == "__main__":

@@ -308,7 +308,6 @@ class TestCiBeforeDelivery(Review):
         cid = self.in_review()
         self.run_cli("evidence", cid, "--check", "product-tests", "--status", "NOT_RUN")
         self.ci(cid)
-        self.ci(cid, check="cross-platform")
         self.assertEqual(self.deliver(cid), 0)
 
     def test_product_tests_alone_does_not_count(self):

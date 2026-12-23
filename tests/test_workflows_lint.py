@@ -82,7 +82,7 @@ class TestRealWorkflows(unittest.TestCase):
 
     def test_ci_runs_on_pr_and_main(self):
         ci = self.text["ci.yml"]
-        for ev in ("pull_request:", "push:", "workflow_dispatch:"):
+        for ev in ("pull_request:", "push:", "workflow_dispatch:", "schedule:"):
             self.assertIn(ev, ci)
         for job in ("travas", "factory-tests", "product-tests"):
             self.assertRegex(ci, rf"(?m)^\s+name: {job}$")
@@ -104,15 +104,20 @@ class TestRealWorkflows(unittest.TestCase):
         self.assertEqual(travas.count("if: ${{ !cancelled() }}"), 4)
         self.assertNotIn("continue-on-error", travas)
         self.assertIn("identify_outcome: ${{ steps.id.outcome }}", travas)
-        for name, output in (("factory-tests", "run_factory_tests"), ("cross-platform", "run_factory_tests"),
-                             ("product-tests", "run_product_tests")):
-            block = job(name)
-            self.assertIn("needs: travas", block, name)
-            cond = re.search(r"(?m)^    if: (.*)$", block).group(1)
-            # dispensa = negacao de (PR E identificacao OK E 'false' explicito); vazio ou falha roda
-            self.assertEqual(cond, "${{ always() && !(github.event_name == 'pull_request' "
-                                   "&& needs.travas.outputs.identify_outcome == 'success' "
-                                   f"&& needs.travas.outputs.{output} == 'false') }}}}", name)
+        self.assertNotRegex(job("factory-tests"), r"(?m)^    (if|needs):")  # roda em todo PR
+        # dispensa = negacao de (PR E identificacao OK E 'false' explicito); vazio ou falha roda
+        skip = ("!(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' "
+                "&& needs.travas.outputs.{} == 'false') }}}}")
+        line = lambda block, key: re.search(rf"(?m)^ +{key}: (.*)$", block).group(1)
+        for name, start, output in (("product-tests", "${{ always() && ", "run_product_tests"),
+                                    ("cross-platform", "${{ always() && github.event_name != 'push' && ",
+                                     "run_cross_platform")):
+            self.assertIn("needs: travas", job(name), name)
+            self.assertEqual(line(job(name), "if"), start + skip.format(output), name)
+        self.assertEqual(line(job("cross-platform"), "os"),
+                         "${{ fromJSON(github.event_name == 'pull_request' && '[\"windows-latest\"]' "
+                         "|| '[\"macos-latest\", \"windows-latest\"]') }}")
+        self.assertEqual(line(job("cross-platform"), "continue-on-error"), "${{ github.event_name == 'pull_request' }}")
         for name in ("factory-tests", "product-tests"):
             self.assertNotIn("continue-on-error", job(name), name)
 
