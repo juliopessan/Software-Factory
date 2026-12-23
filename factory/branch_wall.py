@@ -9,14 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-REQUIRED_CHECKS = (
-    "identify",
-    "factory-tests",
-    "product-tests",
-    "workflow-lint",
-    "wiki-check",
-    "branch-protection",
-)
+REQUIRED_CHECKS = ("travas", "factory-tests", "product-tests")
 
 
 def gaps(rules):

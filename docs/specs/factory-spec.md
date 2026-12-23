@@ -115,7 +115,7 @@ Riscos desta ordem:
 | Sem segredo | `open` troca o campo inteiro antes de gravar e `triage` bloqueia; os outros comandos e o `ingest` recusam formato forte sem gravar e mascaram atribuicao com cara de senha; credencial em URL (`usuario:senha@host` e parametros, inclusive de assinatura `sig`/`signature`) e recusada; hook com entrada ilegivel recusa | `prompt_guard` (pedido), `bash_guard` (comando) | | |
 | Trilha confiavel | hash encadeado; `verify-trail` | `session_start` alerta se quebrada | | `factory_verify_trail` |
 | Falha nao gira em loop | `rework` max 2, depois `blocked`; `unblock` para `build` exige `--by`, max 2 voltas por card | | | |
-| Workflows nao furam os gates | cards com fatia `.github/` passam pelo mesmo ciclo e revisao no merge | `scope_guard`: em branch de card, `.github/` so quando declarado na fatia do card | | `workflow-lint` (CI, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
+| Workflows nao furam os gates | cards com fatia `.github/` passam pelo mesmo ciclo e revisao no merge | `scope_guard`: em branch de card, `.github/` so quando declarado na fatia do card | | `workflow-lint` (passo do job `travas`, em todo PR): SHA fixado, `permissions`, sem `pull_request_target`, sem injecao, sem auto-merge, PR de workflow em rascunho |
 | Execucao real de testes | `evidence --kind ci --ref <URL da execucao>` | | | CI: `product-tests`/`factory-tests` (ver `ci-cd.md`) |
 | Docs (OpenWiki) atuam DEPOIS do QA | `docs_after_qa`: `plan` exige a fatia `docs:openwiki/`; `move review` exige `openwiki-update` do papel `docs`, mais novo que o ultimo QA/Security/Client-Agent; `ingest` do docs so com o card em `qa` | `scope_guard`: com o card em `qa` so se escreve na fatia de dono `docs`; em `build` so nas fatias de codigo | | `openwiki_*` (MCP) so no agente `docs` |
 | Efeitos do OpenWiki fora de `openwiki/` | `wiki-clean <id>` (em `qa`/`review`, antes do commit das paginas) desfaz `AGENTS.md`, o bloco `OPENWIKI` do `CLAUDE.md` e o workflow `openwiki-update.yml`, preservando edicao propria; rc 1 com conflito, sem worktree, em coluna errada ou em falha do git; nao desfaz o que ja foi commitado | | | |
@@ -138,7 +138,9 @@ Onde: `validate_report`/`ingest` em `factory/factory.py` e o mesmo caminho em `f
 `kind` diz **como** foi observado: `read` (lido no codigo/diff), `ci` (resultado de CI, ref em URL), `observed` (execucao observada, ref em URL), `operator` (humano rodou fora da Factory).
 Uma checagem nova com o mesmo nome **substitui** a anterior (FAIL corrigido deixa de pesar).
 
-`ci-pr` PASS (`kind=ci`, URL da execucao do SHA final, registrado pelo chief-of-staff) = todos os checks obrigatorios (`identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check`, `branch-protection`) com `success`. `product-tests` pulado so vale quando o job `identify` o dispensou; `cancelled` nao conta.
+**Regua.** FAIL e rework so com achado `blocker` (critical) ou `high` REAL, com caso concreto que reproduz, ou check obrigatorio da CI vermelho; `medium`, `low` e `info` vao em `findings`, viram pendencia (`followup`) e nunca reprovam nem abrem rodada. Criterio de aceite nao cumprido e `high`; `high` verdadeiro nao e rebaixado para passar.
+
+`ci-pr` PASS (`kind=ci`, URL da execucao do SHA final, registrado pelo chief-of-staff) = todos os checks obrigatorios (`travas`, `factory-tests`, `product-tests`) com `success`. `product-tests` ou `factory-tests` pulado so vale quando a identificacao do job `travas` o dispensou (PR so de produto dispensa `factory-tests` e `cross-platform`, este registrado como NOT_RUN com a nota "PR so de produto"); `cancelled` nao conta.
 
 Desfecho (calculado, nunca digitado):
 - `reprovado`: existe FAIL vigente (o card nao fecha; use `rework` ou bloqueie).
@@ -151,7 +153,7 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 
 | Camada | O que garante | O que NAO garante |
 |---|---|---|
-| **GitHub (branch protection / rulesets)** | Ninguem atualiza a `main` sem pull request, sem os checks, com force-push ou apagando a branch. **E a unica parede real contra merge indevido.** Com um operador so, 0 aprovacoes e parede valida: o ato humano e mesclar o PR com o CI verde. Com um segundo revisor, o numero sobe. O job `branch-protection` le as regras ativas e falha se faltar PR, o numero de aprovacoes, um check, o bloqueio de force-push ou o de exclusao. A Factory nao altera o ruleset. | Sem a regra ligada no GitHub, o job fica vermelho. |
+| **GitHub (branch protection / rulesets)** | Ninguem atualiza a `main` sem pull request, sem os checks, com force-push ou apagando a branch. **E a unica parede real contra merge indevido.** Com um operador so, 0 aprovacoes e parede valida: o ato humano e mesclar o PR com o CI verde. Com um segundo revisor, o numero sobe. O passo `branch-protection` do job `travas` le as regras ativas e falha se faltar PR, o numero de aprovacoes, um check, o bloqueio de force-push ou o de exclusao. A Factory nao altera o ruleset. | Sem a regra ligada no GitHub, o job fica vermelho. |
 | Sem `ask` no terminal (settings.json) | A esteira nao trava esperando prompt local: promove o PR (`gh pr ready`) ao chegar em `review` e deixa a decisao para o merge humano no GitHub. | `gh pr merge` e `git merge` continuam em `deny`, e o ruleset do GitHub continua sendo a parede. |
 | CLI `factory.py` | Regras de estado, evidencia, escopo, trilha encadeada (HMAC se `FACTORY_TRAIL_KEY`). | `--actor` e declarativo; sem a `tools` do agente, qualquer processo local pode chamar o CLI. |
 | `tools` de cada agente (frontmatter) | Builder tem Bash so para verificacao local (lista do `bash_guard` estrito, papel `builder`); reviewers nao tem Write. | So vale para os agentes `.claude/agents/*` carregados (se um agente generico for usado, nao vale). |
@@ -162,7 +164,7 @@ Verificacao ao vivo do produto de exemplo: `tests.test_product_live` sobe o serv
 
 ## Riscos residuais (honestidade)
 
-- A parede da `main` o job `branch-protection` consulta. Lista vazia ou regra faltando falha o CI. Com um operador so, 0 aprovacoes vale: o ato humano e o merge do PR verde, e uma segunda conta nao seria revisao. A Factory nao cria nem edita o ruleset. Scanning de codigo continua sem consulta (`NOT_RUN`).
+- A parede da `main` o passo `branch-protection` do job `travas` consulta. Lista vazia ou regra faltando falha o CI. Com um operador so, 0 aprovacoes vale: o ato humano e o merge do PR verde, e uma segunda conta nao seria revisao. A Factory nao cria nem edita o ruleset. Scanning de codigo continua sem consulta (`NOT_RUN`).
 - O `--by` do desbloqueio por pessoa e declarativo (o CLI so confere o nome); exigir a resposta dela na sessao e regra de prompt. So o caminho `--pr` e conferido no GitHub.
 - A triagem recusa texto que apenas cita uma operacao proibida. A saida e reescrever o texto e desbloquear.
 - A prova de merge confia no `gh` do host e na conta autenticada nele. `FACTORY_HUMANS` (logins do GitHub) e allowlist opcional.

@@ -40,6 +40,23 @@ class TestClassify(unittest.TestCase):
         empty = C.identify([], "", "")
         self.assertEqual((empty["kinds"], empty["run_product_tests"], empty["run_factory_tests"]), ([], False, True))
 
+    def test_factory_tests_are_skipped_only_for_product_prs(self):
+        cases = [
+            (["src/api/orders.py", "tests/test_orders.py"], False),
+            (["src/ui/filters.js", "docs/specs/feature-map.json", "openwiki/a.md"], False),
+            (["src/a.py", "factory/factory.py"], True),
+            (["src/a.py", "tests/test_novo.py"], True),       # teste nao listado cai em other
+            (["LICENSE"], True),
+            (["README.md", "openwiki/a.md"], True),           # sem produto: nao dispensa
+            ([], True),
+        ]
+        for paths, expected in cases:
+            self.assertIs(C.identify(paths)["run_factory_tests"], expected, paths)
+
+    def test_no_factory_test_is_classified_as_product(self):
+        product = [p.name for p in (ROOT / "tests").glob("*.py") if C.categorize(f"tests/{p.name}") == "product"]
+        self.assertEqual([n for n in product if not (n == "test_orders.py" or n.startswith("test_product_"))], [])
+
     def test_card_resolution(self):
         self.assertEqual(C.card_from("factory/FF-004", "qualquer"), "FF-004")
         self.assertEqual(C.card_from("feature/x", "FF-012: corrige filtro"), "FF-012")
@@ -147,9 +164,10 @@ class TestReport(unittest.TestCase):
         self.assertIn("`.claude/`", md)
 
     def test_approved_report_says_merge_is_human(self):
-        md = C.render_report("approved", "FF-001", [], {"branch_protection": "success"}, "", {})
+        md = C.render_report("approved", "FF-001", [], {"travas": "success", "factory": "skipped", "product": "success"}, "", {})
         self.assertIn("merge continua sendo humano", md)
-        self.assertIn("branch-protection (parede da main)", md)
+        for name in ("| travas (", "| factory-tests (", "| product-tests ("):
+            self.assertIn(name, md)
 
     def test_free_text_never_reaches_the_comment(self):
         md = C.render_report("<script>", "FF-1; rm -rf", ["wiki", "<img src=x>", "injetado"], {"factory": "ok; curl evil", "product": "success"},

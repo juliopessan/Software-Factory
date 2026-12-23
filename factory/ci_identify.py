@@ -74,7 +74,8 @@ def identify(paths, branch="", title=""):
         "only_docs": bool(kinds) and set(kinds) <= {"wiki", "docs"},
         # produto muda ou coisa que o afeta -> roda os testes do produto; mudanca so de docs/wiki dispensa
         "run_product_tests": bool(substantive),
-        "run_factory_tests": True,  # barato e protege as travas: sempre
+        # dispensa so PR de produto (com ou sem docs/wiki); lista vazia, sem produto ou com outra coisa = roda
+        "run_factory_tests": not ("product" in kinds and set(kinds) <= {"product", "docs", "wiki"}),
         "touches_workflows": "workflows" in kinds,
         "touches_agents": "agents" in kinds,
         "wiki_refresh": bool(set(kinds) & WIKI_SOURCE_KINDS),
@@ -153,9 +154,10 @@ def render_report(event, card, kinds, results, run_url, flags):
     lines = [f"### Software Factory - {EVENTS[event]}", "",
              f"**Card:** {card or 'nao identificado'} | **Tipos de mudanca:** {', '.join(kinds) or 'nenhum'}", "",
              "| Verificacao | Resultado |", "|---|---|"]
-    names = {"factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",
-             "lint": "workflow-lint (seguranca dos workflows)", "wiki": "wiki-check (integridade da wiki)",
-             "branch_protection": "branch-protection (parede da main)"}
+    # lint e wiki: passos do post-merge; no ci.yml fazem parte do job `travas`
+    names = {"travas": "travas (identificacao, parede da main, workflows, wiki)",
+             "factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",
+             "lint": "workflow-lint (seguranca dos workflows)", "wiki": "wiki-check (integridade da wiki)"}
     for key, label in names.items():
         if key in res:
             lines.append(f"| {label} | [{icon(res[key])}] {RESULTS[res[key]]} |")
@@ -208,7 +210,7 @@ def main(argv=None):
     r.add_argument("--card", default="")
     r.add_argument("--kinds", default="")
     r.add_argument("--run-url", default="")
-    for k in ("factory", "product", "lint", "wiki", "branch-protection"):
+    for k in ("travas", "factory", "product", "lint", "wiki"):
         r.add_argument(f"--{k}")
     for k in ("touches-workflows", "touches-agents", "wiki-refresh"):
         r.add_argument(f"--{k}", default="false")
@@ -226,9 +228,8 @@ def main(argv=None):
             emit_github_output(github_output_lines(info))
         return 0
     if args.cmd == "report":
-        results = {k.replace("-", "_"): getattr(args, k.replace("-", "_"))
-                   for k in ("factory", "product", "lint", "wiki", "branch-protection")
-                   if getattr(args, k.replace("-", "_")) is not None}
+        results = {k: getattr(args, k) for k in ("travas", "factory", "product", "lint", "wiki")
+                   if getattr(args, k) is not None}
         flags = {k.replace("-", "_"): getattr(args, k.replace("-", "_")) == "true" for k in ("touches-workflows", "touches-agents", "wiki-refresh")}
         sys.stdout.write(render_report(args.event, args.card, [k for k in args.kinds.split(",") if k], results, args.run_url, flags))
         return 0
