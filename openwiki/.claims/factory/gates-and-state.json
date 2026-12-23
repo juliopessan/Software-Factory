@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ed251fc08063258c20a12cd97ea095a32c9c68121c57836bca53fcb0e0f2a8ac",
+  "pageVersion": "sha256:2376268f677493e3f8f300fd2536141034f1809b66593e8dce468fcd6335f973",
   "claims": [
     {
       "id": "claim_6297a7605997438e8caa6792523dc358",
@@ -428,11 +428,11 @@
     },
     {
       "id": "claim_8cc39dfe99bf4c52961f84093c951d84",
-      "statement": "O orquestrador lê cross-platform de cada job, e job que não rodou, na fila ou encerrado sem runner, é NOT_RUN com nota.",
+      "statement": "O orquestrador lê cross-platform de cada job, e job que não rodou, na fila ou encerrado sem runner, é NOT_RUN com nota; em PR só de produto os jobs são pulados e o registro é NOT_RUN com nota.",
       "evidence": [
         {
-          "resource": "repo://.claude/agents/chief-of-staff.md#L46-L48",
-          "version": "repo-lines-v1:sha256:0f501d6464cc016fd557ef2272f301b250268e62f75ebcad3d0d91cacefd286b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY2YjUzNDZiYmU1NTljMTRlNTI5MGY4NzIzMDVmOWU2ZjdkMzNjNDdmMWU3NTU0ODI1Y2MwYzYyODE4NDUxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTM4NzA1OGJlNzNjNTdhMjRjMTUzNTBhOTYyNTZhZTAzZmRjZTNmNzZjMzkyMzBjYjczYjQ1OTFlMTE2OGZjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTA3MDQxNmQ2YmQzZWU3NDFiYzllMmVlMjdkZmFhZmUxZjljNTdlOTJlNDhkMzhhNWY2YzBhNmRiYTUyYTEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMwNmZiN2Y4ZDYzYzc1Y2I5ZGZlMzVjYjQ1NWZiZjk1MjNlMWQ0ODI2ZmZjMmUxZmNmN2U4MjFkNTNlYTVhYyJ9"
+          "resource": "repo://.claude/agents/chief-of-staff.md#L46-L46",
+          "version": "repo-lines-v1:sha256:5c5618ce2e1bd6e2905a832f37c9beeee062d628deb0b80b76e4281c2ccee591:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM1NjE4Y2UyZTFiZDZlMjkwNWE4MzJmMzdjOWJlZWVlMDYyZDYyOGRlYjBiODBiNzZlNDI4MWMyY2NlZTU5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM1NjE4Y2UyZTFiZDZlMjkwNWE4MzJmMzdjOWJlZWVlMDYyZDYyOGRlYjBiODBiNzZlNDI4MWMyY2NlZTU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTczZWFmYzk1ZTc0NGQ5MjgwYWU0Mjk5ZGE5MTNiMDc5ZjJkYmZiYWFjMjA4NmU3YWVhZTQ3OWQ5ZjdhNmE4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTFjMjE5ZjFlNjI1NzVlZTkwY2FhNTgxMGVlYTA2Y2JhZDRlNGM5Y2QzNjgxZjk3NzFjNDFjOWYwOTZiNjQ3NiJ9"
         }
       ]
     },
@@ -592,7 +592,7 @@
     },
     {
       "id": "claim_81f1c2797c15428fa38ccc353a617bad",
-      "statement": "Fora de operação parada, a saída sugerida guarda em branch backup o commit que só existe no worktree; com a branch em outro worktree a pasta extra é movida com git worktree move, senão vão stash push -u e switch --no-overwrite-ignore; pasta apagada recebe unlock, se travada, e git worktree remove.",
+      "statement": "Fora de operação parada, a saída sugerida guarda em branch backup o commit que só existe no worktree; com a branch em outro worktree a pasta extra é movida com git worktree move, precedido de git worktree unlock se ela estiver travada, senão vão stash push -u e switch --no-overwrite-ignore; pasta apagada recebe unlock, se travada, e git worktree remove.",
       "evidence": [
         {
           "resource": "repo://factory/factory.py#L758-L820",
@@ -613,10 +613,24 @@
           "version": "repo-lines-v1:sha256:43128cc07306e6f3a8a07ce9967f32409becdad69e31ee914e244ac12a7144ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIyYjIyNWFkYTFhZjI2YmFiNjVjNWFmMjI0NDk2NWNiNDBkMmM2OWViYzZmNmM4MDM5MjY5MzU2NTkxYzkyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVkNGMxYTc2MmFkN2MwMjljZGE1MjQzNDg4ZjhhMGI5NzQwYzY0ZTRhMmE4NWE3OTY1ODkzYjcwMjg0Nzc4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk3ZWFkODUwOGZhOGU4MmE3YTUzZTYyYmExNzY3Nzc4YWU2NDIwYzdlMjkwYzc2MTBlZjAzOWFlMWU3YTAwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWYxZWExMjQ5ZGQ3ODYzYjliZDkzZjg2Y2VmNWM1MzZiNWNjMjYxZmQ0ZGVkNmEzYjQ3ZWNlNWM4MGJhOTlmMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_044de5e6636947ae95017b4d990268a5",
+      "statement": "Pela régua dos agentes, FAIL e rework exigem achado blocker ou high real com caso concreto que reproduz, critério de aceite não cumprido (tratado como high) ou check obrigatório da CI vermelho; medium, low e info viram followup.",
+      "evidence": [
+        {
+          "resource": "repo://.claude/agents/chief-of-staff.md#L26-L26",
+          "version": "repo-lines-v1:sha256:29f526bfb4336eb87460617b5eac405e941104446f6c72c4673dcdf46ac19f75:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlmNTI2YmZiNDMzNmViODc0NjA2MTdiNWVhYzQwNWU5NDExMDQ0NDZmNmM3MmM0NjczZGNkZjQ2YWMxOWY3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlmNTI2YmZiNDMzNmViODc0NjA2MTdiNWVhYzQwNWU5NDExMDQ0NDZmNmM3MmM0NjczZGNkZjQ2YWMxOWY3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWE3MTA0ZTcyMzYxYmE4ZTQzZDAxNDM5ZDU1OGM1N2MyNzk1NzYxNDhkODc1MzcxMjUxYmEyOWM0MGM0MmI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU2NjdiNzE0YmFkOTM4MmY1ZjA3MzkzYjdmZjk3ZTI0M2ZlMzkwMmVhZmY0OTE2MzU5YmU3M2VmNjQ4NGE2ZiJ9"
+        },
+        {
+          "resource": "repo://.claude/agents/qa.md#L22-L22",
+          "version": "repo-lines-v1:sha256:dc3c9c334852c55b9bfb4fdae50adcec5e436c8437819392cbc4706c7f124c96:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMzYzljMzM0ODUyYzU1YjliZmI0ZmRhZTUwYWRjZWM1ZTQzNmM4NDM3ODE5MzkyY2JjNDcwNmM3ZjEyNGM5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMzYzljMzM0ODUyYzU1YjliZmI0ZmRhZTUwYWRjZWM1ZTQzNmM4NDM3ODE5MzkyY2JjNDcwNmM3ZjEyNGM5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdlZGUwM2VmMzliOTNlZjY1YzI3NjkxYTU5Nzg4OWE1ZTg2MDQ1MjIxY2Y1ZTgzMzZlNzZjMTFjNDY2MDlmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzEzNjg2YjhhMGI1NjBiZjVlZjJiMjVmMzU5MjQzMDg2ODM3YzcyYWZlZTJjNmJlYTEyZjQ0MDZmMGJhOGIzMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T23:52:20.917Z"
+    "at": "2026-12-23T01:07:08.740Z"
   }
 }

@@ -84,16 +84,9 @@ class TestRealWorkflows(unittest.TestCase):
         ci = self.text["ci.yml"]
         for ev in ("pull_request:", "pull_request_review:", "push:", "workflow_dispatch:"):
             self.assertIn(ev, ci)
-        for job in ("factory-tests", "product-tests", "workflow-lint", "wiki-check", "ready-report", "identify", "branch-protection"):
+        for job in ("travas", "factory-tests", "product-tests", "ready-report"):
             self.assertRegex(ci, rf"(?m)^\s+name: {job}$")
         self.assertIn("github.event.review.state == 'approved'", ci)
-        # Copilot: checks obrigatorios nao podem depender de `identify` (pulado satisfaz a protecao de branch)
-        for job in ("factory-tests", "workflow-lint", "wiki-check", "branch-protection"):
-            block = re.search(rf"(?ms)^  {job}:\n(.*?)(?=^  \S|\Z)", ci).group(1)
-            self.assertNotIn("needs:", block, job)
-        pt = re.search(r"(?ms)^  product-tests:\n(.*?)(?=^  \S|\Z)", ci).group(1)
-        self.assertIn("always()", pt)
-        self.assertIn("needs.identify.result != 'success'", pt)          # identify falhou -> roda (falha fechada)
         self.assertIn("python3 -m unittest tests.test_orders", ci)
         self.assertIn("python3 -m unittest discover -s tests", ci)
         self.assertIn("FACTORY_SCREEN_DIR:", ci)
@@ -102,6 +95,27 @@ class TestRealWorkflows(unittest.TestCase):
         self.assertNotIn("record_video", ci)
         self.assertNotIn("secrets.", ci)                                   # CI de PR nunca usa segredos
         self.assertIn("permissions:\n  contents: read", ci)
+
+    def test_travas_runs_every_step_and_skips_need_an_explicit_false(self):
+        ci = self.text["ci.yml"]
+        job = lambda n: re.search(rf"(?ms)^  {n}:\n(.*?)(?=^  \S|\Z)", ci).group(1)
+        travas = job("travas")
+        for cmd in ("ci_identify.py identify", "branch_wall.py --rules", "ci_lint_workflows.py .", "ci_identify.py wiki-check"):
+            self.assertIn(cmd, travas)
+        self.assertEqual(travas.count("if: ${{ !cancelled() }}"), 4)
+        self.assertNotIn("continue-on-error", travas)
+        self.assertIn("identify_outcome: ${{ steps.id.outcome }}", travas)
+        for name, output in (("factory-tests", "run_factory_tests"), ("cross-platform", "run_factory_tests"),
+                             ("product-tests", "run_product_tests")):
+            block = job(name)
+            self.assertIn("needs: travas", block, name)
+            cond = re.search(r"(?m)^    if: (.*)$", block).group(1)
+            self.assertIn("always()", cond, name)
+            # dispensa = negacao de (PR E identificacao OK E 'false' explicito); vazio ou falha roda
+            self.assertIn("!((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') "
+                          f"&& needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.{output} == 'false')", cond, name)
+        for name in ("factory-tests", "product-tests"):
+            self.assertNotIn("continue-on-error", job(name), name)
 
     def test_post_merge_only_after_a_real_merge_with_least_privilege(self):
         pm = self.text["post-merge.yml"]

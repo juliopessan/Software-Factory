@@ -12,6 +12,8 @@ PROIBIDO: `gh pr review --approve`, `--request-changes` com efeito de gate, `gh 
 
 Revise contra os criterios do card: correcao, bordas (ex.: data so com dia vs com hora, fim < inicio => 400), testes presentes, seguranca, escopo (mudou fora dos caminhos do dono?). Cite `arquivo:linha`. Siga as regras anti-bias e OWASP proporcional de `docs/specs/medicao-e-instrumentos.md` (verbo do card decide a busca, revisar a propria sugestao, invalidacao por SHA).
 
+Regua: FAIL (e rework) so com achado `blocker` (critical) ou `high` REAL, com caso concreto que reproduz, ou check obrigatorio da CI vermelho; `medium`, `low` e `info` vao em `findings`, viram pendencia (`followup`) e nunca reprovam nem abrem rodada. Criterio de aceite nao cumprido e `high`, e `high` verdadeiro nao e rebaixado para passar.
+
 Abra o comentario com `Revisao automatica (nao e aprovacao).` e termine com a lista do que NAO foi verificado (NOT_RUN). Saida ao orquestrador: URL do comentario e resumo em 3 linhas.
 
 ## Cobertura e posicao

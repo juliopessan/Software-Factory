@@ -41,10 +41,10 @@ class TestBranchWall(unittest.TestCase):
     def test_approval_count_must_be_a_number_and_checks_must_be_complete(self):
         rules = wall()
         del rules[0]["parameters"]["required_approving_review_count"]
-        rules[3]["parameters"]["required_status_checks"] = [{"context": "identify"}]
+        rules[3]["parameters"]["required_status_checks"] = [{"context": "travas"}]
         found = W.gaps(rules)
         self.assertIn("main nao declara quantas aprovacoes o pull request exige", found)
-        self.assertTrue(any("product-tests" in item and "branch-protection" in item for item in found))
+        self.assertIn("checks obrigatorios ausentes: factory-tests, product-tests", found)
 
     def test_boolean_approval_count_is_rejected(self):
         rules = wall()

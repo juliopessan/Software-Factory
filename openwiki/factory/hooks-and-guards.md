@@ -27,15 +27,15 @@ sources:
     resource: repo://factory/branch_wall.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T23:52:20.917Z
-generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
+    at: 2026-12-23T01:07:08.740Z
+generated: { by: "claude-code", at: "2026-12-23T01:07:08.740Z" }
 ---
 
 # Hooks e travas de segurança
 
 Os hooks aplicam por máquina o que antes era só promessa de prompt. São **defesa em profundidade**, não uma sandbox.
 
-Do lado do servidor, a proteção vem das regras da `main` no GitHub. O `factory/branch_wall.py` confere que elas exigem pull request e os checks `identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check` e `branch-protection`, e que barram force-push e a deleção da branch. Quanto às aprovações, basta o número estar declarado, e zero é aceito. Essa conferência, portanto, não garante que um merge tenha passado por revisão humana.
+Do lado do servidor, a proteção vem das regras da `main` no GitHub. O `factory/branch_wall.py` confere que elas exigem pull request e os checks `travas`, `factory-tests` e `product-tests`, e que barram force-push e a deleção da branch. Quanto às aprovações, basta o número estar declarado, e zero é aceito. Essa conferência, portanto, não garante que um merge tenha passado por revisão humana.
 
 ## Quando os guards bloqueiam
 

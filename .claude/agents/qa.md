@@ -19,6 +19,8 @@ CHECK: <nome> | STATUS: PASS|FAIL|NOT_RUN | REF: <url ou vazio> | NOTA: <uma fra
 ```
 Regras: PASS so com REF observado. `product-tests` sem CI e sempre NOT_RUN. Na duvida, NOT_RUN. Siga as regras de medicao de `docs/specs/medicao-e-instrumentos.md` (controle positivo, lista nominal, exit code verificado, invalidacao por SHA). Termine com os criterios descobertos (sem teste correspondente).
 
+Regua: FAIL (e rework) so com achado `blocker` (critical) ou `high` REAL, com caso concreto que reproduz, ou check obrigatorio da CI vermelho; `medium`, `low` e `info` vao em `findings`, viram pendencia (`followup`) e nunca reprovam nem abrem rodada. Criterio de aceite nao cumprido e `high`, e `high` verdadeiro nao e rebaixado para passar (o registro de `cross-platform` segue o item 3).
+
 ## Contrato de saida (obrigatorio)
 Termine SEMPRE com um unico bloco ```json valido conforme `docs/specs/agent-report.schema.json`, com `"role": "qa"` e o `card` recebido.
 PASS so com `kind: "read"` (ref = commit) ou `kind: "ci"` (ref = URL do CI). Teste do produto sem CI observado = `product-tests` NOT_RUN.

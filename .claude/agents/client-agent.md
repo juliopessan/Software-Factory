@@ -24,8 +24,8 @@ Voce e acionado **sob demanda** pelo `chief-of-staff` (nao em todo card), quando
 4. Se faltar screenshot ou execucao real (CI/sandbox nao rodou), reporte `NOT_RUN` — nunca `PASS`.
 
 ## Loop de correcao (rework)
-- Ao encontrar bug visual ou funcional, marque `FAIL` e descreva em `findings`:
-  - `severity`: `blocker`, `high`, `medium` ou `low`;
+- Marque `FAIL` so para bug `blocker` (critical) ou `high` REAL, com passos que reproduzem (criterio de aceite nao cumprido e `high`; `high` verdadeiro nao e rebaixado para passar); `medium`, `low` e `info` viram pendencia (`followup`) e nunca reprovam nem abrem rodada. Descreva todo bug em `findings`:
+  - `severity`: `blocker`, `high`, `medium`, `low` ou `info`;
   - `where`: fluxo/tela ou nome do screenshot (ex.: `filtro-na-tela-recusa.png`);
   - `text`: passos para reproduzir + o que o usuario viu vs. o que o criterio exige.
 - O `chief-of-staff` decide o `rework` (max 2 tentativas; na 3a o card vai para `blocked`) e envia seus achados + screenshots ao `builder` (fatia `frontend`).

@@ -4,7 +4,7 @@ Tres workflows em `.github/workflows/`. Nenhum deles mescla, aprova ou tira PR d
 
 | Workflow | Quando roda | O que faz | Permissoes |
 |---|---|---|---|
-| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | identifica o que mudou e roda `factory-tests`, `product-tests` (replay deterministico 0-token desktop/mobile, console/JS/overflow/a11y e artefato `client-agent-screenshots` com `*.png`, sem video), `workflow-lint`, `wiki-check`, `branch-protection` | `contents: read`; **sem segredos** |
+| `ci.yml` | PR aberto/atualizado, **aprovacao do PR**, push em `main`, manual | `travas` (identifica o que mudou, `branch-protection`, `workflow-lint`, `wiki-check`), `factory-tests` e `product-tests` (replay deterministico 0-token desktop/mobile, console/JS/overflow/a11y e artefato `client-agent-screenshots` com `*.png`, sem video) | `contents: read`; **sem segredos** |
 | `post-merge.yml` | PR **mesclado** (`closed` + `merged == true`) | identifica card e tipo de mudanca pela API do PR, reexecuta as verificacoes no commit de merge e **comenta no PR com a URL da execucao** (PR de fork: so no resumo da execucao, pois o token e somente leitura) | `contents: read`, `pull-requests: write` |
 | `openwiki-update.yml` | push em `main` que muda algo **fora** de `openwiki/` | se a wiki ficou desatualizada **e** ha chave de provedor, roda `openwiki code --update --print` e abre um PR **em rascunho** so com `openwiki/` | `contents: write`, `pull-requests: write` (so este job) |
 
@@ -12,7 +12,7 @@ Tres workflows em `.github/workflows/`. Nenhum deles mescla, aprova ou tira PR d
 
 - **Card**: a branch exata `factory/FF-NNN` tem prioridade; senao o primeiro `FF-NNN` do titulo (fallback so indicativo).
 - **Tipo de mudanca** (por caminho): `wiki` (`openwiki/`), `workflows` (`.github/`), `agents` (`.claude/`, `.cursor/`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`), `factory` (`factory/`, `tools/review_rules*`, testes da fabrica), `product` (`src/`, `tests/test_orders*`, `tests/test_product_*`), `docs` (`docs/`, `README.md`), `other`.
-- **O que roda**: `factory-tests` sempre (barato e protege as travas); `product-tests` so se algo alem de docs/wiki mudou (**pulado conta como aprovado** em check obrigatorio); `wiki-check` valida JSON, frontmatter e manifesto da wiki.
+- **O que roda**: `travas` sempre, com os quatro passos rodando mesmo se um falhar (`wiki-check` valida JSON, frontmatter e manifesto da wiki). Em PR, `factory-tests` e `cross-platform` sao dispensados quando a mudanca e so de produto (com ou sem docs/wiki), e `product-tests` quando e so de docs/wiki. **Pulado conta como aprovado** em check obrigatorio, por isso a dispensa exige `false` explicito e identificacao com sucesso; push em `main` e execucao manual rodam tudo, e o `post-merge` sempre roda os testes da fabrica.
 - **Deriva da wiki**: se codigo/agentes/fabrica mudaram desde o `gitHead` de `openwiki/.last-update.json`, o `openwiki-update` entra em acao.
 - **Seguranca das saidas**: titulo e branch do PR sao entrada nao confiavel. Chegam por `env:` (nunca interpolados em `run:`) e so saem como valores de dominio fechado (card validado por regex, categorias fixas, booleanos). O `workflow-lint` impede regressao dessa regra.
 
@@ -20,7 +20,9 @@ O job `cross-platform` (macOS e Windows) e **informativo** para o GitHub: `conti
 
 ## Checks para a protecao de branch (nomes exatos)
 
-O job `branch-protection` le `GET /repos/{o}/{r}/rules/branches/main` e falha se a `main` nao exigir PR, um numero de aprovacoes inteiro (0 vale para um operador so), os checks abaixo, e o bloqueio de force-push e de exclusao. Checks obrigatorios: `identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check`, `branch-protection`.
+O passo `branch-protection` do job `travas` le `GET /repos/{o}/{r}/rules/branches/main` e falha se a `main` nao exigir PR, um numero de aprovacoes inteiro (0 vale para um operador so), os checks abaixo, e o bloqueio de force-push e de exclusao. Checks obrigatorios: `travas`, `factory-tests`, `product-tests`.
+
+**Nota da troca (FF-016, passo humano):** no ruleset da `main`, os checks exigidos mudam para esses tres **antes do merge** do PR que faz a troca. Sem isso o `travas` fica vermelho e os nomes antigos ficam esperando uma execucao que nao vem.
 
 ## Do CI para a Factory: evidencia `ci`
 
@@ -30,7 +32,7 @@ A Factory nao executa nada; o CI executa. O comentario do `post-merge` (e o resu
 python3 factory/factory.py evidence FF-004 --check product-tests --status PASS --kind ci --ref https://github.com/<o>/<r>/actions/runs/<id>
 ```
 
-A entrega `pr` exige antes o check `ci-pr` do SHA final, registrado pelo chief-of-staff com o card em `review` (`product-tests` sozinho nao libera): `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`. Vale PASS so com todos os checks obrigatorios em `success`; `product-tests` pulado so quando o `identify` o dispensou; `cancelled` nao conta.
+A entrega `pr` exige antes o check `ci-pr` do SHA final, registrado pelo chief-of-staff com o card em `review` (`product-tests` sozinho nao libera): `evidence <id> --check ci-pr --status PASS --kind ci --ref <URL da execucao>`. Vale PASS so com todos os checks obrigatorios em `success`; `product-tests` ou `factory-tests` pulado so quando a identificacao do `travas` o dispensou; `cancelled` nao conta.
 
 A entrega `pr` exige tambem o check `cross-platform`, registrado em `review` para o mesmo SHA: PASS `ci`, ou NOT_RUN com `--note`; FAIL bloqueia (regra em `factory-spec.md`).
 

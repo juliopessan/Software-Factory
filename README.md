@@ -66,7 +66,7 @@ Tudo abaixo é a [run 48676313754](https://github.com/juliopessan/Software-Facto
 |---|---|
 | `factory-tests` | **288** testes, verde. Inclui o ciclo da fábrica e a parede da `main` |
 | `product-tests` | Pedidos, mapa ao vivo e a tela. `test_filtro_na_tela` passou |
-| `branch-protection` | Verde contra o ruleset ativo da `main` |
+| `branch-protection` (hoje um passo de `travas`) | Verde contra o ruleset ativo da `main` |
 | Ciclo no produto de exemplo | 3 cards fechados, com issues e PRs em rascunho ([#2](https://github.com/juliopessan/Software-Factory/pull/2), [#4](https://github.com/juliopessan/Software-Factory/pull/4), [#6](https://github.com/juliopessan/Software-Factory/pull/6)) |
 
 ## Onde a esteira ganha tempo
@@ -188,10 +188,10 @@ Confira com `python3 factory/openwiki_driver.py doctor` (binário, handshake e a
 
 ### 5. Proteja a `main` no GitHub (a parede de verdade)
 
-O job `branch-protection` lê as regras ativas da `main` e falha se faltar alguma. A fábrica não cria nem edita o ruleset. No GitHub, o ruleset da `main` precisa:
+O passo `branch-protection` do job `travas` lê as regras ativas da `main` e falha se faltar alguma. A fábrica não cria nem edita o ruleset. No GitHub, o ruleset da `main` precisa:
 
 - exigir **pull request** antes de mesclar. Com um operador só, deixe as aprovações em **0**: o ato humano é mesclar o PR depois que os checks passam. Com um segundo revisor, suba esse número;
-- exigir os **checks** `identify`, `factory-tests`, `product-tests`, `workflow-lint`, `wiki-check` e `branch-protection` ([o que cada um faz](docs/specs/ci-cd.md));
+- exigir os **checks** `travas`, `factory-tests` e `product-tests` ([o que cada um faz](docs/specs/ci-cd.md));
 - **bloquear force-push** e **bloquear a exclusão** da branch;
 - não permitir *bypass* para quem roda a fábrica.
 
@@ -274,7 +274,7 @@ Três workflows em `.github/workflows/` — nenhum deles mescla, aprova ou tira 
 
 | Momento | O que acontece |
 |---|---|
-| PR aberto ou atualizado | `ci`: identifica o que mudou e roda `factory-tests`, `product-tests` (mapa, pedidos, tela e artefato `client-agent-screenshots` com `*.png`, sem vídeo), `workflow-lint`, `wiki-check` e `branch-protection` (regras ativas da `main`) |
+| PR aberto ou atualizado | `ci`: `travas` (identifica o que mudou, `workflow-lint`, `wiki-check` e `branch-protection`), `factory-tests` (dispensado em PR só de produto) e `product-tests` (mapa, pedidos, tela e artefato `client-agent-screenshots` com `*.png`, sem vídeo) |
 | **PR aprovado** | `ci` roda de novo **no commit aprovado** e resume o estado: aprovado + CI verde → *o merge continua sendo seu* |
 | **PR mesclado (por você)** | `post-merge`: identifica o card e o tipo de mudança, reexecuta as verificações no commit de merge e **comenta no PR com a URL da execução** e o comando pronto para registrar a evidência `ci` no card |
 | Merge em `main` que mudou código | `openwiki-update`: se a wiki ficou desatualizada **e** há chave de provedor, abre um PR **em rascunho** só com `openwiki/` |
@@ -307,7 +307,7 @@ A esteira é rápida no que o CI executa. O que está abaixo continua de fora, d
 - Hook, workflow e `factory/` o agente altera no caminho; a revisão dessa mudança é o merge do PR. O time deve reiniciar o Claude Code depois de puxar a `main`.
 - Suíte da fábrica verde não abre a tela. Quem abre é `product-tests`. Passagem local não vira `PASS`: falta a URL do job.
 - Rota nova em `src/api/server.py` ou campo novo no formulário, sem entrada em `docs/specs/feature-map.json`, falha o teste. O mapa é o que o CI executa.
-- O job `branch-protection` lê a parede e falha se faltar PR, o número de aprovações, um check, o bloqueio de force-push ou o de exclusão. Com um operador só, 0 aprovações é a parede: o ato humano é mesclar o PR verde. A fábrica não altera o ruleset. Scanning de código continua sem consulta.
+- O passo `branch-protection` do job `travas` lê a parede e falha se faltar PR, o número de aprovações, um check, o bloqueio de force-push ou o de exclusão. Com um operador só, 0 aprovações é a parede: o ato humano é mesclar o PR verde. A fábrica não altera o ruleset. Scanning de código continua sem consulta.
 - Não há avaliação cega do orquestrador. Nada mede, com um pedido novo, se ele para só no merge.
 - `kind: ci` prova que a referência é uma URL válida — não que o CI existe. Confira o link.
 - Cards em paralelo que mexem em `openwiki/` podem conflitar no merge; regenere a wiki em vez de resolver à mão.
