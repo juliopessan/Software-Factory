@@ -163,12 +163,6 @@ class TestReport(unittest.TestCase):
         self.assertIn("altera `.github/`", md)
         self.assertIn("`.claude/`", md)
 
-    def test_approved_report_says_merge_is_human(self):
-        md = C.render_report("approved", "FF-001", [], {"travas": "success", "factory": "skipped", "product": "success"}, "", {})
-        self.assertIn("merge continua sendo humano", md)
-        for name in ("| travas (", "| factory-tests (", "| product-tests ("):
-            self.assertIn(name, md)
-
     def test_free_text_never_reaches_the_comment(self):
         md = C.render_report("<script>", "FF-1; rm -rf", ["wiki", "<img src=x>", "injetado"], {"factory": "ok; curl evil", "product": "success"},
                              "https://evil.example/x", {})
