@@ -62,7 +62,8 @@ class TestDirtyWorktreeOnPr(Blocked):
         fake = fake_github.install(self)
         before = self.stored(cid)
         with mock.patch.object(F, "worktree_changes", return_value=["a.py"]), \
-                mock.patch.object(F, "card_worktree", return_value="/wt"):
+                mock.patch.object(F, "card_worktree", return_value="/wt"), \
+                mock.patch.object(F, "in_progress", return_value=False):
             msg = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
         for part in ("mudanca pendente: a.py", "stash push -u", "repita o unblock"):
             self.assertIn(part, msg)
@@ -90,7 +91,8 @@ class TestNoCredentialInMessages(Blocked):
         fake_github.install(self)
         key = "gh" + "p_" + "a" * 24
         with mock.patch.object(F, "worktree_changes", return_value=[f"senha={LEAK}.txt", key]), \
-                mock.patch.object(F, "card_worktree", return_value="/wt"):
+                mock.patch.object(F, "card_worktree", return_value="/wt"), \
+                mock.patch.object(F, "in_progress", return_value=False):
             msg = self.err("unblock", cid, "--reason", "r", "--pr", PR, "--by", "joana")
         self.assertNotIn(LEAK, msg)
         self.assertNotIn(key, msg)
@@ -120,6 +122,7 @@ class TestShellPath(unittest.TestCase):
                     mock.patch.object(F, "worktree_changes", return_value=["a.py"]), \
                     mock.patch.object(F, "card_worktree", return_value="/tmp/a b"), \
                     mock.patch.object(F, "off_branch_worktree", return_value=None), \
+                    mock.patch.object(F, "in_progress", return_value=False), \
                     mock.patch.object(F, "load", return_value={"id": "FF-001"}):
                 with self.assertRaises(F.FactoryError) as refused:
                     F.require_clean_worktree("FF-001", "blocked" if blocked else None)

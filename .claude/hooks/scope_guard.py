@@ -124,10 +124,15 @@ def main():
     else:
         owners = [s for s in card["slices"] if s["owner"] == "docs"]
     view = {"slices": owners}
-    bad = F.scope_violations(view, [os.path.relpath(path, top)])
+    rel = os.path.relpath(path, top)
+    bad = F.scope_violations(view, [rel])
     if bad:
         allowed = ", ".join(p for s in owners for p in s["paths"]) or "(nenhuma fatia permitida nesta coluna)"
-        deny(f"{bad[0]}. Fatias permitidas com {card['id']} em '{column}': {allowed}")
+        try:  # o caminho so sai sem segredo nem controle; a recusa nao depende disso
+            what = f"{F.pending_name(rel)} ({bad[0].rpartition(' (')[2]}"
+        except BaseException:
+            what = "destino recusado"
+        deny(f"{what}. Fatias permitidas com {card['id']} em '{column}': {allowed}")
 
 
 if __name__ == "__main__":
@@ -135,7 +140,7 @@ if __name__ == "__main__":
         main()
     except SystemExit:
         raise
-    except Exception as e:  # falha FECHADA
-        print(f"[Software Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}: {e}); falha fechada", file=sys.stderr)
+    except Exception as e:  # falha FECHADA; so o tipo: a mensagem da excecao pode citar caminho
+        print(f"[Software Factory] BLOQUEADO: erro interno do guard ({type(e).__name__}); falha fechada", file=sys.stderr)
         sys.exit(2)
     sys.exit(0)

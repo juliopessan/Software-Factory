@@ -18,6 +18,7 @@ Como o time usa a Software Factory no VS Code (extensao do Claude Code, login po
 | `gh` | `brew install gh` + `gh auth login` | `winget install GitHub.cli` + `gh auth login` |
 | CLI `claude` | necessario para `claude --agent` no terminal; a extensao nao o coloca no PATH | idem |
 | Node 22+ / OpenWiki | opcional | opcional |
+
 O `doctor.py` acusa erro com git menor que 2.38.
 Os hooks e o `.mcp.json` chamam `python3`: se `python3` nao estiver no PATH, hooks e MCP nao iniciam.
 

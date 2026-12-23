@@ -628,7 +628,7 @@ def align_steps(card_id, number):
         steps.append(f"`git branch -m {branch} backup/{card_id}-{local[:12]}`")
     steps.append(f"`git fetch origin pull/{number}/head:{branch}`")
     if tree and not gone:
-        steps.append(tree_command(f"git -C {{}} switch {branch}", tree))
+        steps.append(switch_command(card_id, tree))
     return ", ".join(steps)
 
 
@@ -642,7 +642,7 @@ def diverged_message(card, url, number, sha, oid, exact):
             f"({what} {sha[:12]}, head mesclado {oid[:12]})")
     if verified:
         head += ". So alinhar a branch nao basta: precisa de rework e nova verificacao"
-    compare = f"Compare: `git diff {sha[:12]} {oid[:12]}`"
+    compare = f"Compare: `git diff {sha} {oid}`"  # SHA inteiro: abreviado pode ser nome de branch ou tag
     if not has_commit(oid):  # so no exact: a comparacao de conteudo ja exige o head no clone
         compare = f"Traga o head do PR: `git fetch origin pull/{number}/head`. {compare}"
     if exact:
@@ -755,17 +755,39 @@ def tree_command(template, path):
             "`git worktree list` mostra)")
 
 
-def worktree_locked(path):
+def switch_command(card_id, tree):
+    # sem a opcao, o git sobrescreve em silencio um arquivo ignorado (ex.: .env) que a branch rastreia
+    return tree_command(f"git -C {{}} switch --no-overwrite-ignore factory/{card_id}", tree)
+
+
+def worktree_records():
+    """Um dict por worktree registrado, com as chaves do `git worktree list --porcelain`."""
     r = _git("worktree", "list", "--porcelain", "-z", timeout=60)
-    for record in r.stdout.decode("utf-8", "surrogateescape").split("\0\0"):
-        lines = record.split("\0")
-        if f"worktree {path}" in lines:
-            return any(line == "locked" or line.startswith("locked ") for line in lines)
-    return False
+    if r.returncode:
+        raise FactoryError("git falhou" + git_hint())
+    records = r.stdout.decode("utf-8", "surrogateescape").split("\0\0")
+    return [dict(line.partition(" ")[::2] for line in record.split("\0") if line) for record in records if record]
 
 
 def unlock_steps(path):
-    return [tree_command("git worktree unlock {}", path)] if worktree_locked(path) else []
+    locked = any(info.get("worktree") == path and "locked" in info for info in worktree_records())
+    return [tree_command("git worktree unlock {}", path)] if locked else []
+
+
+def move_command(tree):
+    """Comando que tira a pasta extra do caminho do card sem apagar nada. O destino nao termina no id e nao existe:
+    mover para uma pasta existente poria uma dentro da outra."""
+    taken = {info.get("worktree") for info in worktree_records()}  # inclui o registro de pasta apagada
+    suffix, n = "-extra", 1
+    while os.path.lexists(tree + suffix) or tree + suffix in taken:
+        n += 1
+        suffix = f"-extra-{n}"
+    dest = tree + suffix
+    if pending_name(tree) == tree and pending_name(dest) == dest:
+        return f"`git worktree move {shell_path(tree)} {shell_path(dest)}`"
+    mark = "<pasta do worktree>"
+    return (f"`git worktree move {shell_path(mark)} {shell_path(mark + suffix)}` (nos dois argumentos, troque "
+            f"{mark} pelo caminho que `git worktree list` mostra)")
 
 
 def gone_steps(path):
@@ -777,22 +799,24 @@ def gone_steps(path):
     return steps + [tree_command("git worktree remove {}", path)]
 
 
-def save_steps(card_id, tree):
-    """Antes de sair do HEAD de `tree` (switch ou remove): guarda o pendente e os commits que so existem nele."""
+def save_steps(card_id, tree, stash=True):
+    """Antes de sair do HEAD de `tree`: guarda os commits que so existem nele e, com `stash` (vai haver switch),
+    o pendente."""
     steps = []
-    r = _git("-C", tree, "status", "--porcelain", "--untracked-files=normal", timeout=60)
-    if r.returncode:
-        raise FactoryError(f"git status falhou no worktree {pending_name(tree)}")
-    if r.stdout.strip():
-        steps.append(tree_command("git -C {} stash push -u", tree))
+    if stash:
+        r = _git("-C", tree, "status", "--porcelain", "--untracked-files=normal", timeout=60)
+        if r.returncode:
+            raise FactoryError(f"git status falhou no worktree {pending_name(tree)}")
+        if r.stdout.strip():
+            steps.append(tree_command("git -C {} stash push -u", tree))
     # sem --all: ele inclui o HEAD dos worktrees e nada sobraria
     r = _git("-C", tree, "rev-list", "--max-count=1", "HEAD", "--not", "--branches", "--remotes", "--tags",
              timeout=60)
     if r.returncode:
         raise FactoryError(f"git rev-list falhou no worktree {pending_name(tree)}")
-    sha = r.stdout.decode().strip()[:12]
-    if sha:
-        steps.append(f"`git branch backup/{card_id}-{sha} {sha}`")
+    sha = r.stdout.decode().strip()
+    if sha:  # a origem vai inteira: os 12 caracteres podem coincidir com nome de branch ou tag
+        steps.append(f"`git branch backup/{card_id}-{sha[:12]} {sha}`")
     return steps
 
 
@@ -818,6 +842,10 @@ def rework_step(card, reason, after=None):
     return f"{cmd} (as tentativas de rework acabaram: ele bloqueia o card. {after})"
 
 
+STOPPED = ("termine ou aborte a operacao na pasta (rebase, merge, cherry-pick, revert ou am), resolva os conflitos "
+           "que houver e repita o comando")
+
+
 def require_clean_worktree(card_id, stage=None):
     """Nada fora da branch nem pendente no worktree do card. stage: 'qa', 'review', 'blocked' (unblock --pr)
     ou None (gate merge e done)."""
@@ -825,33 +853,33 @@ def require_clean_worktree(card_id, stage=None):
     if tree:
         other = card_worktree(card_id)
         busy = in_progress(tree)  # no meio de uma operacao, stash e switch falham: a repeticao recalcula
-        if other and Path(other).is_dir():  # o git nega o switch: a branch ja esta em checkout
-            head = f"a branch ja esta em checkout em {pending_name(other)}: "
-            if busy:
-                fix = head + "termine ou aborte o rebase (ou merge, cherry-pick) na pasta extra; depois remova ou renomeie"
-            else:
-                steps = unlock_steps(tree) + save_steps(card_id, tree)
-                steps.append(tree_command("git worktree remove {}", tree))
-                fix = head + f"termine ou aborte o rebase, se houver, e remova a pasta ({', '.join(steps)}) ou renomeie"
+        elsewhere = bool(other) and Path(other).is_dir()  # o git nega o switch: a branch ja esta em checkout
+        head = f"a branch ja esta em checkout em {pending_name(other)}: " if elsewhere else ""
+        if busy:
+            # sem nenhum passo: sair agora perderia os commits da operacao depois de abortada
+            fix = f"{STOPPED}; a nova mensagem diz o que guardar e como sair"
+        elif elsewhere:
+            # mover leva junto commits, reflog e arquivos novos, modificados e ignorados
+            steps = unlock_steps(tree) + save_steps(card_id, tree, stash=False) + [move_command(tree)]
+            fix = (f"rode {', '.join(steps)}, e repita; a pasta extra so muda de lugar: nada e apagado, e apaga-la "
+                   "depois e decisao sua")
         else:
             steps = gone_steps(other) if other else []
-            switch = tree_command(f"git -C {{}} switch factory/{card_id}", tree)
-            if busy:
-                fix = ("termine ou aborte o rebase (ou merge, cherry-pick) e repita; se a pasta continuar fora da "
-                       f"branch, rode {', '.join(steps + [switch])}")
-            else:
-                steps += save_steps(card_id, tree) + [switch]
-                fix = f"termine ou aborte o rebase, se houver, ou rode {', '.join(steps)}"
+            steps += save_steps(card_id, tree) + [switch_command(card_id, tree)]
+            fix = f"rode {', '.join(steps)}, e repita"
         raise FactoryError(f"o worktree do card ({pending_name(tree)}) nao esta na branch factory/{card_id} (HEAD "
-                           f"destacado, rebase ou outra branch): {fix}, e repita")
+                           f"destacado, rebase ou outra branch): {head}{fix}")
     pending = worktree_changes(card_id)
     if not pending:
         return
     more = f" e mais {len(pending) - 5}" if len(pending) > 5 else ""
     names = ", ".join(pending_name(n) for n in pending[:5])
-    stash = tree_command("git -C {} stash push -u", card_worktree(card_id))
+    tree = card_worktree(card_id)
+    stash = tree_command("git -C {} stash push -u", tree)
     wiki = f"`python3 factory/factory.py wiki-clean {card_id}`"
-    if stage == "qa":  # o QA le o worktree; o que vai ao PR e o commit
+    if in_progress(tree):  # no meio de uma operacao o stash falha ou encerra o merge
+        fix = STOPPED
+    elif stage == "qa":  # o QA le o worktree; o que vai ao PR e o commit
         fix = "Faca o commit e repita"
     elif stage == "blocked":  # wiki-clean e rework nao valem em 'blocked'
         fix = f"Guarde com {stash} e repita o unblock"
@@ -1217,10 +1245,16 @@ def worktree_gitdir(path):
 
 
 def in_progress(path):
-    """True se ha rebase, merge, cherry-pick ou revert parado no worktree."""
+    """True se ha rebase, am, merge, cherry-pick ou revert parado no worktree, ou entrada nao mesclada."""
     gitdir = worktree_gitdir(path)
-    return any((gitdir / name).exists() for name in
-               ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"))
+    # sequencer: cherry-pick/revert de varios commits, entre um commit e o proximo (ja sem *_HEAD)
+    if any((gitdir / name).exists() for name in
+           ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "sequencer")):
+        return True
+    r = _git("-C", path, "ls-files", "-u", "-z", timeout=60)  # `stash pop` em conflito nao deixa marcador
+    if r.returncode:
+        raise FactoryError(f"git ls-files falhou no worktree {pending_name(path)}")
+    return bool(r.stdout)
 
 
 def off_branch_worktree(card_id):

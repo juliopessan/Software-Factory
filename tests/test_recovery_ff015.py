@@ -224,12 +224,12 @@ class TestWorktreeExits(Trees):
         (extra / "solto.py").write_bytes(b"sem commit\n")
         message = self.refused()
         self.assert_safe(message)
-        self.assertLess(message.index("stash push -u"), message.index("worktree remove"))
-        self.assertLess(message.index(f"backup/{self.cid}-{sha[:12]}"), message.index("worktree remove"))
+        self.assertNotIn("stash", message)  # o move leva o pendente junto
+        self.assertLess(message.index(f"backup/{self.cid}-{sha[:12]}"), message.index("worktree move"))
         self.run_message(message)
         self.assertEqual(self.rev(f"backup/{self.cid}-{sha[:12]}"), sha)
-        self.assertIn("so aqui", self.git(self.repo, "stash", "list"))
         self.assertFalse(extra.exists())
+        self.assertEqual((Path(f"{extra}-extra") / "solto.py").read_bytes(), b"sem commit\n")
         F.require_clean_worktree(self.cid)
 
     def test_nothing_of_its_own_asks_for_no_backup_or_stash(self):
@@ -244,8 +244,12 @@ class TestWorktreeExits(Trees):
         self.git(self.repo, "worktree", "remove", str(self.wt))
         extra = self.extra()
         sha = self.own_commit(extra)
-        self.run_message(self.refused())
+        (extra / "solto.py").write_bytes(b"sem commit\n")
+        message = self.refused()
+        self.assertLess(message.index("stash push -u"), message.index(" switch "))
+        self.run_message(message)
         self.assertEqual(self.rev(f"backup/{self.cid}-{sha[:12]}"), sha)
+        self.assertIn("so aqui", self.git(self.repo, "stash", "list"))
         F.require_clean_worktree(self.cid)
         self.assertEqual(Path(F.card_worktree(self.cid)).resolve(), extra.resolve())
 

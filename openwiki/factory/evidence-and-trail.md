@@ -7,8 +7,8 @@ sources:
   - resource: repo://factory/factory.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T12:43:44.313Z
-generated: { by: "claude-code", at: "2026-12-22T12:43:44.313Z" }
+    at: 2026-12-22T23:52:20.917Z
+generated: { by: "claude-code", at: "2026-12-22T23:52:20.917Z" }
 ---
 
 # Evidência, desfecho e trilha
@@ -28,7 +28,7 @@ Cada evidência tem um `kind`: `read` (lido no código), `ci`, `observed` (execu
 
 Dois limites:
 
-- um card antigo, que já estava em `qa` sem `qa_since`, conta esse valor como 0: nada vence por ter sido feito antes da coluna. Isso dura só até o primeiro `move review`, que é recusado: `review_gate` grava `qa_since` naquele ponto e exige que QA **e** Security registrem os relatórios de novo. A partir daí, o `PASS` anterior de `qa`, `security`, `client-agent`, `pr-review` e de teste do produto vale `NOT_RUN`;
+- um card antigo, que já estava em `qa` sem `qa_since`, conta esse valor como 0: nada vence por ter sido feito antes da coluna. Isso dura só até o primeiro `move review`, que é recusado: `review_gate` grava `qa_since` naquele ponto e exige que QA **e** Security registrem os relatórios de novo. A partir daí, o `PASS` anterior de `qa`, `security`, `client-agent`, `pr-review` e de teste do produto vale `NOT_RUN`. Registrar de novo não basta: sem `qa_sha`, o `move review` ainda recusa e exige `rework` e [nova verificação](gates-and-state.md#versão-vista-pelo-qa);
 - um `PASS` vencido do mesmo papel ainda substitui um `FAIL` anterior quando foi registrado em `qa`/`review`, ou quando não é de verificação nem de teste do produto. A checagem passa a aparecer como `NOT_RUN`, e não como falha.
 
 ## Segredos
@@ -46,6 +46,12 @@ O mascaramento não cobre tudo. Numa atribuição, ficam como foram escritos:
 Numa URL, o `usuario@host` sem `:` não é tratado como credencial.
 
 O `open` não mascara e usa uma regra mais larga para decidir o que é segredo: qualquer um daqueles nomes seguido de `:` ou `=` e de qualquer valor. Um texto como `token: ausente` já troca o campo inteiro pelo aviso, e a triagem bloqueia o card.
+
+### Nomes de arquivo e caminhos nas recusas
+
+Os nomes pendentes citados numa recusa passam por uma regra própria (`pending_name`), mais larga que a do texto. Nome com formato forte de segredo é trocado inteiro. O que vem atribuído a um campo com cara de senha sai como `[removido]` até o fim do nome. Caractere de controle, quebra de linha e byte não UTF-8 saem como escape. É uma heurística.
+
+Caminho de worktree que essa regra mudaria não aparece num comando sugerido: ver [Worktree limpo](gates-and-state.md#worktree-limpo).
 
 ## Desfecho calculado
 
