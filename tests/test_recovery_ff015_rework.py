@@ -493,7 +493,15 @@ class TestWtShPaths(unittest.TestCase):
         self.check_failed_add(self.folder_without_write(), 128, "Permission denied")
 
     def test_mkdir_reason_on_the_same_line_as_the_path_survives(self):
-        self.check_failed_add(self.file_in_place_of_the_folder(), 1, "File exists")
+        # o texto do mkdir muda com a plataforma: um falso cita o caminho e um motivo fixo na mesma linha
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        script = bin_dir / "mkdir"
+        script.write_text('#!/bin/sh\nfor a in "$@"; do p="$a"; done\n'
+                          'printf \'mkdir: %s: motivo fixo\\n\' "$p" >&2\nexit 1\n', encoding="utf-8")
+        script.chmod(0o755)
+        self.env["PATH"] = f"{bin_dir}{os.pathsep}{self.env['PATH']}"
+        self.check_failed_add(self.repo_in(f"token={SECRET}"), 1, ": motivo fixo")
 
     def test_control_character_in_the_folder(self):
         self.check_hidden("com\x1b[2Jcontrole", "\x1b")
