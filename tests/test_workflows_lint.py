@@ -80,13 +80,12 @@ class TestRealWorkflows(unittest.TestCase):
         self.assertEqual(r["problems"], [])
         self.assertEqual(sorted(Path(f).name for f in r["files"]), ["ci.yml", "openwiki-update.yml", "post-merge.yml"])
 
-    def test_ci_runs_on_pr_approval_and_main(self):
+    def test_ci_runs_on_pr_and_main(self):
         ci = self.text["ci.yml"]
-        for ev in ("pull_request:", "pull_request_review:", "push:", "workflow_dispatch:"):
+        for ev in ("pull_request:", "push:", "workflow_dispatch:"):
             self.assertIn(ev, ci)
-        for job in ("travas", "factory-tests", "product-tests", "ready-report"):
+        for job in ("travas", "factory-tests", "product-tests"):
             self.assertRegex(ci, rf"(?m)^\s+name: {job}$")
-        self.assertIn("github.event.review.state == 'approved'", ci)
         self.assertIn("python3 -m unittest tests.test_orders", ci)
         self.assertIn("python3 -m unittest discover -s tests", ci)
         self.assertIn("FACTORY_SCREEN_DIR:", ci)
@@ -110,12 +109,20 @@ class TestRealWorkflows(unittest.TestCase):
             block = job(name)
             self.assertIn("needs: travas", block, name)
             cond = re.search(r"(?m)^    if: (.*)$", block).group(1)
-            self.assertIn("always()", cond, name)
             # dispensa = negacao de (PR E identificacao OK E 'false' explicito); vazio ou falha roda
-            self.assertIn("!((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') "
-                          f"&& needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.{output} == 'false')", cond, name)
+            self.assertEqual(cond, "${{ always() && !(github.event_name == 'pull_request' "
+                                   "&& needs.travas.outputs.identify_outcome == 'success' "
+                                   f"&& needs.travas.outputs.{output} == 'false') }}}}", name)
         for name in ("factory-tests", "product-tests"):
             self.assertNotIn("continue-on-error", job(name), name)
+
+    def test_review_events_never_skip_the_required_checks(self):
+        # revisao pulava os jobs, e o GitHub conta check obrigatorio pulado como aprovado
+        ci = re.sub(r"#.*", "", self.text["ci.yml"])
+        self.assertNotIn("pull_request_review", ci)
+        self.assertNotIn("github.event.review", ci)
+        travas = re.search(r"(?ms)^  travas:\n(.*?)(?=^  \S|\Z)", ci).group(1)
+        self.assertNotRegex(travas, r"(?m)^    (if|needs):")
 
     def test_post_merge_only_after_a_real_merge_with_least_privilege(self):
         pm = self.text["post-merge.yml"]

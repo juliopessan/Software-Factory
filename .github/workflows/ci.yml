@@ -1,12 +1,10 @@
 name: CI
 
-# Roda na abertura/atualizacao do PR, na APROVACAO do PR e no push para main.
+# Roda na abertura/atualizacao do PR, no push para main e por execucao manual.
 # Sem segredos e com token somente leitura: um PR nao consegue usar este workflow para escrever em nada.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_review:
-    types: [submitted]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,34 +13,27 @@ permissions:
   contents: read
 
 concurrency:
-  # um grupo por TIPO de evento: uma revisao so-comentario nao cancela o CI do PR
+  # um grupo por tipo de evento e por PR/ref
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   travas:
     name: travas
-    # em revisao so interessa a aprovacao
-    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      card: ${{ steps.id.outputs.card }}
-      kinds: ${{ steps.id.outputs.kinds }}
       run_product_tests: ${{ steps.id.outputs.run_product_tests }}
       run_factory_tests: ${{ steps.id.outputs.run_factory_tests }}
-      touches_workflows: ${{ steps.id.outputs.touches_workflows }}
       identify_outcome: ${{ steps.id.outcome }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 2
           persist-credentials: false
-          # na aprovacao, testa exatamente o commit aprovado
-          ref: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.head.sha || '' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
@@ -84,14 +75,13 @@ jobs:
     needs: travas
     # "pulado" conta como aprovado em checks obrigatorios: so dispensa em PR, com a identificacao OK e um 'false' explicito.
     # Identificacao falha ou output vazio = roda; push em main e workflow_dispatch = roda.
-    if: ${{ always() && (github.event_name != 'pull_request_review' || github.event.review.state == 'approved') && !((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.head.sha || '' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
@@ -102,14 +92,13 @@ jobs:
     name: product-tests
     needs: travas
     # mesma regra fechada de factory-tests: mudanca so de docs/wiki dispensa, e so em PR.
-    if: ${{ always() && (github.event_name != 'pull_request_review' || github.event.review.state == 'approved') && !((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_product_tests == 'false') }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_product_tests == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.head.sha || '' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
@@ -142,7 +131,7 @@ jobs:
     # INFORMATIVO (nao e check obrigatorio): mostra se a Factory roda em macOS e Windows nativo
     needs: travas
     # mesma condicao de factory-tests
-    if: ${{ always() && (github.event_name != 'pull_request_review' || github.event.review.state == 'approved') && !((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     continue-on-error: true
@@ -154,7 +143,6 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.head.sha || '' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
@@ -164,31 +152,3 @@ jobs:
       - name: Travas da fabrica
         shell: bash
         run: python -m unittest discover -s tests -v
-
-  ready-report:
-    name: ready-report
-    # so na aprovacao: resume o estado e lembra que o merge e humano
-    if: ${{ always() && github.event_name == 'pull_request_review' && github.event.review.state == 'approved' }}
-    needs: [travas, factory-tests, product-tests]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: "3.13"
-      - name: Resumo da aprovacao
-        env:
-          CARD: ${{ needs.travas.outputs.card }}
-          KINDS: ${{ needs.travas.outputs.kinds }}
-          R_TRAVAS: ${{ needs.travas.result }}
-          R_FACTORY: ${{ needs.factory-tests.result }}
-          R_PRODUCT: ${{ needs.product-tests.result }}
-          TOUCHES_WORKFLOWS: ${{ needs.travas.outputs.touches_workflows }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          python3 factory/ci_identify.py report --event approved --card "$CARD" --kinds "$KINDS" \
-            --travas "$R_TRAVAS" --factory "$R_FACTORY" --product "$R_PRODUCT" \
-            --touches-workflows "$TOUCHES_WORKFLOWS" --run-url "$RUN_URL" >> "$GITHUB_STEP_SUMMARY"

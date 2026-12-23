@@ -268,14 +268,13 @@ Rode os passos 2 a 6 da instalação e abra `claude --agent chief-of-staff`.
 | `sem mecanismo de lock (fcntl/msvcrt)` | Python sem `msvcrt` (não oficial) no Windows | instale o Python oficial (python.org ou Microsoft Store) e rode `python3 factory/doctor.py --text`; ou use WSL |
 | Hook ou MCP não inicia no Windows | `python3` ou `bash` fora do PATH | `python3 factory/doctor.py --text` mostra o que falta e como corrigir ([`team-setup.md`](docs/specs/team-setup.md)) |
 
-## CI/CD: o que roda depois da aprovação e do merge
+## CI/CD: o que roda no PR e depois do merge
 
 Três workflows em `.github/workflows/` — nenhum deles mescla, aprova ou tira PR do rascunho.
 
 | Momento | O que acontece |
 |---|---|
 | PR aberto ou atualizado | `ci`: `travas` (identifica o que mudou, `workflow-lint`, `wiki-check` e `branch-protection`), `factory-tests` (dispensado em PR só de produto) e `product-tests` (mapa, pedidos, tela e artefato `client-agent-screenshots` com `*.png`, sem vídeo) |
-| **PR aprovado** | `ci` roda de novo **no commit aprovado** e resume o estado: aprovado + CI verde → *o merge continua sendo seu* |
 | **PR mesclado (por você)** | `post-merge`: identifica o card e o tipo de mudança, reexecuta as verificações no commit de merge e **comenta no PR com a URL da execução** e o comando pronto para registrar a evidência `ci` no card |
 | Merge em `main` que mudou código | `openwiki-update`: se a wiki ficou desatualizada **e** há chave de provedor, abre um PR **em rascunho** só com `openwiki/` |
 

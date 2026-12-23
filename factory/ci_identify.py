@@ -139,7 +139,7 @@ def wiki_drift(root, head, changed_paths):
 
 # ---------------------------------------------------------------------------- relatorio
 RESULTS = {"success": "passou", "failure": "FALHOU", "cancelled": "cancelado", "skipped": "nao se aplica", "": "nao executado"}
-EVENTS = {"merged": "CI pos-merge", "approved": "PR aprovado"}
+EVENTS = {"merged": "CI pos-merge"}
 KIND_NAMES = {k for k, _ in CATEGORIES} | {"other"}
 
 
@@ -154,9 +154,8 @@ def render_report(event, card, kinds, results, run_url, flags):
     lines = [f"### Software Factory - {EVENTS[event]}", "",
              f"**Card:** {card or 'nao identificado'} | **Tipos de mudanca:** {', '.join(kinds) or 'nenhum'}", "",
              "| Verificacao | Resultado |", "|---|---|"]
-    # lint e wiki: passos do post-merge; no ci.yml fazem parte do job `travas`
-    names = {"travas": "travas (identificacao, parede da main, workflows, wiki)",
-             "factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",
+    # lint e wiki: passos do post-merge
+    names = {"factory": "factory-tests (travas da fabrica)", "product": "product-tests (produto)",
              "lint": "workflow-lint (seguranca dos workflows)", "wiki": "wiki-check (integridade da wiki)"}
     for key, label in names.items():
         if key in res:
@@ -167,8 +166,6 @@ def render_report(event, card, kinds, results, run_url, flags):
         if res.get("product") == "success" and card:
             lines += ["", "**Evidencia para a Factory** (tipo `ci`, com URL observavel). Para registrar no card:",
                       "```", f"python3 factory/factory.py evidence {card} --check product-tests --status PASS --kind ci --ref {run_url}", "```"]
-    if event == "approved":
-        lines += ["", "PR aprovado e CI concluido. **O merge continua sendo humano**: a Factory nao tem comando de merge."]
     if flags.get("touches_workflows"):
         lines += ["", "**Atencao:** este PR altera `.github/` (workflows). Revise manualmente: workflows sao superficie de escrita e de segredos."]
     if flags.get("touches_agents"):
@@ -210,7 +207,7 @@ def main(argv=None):
     r.add_argument("--card", default="")
     r.add_argument("--kinds", default="")
     r.add_argument("--run-url", default="")
-    for k in ("travas", "factory", "product", "lint", "wiki"):
+    for k in ("factory", "product", "lint", "wiki"):
         r.add_argument(f"--{k}")
     for k in ("touches-workflows", "touches-agents", "wiki-refresh"):
         r.add_argument(f"--{k}", default="false")
@@ -228,7 +225,7 @@ def main(argv=None):
             emit_github_output(github_output_lines(info))
         return 0
     if args.cmd == "report":
-        results = {k: getattr(args, k) for k in ("travas", "factory", "product", "lint", "wiki")
+        results = {k: getattr(args, k) for k in ("factory", "product", "lint", "wiki")
                    if getattr(args, k) is not None}
         flags = {k.replace("-", "_"): getattr(args, k.replace("-", "_")) == "true" for k in ("touches-workflows", "touches-agents", "wiki-refresh")}
         sys.stdout.write(render_report(args.event, args.card, [k for k in args.kinds.split(",") if k], results, args.run_url, flags))
