@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47937f7be65615d65dc8193b4f1efeb33a4858f7732965f60940e71a84286790",
+  "pageVersion": "sha256:bd6071f51feb10220021d7034ba1221b9995f59ed37fc9ada68d44359925cd5f",
   "claims": [
     {
       "id": "claim_b6a2141dcb16447e8c90134261561396",
@@ -48,11 +48,11 @@
     },
     {
       "id": "claim_319a880f62fb41b2b5d4af1d1edf0842",
-      "statement": "Na UI, resposta não-ok mostra 'Filtro invalido' com o motivo devolvido pela API, quando houver, e limpa a lista.",
+      "statement": "Na UI, resposta não-ok mostra 'Filtro invalido' com o motivo devolvido pela API, quando houver, e limpa a lista e o aviso de lista vazia.",
       "evidence": [
         {
           "resource": "repo://src/ui/filters.js",
-          "version": "repo-file-v1:sha256:749b67469f16d4d4c3837b84d8376eab5c16cb9fb37d28ef953efe8e7dee3e3d"
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://src/ui/filters.js",
-          "version": "repo-file-v1:sha256:749b67469f16d4d4c3837b84d8376eab5c16cb9fb37d28ef953efe8e7dee3e3d"
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://src/ui/filters.js",
-          "version": "repo-file-v1:sha256:749b67469f16d4d4c3837b84d8376eab5c16cb9fb37d28ef953efe8e7dee3e3d"
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://src/ui/index.html",
-          "version": "repo-file-v1:sha256:7d94c37aa6a9b7401f8e14f77ae3f66e5f5da5edfc61ea2dfbd01cde288d73a1"
+          "version": "repo-file-v1:sha256:55cbe3ffb669076f7a08e4d1d1ba769ff5cc900247ba740f33e6f03215ad0a44"
         }
       ]
     },
@@ -113,10 +113,54 @@
           "version": "repo-lines-v1:sha256:c7e4add7c8b32c2207d0903a4d0de986addc805ee35a9f65dbd2429acb0fd2de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMmQ5ZTQ3MWY4Y2Q2ZWJhOTI0ZjZmYjg4YWMwYTk0N2EyZTI0MjkzNWU3OTM3ZDkzZDE2ZjI5YjNkZDcwYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMDhjMWNiOGE3MjIxY2YyMzJkMDI3M2I1MWMxODVmNjhkMDM1MzFmMTU4OGUxOGFiNTIwNzI1YmQ5MjVjZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YjNkNjE1ZWQ4YjhkMTJkZDcyZjhlN2U2OTRjMzQ4OTAxZmZmZGFmZWU3MThjMDEyMmEyY2U5YzY5OTRhYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwZDIzNzM0Mjg0NDE3NzlkMWFmYjg2MGYxMWJkYTY3ZGI1YWMyZDI2ZTk4NWQwMjcxNWQzZGZjYTcwMjdmOTkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_0f241095bd3a4a058969603fcc537adf",
+      "statement": "Ao abrir a página, filters.js chama /pedidos sem filtro e carrega todos os pedidos.",
+      "evidence": [
+        {
+          "resource": "repo://src/ui/filters.js",
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
+        }
+      ]
+    },
+    {
+      "id": "claim_21b40893020d474f936653b3b969601a",
+      "statement": "Cada item da lista mostra número, cliente, a data de criado_em reordenada para DD/MM/AAAA HH:MM sem conversão de fuso e o total em pt-BR com duas casas precedido de R$.",
+      "evidence": [
+        {
+          "resource": "repo://src/ui/filters.js",
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
+        }
+      ]
+    },
+    {
+      "id": "claim_b73a9d8bff8e420a876374d089b0b67b",
+      "statement": "No sucesso sem pedidos, #vazio mostra 'Nenhum pedido no período', e é limpo quando há resultado.",
+      "evidence": [
+        {
+          "resource": "repo://src/ui/filters.js",
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
+        },
+        {
+          "resource": "repo://src/ui/index.html",
+          "version": "repo-file-v1:sha256:55cbe3ffb669076f7a08e4d1d1ba769ff5cc900247ba740f33e6f03215ad0a44"
+        }
+      ]
+    },
+    {
+      "id": "claim_acfc5bf296014a9581ffc727a45978bf",
+      "statement": "A resposta de uma requisição mais antiga que a última é descartada, tanto no sucesso quanto no erro.",
+      "evidence": [
+        {
+          "resource": "repo://src/ui/filters.js",
+          "version": "repo-file-v1:sha256:b3efb6a112c9dcead8cdbed19857a3d3c0b3e1976327e58fc203e8e65e0acce2"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T23:52:20.917Z"
+    "at": "2026-12-23T10:38:10.473Z"
   }
 }
