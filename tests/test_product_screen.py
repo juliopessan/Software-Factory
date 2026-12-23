@@ -23,7 +23,7 @@ except ImportError:
 
 
 PEDIDOS = re.compile(r"/pedidos\?")
-SEM_PEDIDOS = "Nenhum pedido no período"
+SEM_PEDIDOS = "Nenhum pedido encontrado"
 LINHAS = [
     "#1 Ana - 30/11/2026 09:15 - R$ 120,00",
     "#2 Bruno - 01/12/2026 14:40 - R$ 89,90",
@@ -69,9 +69,10 @@ def screen_session():
         httpd.server_close()
 
 
-def filtrar(page, inicio, fim):
+def filtrar(page, inicio, fim, cliente=""):
     page.locator('input[name="inicio"]').fill(inicio)
     page.locator('input[name="fim"]').fill(fim)
+    page.get_by_label("Cliente").fill(cliente)
     page.locator("#filtro button").click()
 
 
@@ -152,6 +153,31 @@ class TestProductScreen(unittest.TestCase):
                 expect(rows).to_have_count(0)
             finally:
                 ctx.close()
+
+    def test_filtro_por_cliente(self):
+        with screen_session() as (browser, base):
+            for viewport in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+                ctx = browser.new_context(viewport=viewport)
+                try:
+                    page = ctx.new_page()
+                    page.goto(base + "/")
+                    rows = page.locator("#lista li")
+                    aviso = page.locator("#vazio")
+                    expect(rows).to_have_count(4)
+
+                    filtrar(page, "", "", "  BRU ")
+                    expect(rows).to_have_text([LINHAS[1]])
+                    expect(aviso).to_have_text("")
+
+                    filtrar(page, "2026-12-01T00:00", "2026-12-01T23:59", "carla")
+                    expect(rows).to_have_text([LINHAS[2]])
+
+                    filtrar(page, "", "", "zeca")
+                    expect(aviso).to_have_text(SEM_PEDIDOS)
+                    expect(rows).to_have_count(0)
+                    self.assertFalse(page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"))
+                finally:
+                    ctx.close()
 
     def test_resposta_antiga_nao_sobrescreve_a_nova(self):
         with screen_session() as (browser, base):

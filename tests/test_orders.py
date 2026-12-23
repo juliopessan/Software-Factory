@@ -66,6 +66,36 @@ class TestOrders(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("erro", body)
 
+    def test_cliente_por_parte_do_nome_sem_maiusculas_e_com_espacos(self):
+        for valor in ("an", "AN", "  aN  "):
+            status, body = list_orders({"cliente": valor})
+            self.assertEqual(status, 200)
+            self.assertEqual([o["id"] for o in body["pedidos"]], [1])
+
+    def test_cliente_junto_com_periodo(self):
+        status, body = list_orders({"cliente": "bruno", "inicio": "2026-12-01", "fim": "2026-12-01"})
+        self.assertEqual(status, 200)
+        self.assertEqual([o["id"] for o in body["pedidos"]], [2])
+
+    def test_cliente_fora_do_periodo_devolve_lista_vazia(self):
+        status, body = list_orders({"cliente": "ana", "inicio": "2026-12-01"})
+        self.assertEqual((status, body["pedidos"]), (200, []))
+
+    def test_cliente_vazio_ou_so_espacos_nao_filtra(self):
+        for valor in (None, "", "   "):
+            status, body = list_orders({"cliente": valor})
+            self.assertEqual(status, 200)
+            self.assertEqual([o["id"] for o in body["pedidos"]], [1, 2, 3, 4])
+
+    def test_cliente_sem_correspondencia_devolve_lista_vazia(self):
+        status, body = list_orders({"cliente": "zeca"})
+        self.assertEqual((status, body["pedidos"]), (200, []))
+
+    def test_data_invalida_com_cliente_continua_400(self):
+        status, body = list_orders({"cliente": "ana", "inicio": "abc"})
+        self.assertEqual(status, 400)
+        self.assertIn("erro", body)
+
 
 if __name__ == "__main__":
     unittest.main()

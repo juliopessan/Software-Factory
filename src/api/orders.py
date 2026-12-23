@@ -37,7 +37,11 @@ def _parse(valor, fim=False):
 
 
 def list_orders(query):
-    """query: dict com 'inicio' e 'fim' opcionais. Retorna (status, corpo)."""
+    """query: dict com 'inicio', 'fim' e 'cliente' opcionais. Retorna (status, corpo).
+
+    'cliente' busca por parte do nome, sem diferenciar maiusculas e ignorando
+    espacos nas pontas; vazio nao filtra.
+    """
     inicio_txt, fim_txt = query.get("inicio"), query.get("fim")
     try:
         inicio = _parse(inicio_txt) if inicio_txt else None
@@ -51,4 +55,7 @@ def list_orders(query):
         items = [o for o in items if datetime.fromisoformat(o["criado_em"]) >= inicio]
     if fim:
         items = [o for o in items if datetime.fromisoformat(o["criado_em"]) <= fim]
+    cliente = (query.get("cliente") or "").strip().casefold()
+    if cliente:
+        items = [o for o in items if cliente in o["cliente"].casefold()]
     return 200, {"pedidos": items}

@@ -161,9 +161,12 @@ class TestProductLive(unittest.TestCase):
     def test_browser_aponta_para_a_tela(self):
         browser = [f for f in self.mapa["features"] if f.get("via") == "browser"]
         self.assertGreaterEqual(len(browser), 1)
+        names = input_names((ROOT / "src" / "ui" / "index.html").read_text(encoding="utf-8"))
         for feature in browser:
             self.assertEqual(feature.get("page"), "/", feature["id"])
-            self.assertEqual(set(feature.get("fill") or {}), {"inicio", "fim"}, feature["id"])
+            fill = set(feature.get("fill") or {})
+            self.assertTrue(fill, feature["id"])
+            self.assertLessEqual(fill, names, feature["id"])
             self.assertTrue(feature.get("expect_text"), feature["id"])
             self.assertIn(feature.get("expect_in"), ("#erro", "#lista"), feature["id"])
 

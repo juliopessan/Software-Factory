@@ -1,4 +1,4 @@
-// Filtro de pedidos: envia inicio/fim para GET /pedidos.
+// Filtro de pedidos: envia inicio/fim/cliente para GET /pedidos.
 let ultima = 0;
 
 async function carregar(q) {
@@ -19,7 +19,7 @@ async function carregar(q) {
   const { pedidos } = await r.json();
   if (requisicao !== ultima) return;
   erro.textContent = "";
-  vazio.textContent = pedidos.length ? "" : "Nenhum pedido no período";
+  vazio.textContent = pedidos.length ? "" : "Nenhum pedido encontrado";
   lista.replaceChildren();
   for (const p of pedidos) {
     const li = document.createElement("li");
