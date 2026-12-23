@@ -9,11 +9,11 @@
       "completedRunId": "c7b55cf7-596a-4b28-87c0-8e8e155ae713"
     },
     "/openwiki/factory/gates-and-state.md": {
+      "gitHead": "c69759e8aa1793f711100bf5c80cbadd70511732",
+      "sourceFingerprint": "sha256:e9c7fe588184e43ae43caae8a41305f5c087f0e94ee324f40dc2b8511c0daae9",
       "pageVersion": "sha256:3026c22071eff1ac889f36508bb1d201f989675a09553378dec7b332b3dd8660",
       "completedBy": "claude-code",
-      "completedRunId": "75abc89d-aad3-40ca-b834-5ec7812065de",
-      "gitHead": "c69759e8aa1793f711100bf5c80cbadd70511732",
-      "sourceFingerprint": "sha256:e9c7fe588184e43ae43caae8a41305f5c087f0e94ee324f40dc2b8511c0daae9"
+      "completedRunId": "75abc89d-aad3-40ca-b834-5ec7812065de"
     },
     "/openwiki/factory/hooks-and-guards.md": {
       "gitHead": "6d0b37b3ffe93102a724773fcd2d317cac3f7343",
@@ -23,18 +23,18 @@
       "completedRunId": "e87cacf7-8d45-47c9-aa7d-54beb85cd641"
     },
     "/openwiki/product/orders-api.md": {
-      "gitHead": "48ffb535a7ef8287382237663d6e0de4917e2daa",
-      "sourceFingerprint": "sha256:b0ad3503d3fbe6cf3fac10b8a2690236cd1865defadb903840f4ff33456186fc",
-      "pageVersion": "sha256:bd6071f51feb10220021d7034ba1221b9995f59ed37fc9ada68d44359925cd5f",
+      "pageVersion": "sha256:a8f991f2d1c80f1d998dcec130bf9098f1c44d6ac5a0e4b6c533ae042ac1f35b",
       "completedBy": "claude-code",
-      "completedRunId": "0f6aaa2e-0d8f-4ea8-b645-ecd7302be9f4"
+      "completedRunId": "33194d69-685d-4f41-8721-80d5ec77d2c8",
+      "gitHead": "7258996fde675788c303462f9afc38cf88aa5ead",
+      "sourceFingerprint": "sha256:4b65440096cab5e32392734145d9ce92271ae586279aac45046886c19c12f214"
     },
     "/openwiki/quickstart.md": {
+      "gitHead": "c69759e8aa1793f711100bf5c80cbadd70511732",
+      "sourceFingerprint": "sha256:e9c7fe588184e43ae43caae8a41305f5c087f0e94ee324f40dc2b8511c0daae9",
       "pageVersion": "sha256:ef832cb9e54d39febaf811739321421d631ed258b39fde251a139200386c0137",
       "completedBy": "claude-code",
-      "completedRunId": "75abc89d-aad3-40ca-b834-5ec7812065de",
-      "gitHead": "c69759e8aa1793f711100bf5c80cbadd70511732",
-      "sourceFingerprint": "sha256:e9c7fe588184e43ae43caae8a41305f5c087f0e94ee324f40dc2b8511c0daae9"
+      "completedRunId": "75abc89d-aad3-40ca-b834-5ec7812065de"
     }
   }
 }
