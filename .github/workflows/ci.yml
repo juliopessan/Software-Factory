@@ -1,6 +1,6 @@
 name: CI
 
-# Roda na abertura/atualizacao do PR, no push para main e por execucao manual.
+# Roda na abertura/atualizacao do PR, no push para main, por execucao manual e uma vez por semana (segunda, 06:00 UTC).
 # Sem segredos e com token somente leitura: um PR nao consegue usar este workflow para escrever em nada.
 on:
   pull_request:
@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ jobs:
       pull-requests: read
     outputs:
       run_product_tests: ${{ steps.id.outputs.run_product_tests }}
-      run_factory_tests: ${{ steps.id.outputs.run_factory_tests }}
+      run_cross_platform: ${{ steps.id.outputs.run_cross_platform }}
       identify_outcome: ${{ steps.id.outcome }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -72,10 +74,6 @@ jobs:
 
   factory-tests:
     name: factory-tests
-    needs: travas
-    # "pulado" conta como aprovado em checks obrigatorios: so dispensa em PR, com a identificacao OK e um 'false' explicito.
-    # Identificacao falha ou output vazio = roda; push em main e workflow_dispatch = roda.
-    if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -91,7 +89,8 @@ jobs:
   product-tests:
     name: product-tests
     needs: travas
-    # mesma regra fechada de factory-tests: mudanca so de docs/wiki dispensa, e so em PR.
+    # mudanca so de docs/wiki dispensa. "pulado" conta como aprovado em checks obrigatorios: so dispensa em PR,
+    # com a identificacao OK e um 'false' explicito. Identificacao falha ou output vazio = roda.
     if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_product_tests == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -130,15 +129,16 @@ jobs:
     name: cross-platform (${{ matrix.os }})
     # INFORMATIVO (nao e check obrigatorio): mostra se a Factory roda em macOS e Windows nativo
     needs: travas
-    # mesma condicao de factory-tests
-    if: ${{ always() && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_factory_tests == 'false') }}
+    # PR: so Windows, e so quando a mudanca nao e so de produto. Manual e semanal: os dois. Push em main: nenhum.
+    if: ${{ always() && github.event_name != 'push' && !(github.event_name == 'pull_request' && needs.travas.outputs.identify_outcome == 'success' && needs.travas.outputs.run_cross_platform == 'false') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    continue-on-error: true
+    # so em PR: falha semanal ou manual precisa aparecer vermelha
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]' || '["macos-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:

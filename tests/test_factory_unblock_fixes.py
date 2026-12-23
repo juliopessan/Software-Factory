@@ -107,32 +107,13 @@ class TestRefusalIsNotUndone(Blocked):
 
 
 class TestCiAtMergeGate(Blocked):
-    def test_platform_fail_in_qa_needs_a_later_ci_pass(self):
-        cid = self.ready_approved()
-        self.run_cli("move", cid, "build")
-        self.run_cli("move", cid, "qa")
-        check = ("evidence", cid, "--check", "cross-platform")
-        ci = ("--status", "PASS", "--kind", "ci", "--ref", RUN)
-        skipped = ("--status", "NOT_RUN", "--note", "runner nao iniciou")
-        self.run_cli(*check, "--status", "FAIL")
-        self.run_cli(*check, *skipped)  # o chief troca a vigente; o historico da rodada fica
-        self.verified(cid)
-        self.assertEqual(self.run_cli("move", cid, "review"), 0)
-        self.run_cli("evidence", cid, "--check", "ci-pr", *ci)
-        self.run_cli(*check, *skipped)
-        delivery = ("delivery", cid, "--kind", "pr", "--url", PR)
-        self.assertIn("FAIL em qa ou review", self.err(*delivery))
-        self.run_cli(*check, *ci)
-        self.assertEqual(self.run_cli(*delivery), 0)
-
     def test_draft_pr_does_not_skip_ci(self):
         cid = self.in_review()
         self.assertEqual(self.run_cli("delivery", cid, "--kind", "draft-pr", "--url", PR), 0)
         self.run_cli("gate", cid, "merge", "suspend")
         fake = fake_github.install(self)
-        for check in ("ci-pr", "cross-platform"):
-            self.assertIn(f"--check {check}", self.err("gate", cid, "merge", "approve", "--by", "joana"))
-            self.run_cli("evidence", cid, "--check", check, "--status", "PASS", "--kind", "ci", "--ref", RUN)
+        self.assertIn("--check ci-pr", self.err("gate", cid, "merge", "approve", "--by", "joana"))
+        self.run_cli("evidence", cid, "--check", "ci-pr", "--status", "PASS", "--kind", "ci", "--ref", RUN)
         fake.assert_not_called()
         self.assertEqual(self.run_cli("gate", cid, "merge", "approve", "--by", "joana"), 0)
 

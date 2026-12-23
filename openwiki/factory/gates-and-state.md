@@ -11,6 +11,8 @@ sources:
     resource: repo://.claude/agents/qa.md
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
+  - id: openwiki-source-f0713b0ddc621cc598611676
+    resource: repo://docs/specs/factory-spec.md
   - id: openwiki-source-1b82c0f101fa113faf1a9049
     resource: repo://factory/config.json
   - id: openwiki-source-66b882b20dbeaf4b2fcf1085
@@ -21,8 +23,8 @@ sources:
     resource: repo://tests/test_conflict_procedure.py
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T01:07:08.740Z
-generated: { by: "claude-code", at: "2026-12-23T01:07:08.740Z" }
+    at: 2026-12-23T11:05:16.246Z
+generated: { by: "claude-code", at: "2026-12-23T11:05:16.246Z" }
 ---
 
 # Estados, gates e retentativas
@@ -36,7 +38,7 @@ A triagem leva o card de `backlog` para `ready`, ou o bloqueia (segredo, pedido 
 - Ir para `build` exige o gate `implementation` aprovado e um plano com fatias.
 - Ir para `qa` marca o ponto a partir do qual a verificação vale (`qa_since`) e grava a [versão vista pelo QA](#versão-vista-pelo-qa).
 - Ir para `review` exige relatório de QA **e** de Security registrado na rodada atual (um `NOT_RUN` explícito vale; a omissão não), nenhuma evidência `FAIL` vigente, o [worktree limpo](#worktree-limpo) e a versão vista pelo QA. Com `docs_after_qa`, exige também a regra de docs. Grava a [versão verificada](#versão-verificada).
-- Ir para `done` exige os gates `merge` e `release` aprovados, uma entrega registrada nesta rodada, nenhuma evidência `FAIL` vigente, o worktree limpo e a prova de merge. A prova é refeita, com consulta ao GitHub, se não houver prova gravada, se o card não tiver a versão verificada ou o commit dela não existir no clone, se o PR entregue for outro, se a branch local `factory/<id>` estiver em outro commit ou se o merge não for posterior a uma recusa. Card sem PR não chega a `done`. Com a branch local apagada, vale a prova gravada. `done` não repete a exigência de `ci-pr` e `cross-platform`.
+- Ir para `done` exige os gates `merge` e `release` aprovados, uma entrega registrada nesta rodada, nenhuma evidência `FAIL` vigente, o worktree limpo e a prova de merge. A prova é refeita, com consulta ao GitHub, se não houver prova gravada, se o card não tiver a versão verificada ou o commit dela não existir no clone, se o PR entregue for outro, se a branch local `factory/<id>` estiver em outro commit ou se o merge não for posterior a uma recusa. Card sem PR não chega a `done`. Com a branch local apagada, vale a prova gravada. `done` não repete a exigência de `ci-pr`.
 
 ## Gates
 
@@ -60,12 +62,9 @@ Card sem `verified` é recusado no gate e no `done`. A saída é `rework` e nova
 
 ## Entrega e prova de merge
 
-`delivery --kind pr` exige, desta rodada e registrados com o card em `review`:
+`delivery --kind pr` exige `ci-pr` em `PASS` de kind `ci`, desta rodada e registrado com o card em `review` (`product-tests` sozinho não libera).
 
-- `ci-pr` em `PASS` de kind `ci` (`product-tests` sozinho não libera);
-- `cross-platform` em `PASS` de kind `ci`, ou em `NOT_RUN` com nota.
-
-`delivery` de `pr` e `draft-pr` só aceita URL de PR do repositório do `origin`. Sem `origin` no GitHub, recusa. `draft-pr` não exige CI para ser registrado. O `gate merge approve`, porém, exige os dois checks sempre que há PR entregue na rodada, inclusive `draft-pr`. O CLI prova só que a `ref` é uma URL válida: não confere o SHA nem a conclusão da execução.
+`delivery` de `pr` e `draft-pr` só aceita URL de PR do repositório do `origin`. Sem `origin` no GitHub, recusa. `draft-pr` não exige CI para ser registrado. O `gate merge approve`, porém, exige o `ci-pr` sempre que há PR entregue na rodada, inclusive `draft-pr`. O CLI prova só que a `ref` é uma URL válida: não confere o SHA nem a conclusão da execução.
 
 `gate merge approve` recusa primeiro o [worktree fora da branch ou com mudança pendente](#worktree-limpo). Depois, `require_merged` só aprova se:
 
@@ -93,15 +92,7 @@ A fábrica exige git 2.38 ou mais novo. O `doctor.py` acusa erro com git menor. 
 
 ### cross-platform
 
-É um só check para macOS e Windows, fora dos checks obrigatórios do GitHub. O orquestrador lê a conclusão de **cada job**, nunca a da run, que fica verde pelo `continue-on-error`:
-
-- os dois verdes: `PASS`;
-- um falhou: `FAIL`;
-- nenhum falhou e um não rodou: `NOT_RUN`, com nota dizendo qual. Job ainda na fila depois dos obrigatórios, ou encerrado sem runner (aparece como `fail`, mas sem nenhum passo), também é `NOT_RUN`.
-
-Em PR só de produto os jobs são pulados, e o registro é `NOT_RUN` com a nota "PR so de produto".
-
-É registrado em `qa` e de novo em `review`, para o SHA final. Depois de um `FAIL` registrado em `qa` ou `review` na rodada, só um `PASS` `ci` registrado em `review` libera: um `NOT_RUN` posterior não desfaz a falha. Um `FAIL` de `review` continua vigente após o `rework`, então o resultado do commit novo é registrado ainda em `qa`.
+O job de Windows e macOS é informativo e fica fora dos checks obrigatórios do GitHub. O orquestrador não o registra como check nem espera por ele, e ele não bloqueia a entrega nem o gate `merge`. Job que falhou com passos executados vira pendência (`followup`).
 
 ## Retentativas e rodada nova
 
